@@ -2,14 +2,16 @@
 
 Two copies run the same code and differ only in their settings (Script Properties):
 
-- **The test copy** holds F1 data only and talks to the fakes. Claude pushes code to it with `clasp`.
-- **The real copy** holds district data and talks to the real GAdmin, PDQ, Meraki and IIQ. Only jbromberg sets it up, signed in as the tool account; Claude is logged out of `clasp` first and never opens it.
+- **The test copy** holds F1 data only and talks to the fakes. Claude pushes code to it and runs it with `clasp`.
+- **The real copy** holds district data and talks to the real GAdmin, PDQ, Meraki and IIQ. Only jbromberg sets it up, signed in as the tool account. Claude never opens it, pushes to it or runs it. Optionally, Claude can read its log, which names nobody (see "Let Claude read the real copy's log" below).
+
+**Claude's own Google account.** On WSL, `clasp` is only ever signed in as a test account made for Claude: not jbromberg's own account (it can edit other live scripts) and not the tool account. Claude's account owns the test copy and is never given the real copy's Sheet or script. Google then refuses anything Claude tries on the real copy, whatever command it runs.
 
 ## The test copy (T23)
 
 Claude does steps 2 to 4; jbromberg does steps 1 and 5.
 
-1. **jbromberg:** sign `clasp` in on WSL. In the Claude Code prompt, type `! clasp login --no-localhost`, open the link it prints, pick your nssk12.org account, and paste the code back.
+1. **jbromberg:** sign `clasp` in on WSL as Claude's test account. In the Claude Code prompt, type `! clasp login --no-localhost`, open the link it prints in a browser profile signed in as that account (not your own), and paste the code back. `! clasp show-authorized-user` should name the test account.
 2. **Claude:** build the test copy: `node app/test-copy/build.js`. This puts the app's files, `TestCopy.js` and `FixtureData.html` (the F1 fixtures) in `app/build/test-copy/`.
 3. **Claude:** make the project once, from `app/build/test-copy/`: `clasp create --type sheets --title "Gansett Tech Inventory (test copy)"`. This makes a Google Sheet in your Drive with the script attached. Then `clasp push -f` sends the code.
 4. **Claude:** publish it: `clasp create-deployment --description "test copy"`. Publishing gives the page a fixed web address (it ends in `/exec`) that stays the same when new code is pushed and redeployed.
@@ -23,7 +25,7 @@ To refresh the code later, Claude runs: `node app/test-copy/build.js && cd app/b
 
 Before this, the district gives the tool account and its GAdmin role ([T21](../wayfinder/gti-v1/tickets/T21-ask-district-tool-account.md)). The real GAdmin, PDQ, Meraki, IIQ and Dell calls are written (`RealServices.js`) but have never run against a real system: step 6 (the role test, [T22](../wayfinder/gti-v1/tickets/T22-role-test-on-a-spare.md)) and step 8 (Test connections) are their first real calls. The day-one import waits on [T19](../wayfinder/gti-v1/tickets/T19-day-one-and-iiq-cutover.md).
 
-1. **Log Claude out first.** In WSL: `clasp logout`. From here on Claude does not push to, run or read this copy.
+1. **Check who `clasp` is on WSL.** `! clasp show-authorized-user` must name Claude's test account. If it names you or the tool account, run `! clasp logout`. Claude's account is never added to this Sheet or script.
 2. **Sign in to Google as the tool account** (in a separate browser profile, so your own account stays out of it). Everything below must be done as the tool account: timed jobs run as whoever creates them, and whoever owns the script can make it do anything the tool account's role allows (T01, T06).
 3. **Make the Sheet and the script.** Go to https://sheets.new, name it `’Gansett Tech Inventory`, then **Extensions → Apps Script**. Put the files from `app/apps-script/` in it (paste each one, or `clasp push` from a computer where the tool account is signed in to `clasp`, then `clasp logout` there). Never add `TestCopy.js` or `FixtureData.html`.
 4. **Settings.** In the script editor: **Project Settings (gear) → Script Properties → Add script property**:
@@ -49,6 +51,24 @@ Before this, the district gives the tool account and its GAdmin role ([T21](../w
 9. **District settings:** open the `/exec` address → **Management → District**. Check the email domain and how many digits student numbers and staff IDs have, then **Save…**. This makes the **District settings** Sheet next to the master record; until then Status says the sample values are in use.
 10. **Add the technicians:** open the `/exec` address → **Management → Technicians → Add a technician…**. Ask one of them to open **Management → Status**: "Runs as" must name the tool account, not them (T22).
 11. **Google Admin writes:** Management → Status shows them **On**. Turn them **off** for the first days if you want the record and Log to fill before anything reaches GAdmin; turning them on again writes what waited.
+
+## Let Claude read the real copy's log (optional)
+
+This lets Claude debug the real copy from its log, while Google still refuses Claude everything else. It is safe because of what the code logs. Every log line goes through `Debug.write`, which scrubs emails and 4-digit-plus numbers. People appear only as HMAC tokens (`S29-K4M2P`, `T-…`). An error from outside becomes a reference, plus the shape of any value it quoted (`<text 11 chars: 10 letters, 0 digits, 1 spaces>`), not the value. `node app/test/run.js` proves it on the F1 data: it fails if any log line or error names a person.
+
+As the tool account:
+
+1. **A Cloud project for the log.** At https://console.cloud.google.com/projectcreate make a project, e.g. `gansett-inventory-logs`. If the district stops staff making Cloud projects, ask for one. Note its **project number** and **project ID**.
+2. **Point the script at it.** Script editor → **Project Settings → Google Cloud Platform (GCP) Project → Change project** → the project number. Google may first ask you to fill in the project's OAuth consent screen: choose **Internal**.
+3. **Give Claude's account the log, and nothing else.** In the Cloud project: **IAM & Admin → IAM → Grant access** → Claude's test account → role **Logs Viewer**. No other role, and no access to the Sheet or script.
+
+On WSL:
+
+4. Make `real-data/prod-logs/.clasp.json` (git never sees `real-data/`): `{"scriptId": "<the real script's ID>", "projectId": "<the Cloud project ID>"}`.
+5. Claude runs `node scripts/prod-logs.js` (the last 200 lines; `node scripts/prod-logs.js 500 Audit` for 500 lines containing "Audit").
+   - It first checks that Claude's account **cannot** open the real copy's script, and stops if it can.
+   - It prints only severity, time, function and message, scrubbed a second time. A warning means the app logged something it should not have; fix the app, not the filter.
+   - Claude never runs `clasp` against `real-data/prod-logs/.clasp.json` directly; the shared agent settings refuse that command.
 
 ## Settings, all of them
 

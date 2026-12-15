@@ -20,6 +20,10 @@ var Debug = {
     return Core.personToken(e, bytes);
   },
 
+  // What a value looks like, for a debug line about a value that broke
+  // something: '<text 10 chars: 0 letters, 6 digits, marks $,., space at an end>'.
+  shape: function (value) { return Core.shape(value); },
+
   // Writes to the execution log and the Debug_Log tab. Never throws: a broken
   // log must not hide the fault being logged.
   write: function (level, where, message) {

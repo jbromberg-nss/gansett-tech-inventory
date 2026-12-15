@@ -162,12 +162,35 @@ var Core = (function () {
   }
 
   // Last line of defence for text from outside (an API error): emails and runs
-  // of 4+ digits (student numbers, staff IDs) become placeholders. Names cannot
-  // be caught this way, so our own messages never contain them in the first place.
+  // of 4+ digits (student numbers, staff IDs) become placeholders, and quoted
+  // text becomes its shape. Apps Script's own errors quote the cell they choked
+  // on ('Cannot convert "Max Chilton" to Date'), so a quote may hold a name; its
+  // shape still says why it broke. A property name in "(reading 'x')" comes from
+  // the code and stays. Our own messages never name anyone in the first place.
   function scrub(text) {
     return String(text)
       .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
+      .replace(/"([^"\n]{0,300})"|\u201c([^\u201d\n]{0,300})\u201d|(^|[^A-Za-z0-9])'([^'\n]{0,300})'(?![A-Za-z0-9])/g, function (m, d, c, pre, s, at, all) {
+        if (s === undefined) return shape(d !== undefined ? d : c);
+        if (/\((reading|setting) $/.test(all.slice(0, at + pre.length)) && /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(s)) return m;
+        return pre + shape(s);
+      })
       .replace(/\d{4,}/g, '[number]');
+  }
+
+  // What a value looks like, never what it says: enough to see why parsing broke
+  // ("$1,200.50 " is text with digits, punctuation and a trailing space).
+  function shape(v) {
+    if (v === null || v === undefined || v === '') return '<empty>';
+    if (Object.prototype.toString.call(v) === '[object Date]') return '<date' + (isNaN(v.getTime()) ? ', invalid' : '') + '>';
+    if (typeof v === 'number') return '<number' + (isFinite(v) ? '' : ', ' + String(v)) + '>';
+    if (typeof v === 'boolean') return '<' + String(v) + '>';
+    var s = String(v), sym = {};
+    s.replace(/[^A-Za-z0-9\s]/g, function (ch) { sym[ch] = 1; return ch; });
+    var marks = Object.keys(sym).slice(0, 10).join('');
+    return '<text ' + s.length + ' chars: ' + (s.match(/[A-Za-z]/g) || []).length + ' letters, ' + (s.match(/\d/g) || []).length + ' digits' +
+      ((s.match(/ /g) || []).length ? ', ' + (s.match(/ /g) || []).length + ' spaces' : '') + (marks ? ', marks ' + marks : '') +
+      (s !== s.trim() ? ', space at an end' : '') + (/\n/.test(s) ? ', line break' : '') + '>';
   }
 
   // F1 test serials. The real service layers refuse them (ADR-0003).
@@ -183,7 +206,7 @@ var Core = (function () {
     classYearFromEmail: classYearFromEmail, userRole: userRole,
     gradeTag: gradeTag, gradeOrdinal: gradeOrdinal, ouFor: ouFor,
     annotatedUser: annotatedUser, annotatedLocation: annotatedLocation,
-    findRecords: findRecords, personToken: personToken, scrub: scrub,
+    findRecords: findRecords, personToken: personToken, scrub: scrub, shape: shape,
     isFixtureSerial: isFixtureSerial
   };
   return api;

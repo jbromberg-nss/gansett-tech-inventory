@@ -166,6 +166,9 @@ th{color:var(--mute);font-weight:600}
 <h2>One change to the layout, at go-live</h2>
 <p>Make the real copy’s script <b>standalone</b>, not bound to the Sheet. Anyone who can edit a bound script is an editor of its Sheet, so a deploy login could open the record directly. A standalone script can be shared on its own. The app already finds the record by <code>SHEET_ID</code> and nothing in it needs a bound script, so only the setup steps change. This is about 20 minutes, done as part of SETUP.</p>
 <p>The test copy can stay bound: it holds fake data only.</p>
+
+<h2>Reading the real copy's log (added 2026-12-15)</h2>
+<p>Claude can also read the real copy's log without any real-copy login. The real copy's script is linked to its own Google Cloud project, and Claude's test account gets one role there: <b>Logs Viewer</b>. It still can't open the Sheet, see the code, push, run or deploy; Google refuses. Claude reads the log only through <code>node scripts/prod-logs.js</code>. That script stops if Claude's account can open the real copy's script, and prints only severity, time, function and message, scrubbed a second time. The log itself names nobody: the code scrubs every line, and people appear only as HMAC tokens. A value that broke something shows as its shape, such as <code>&lt;text 11 chars: 10 letters, 0 digits, 1 spaces&gt;</code>. Steps: <code>app/SETUP.md</code>, "Let Claude read the real copy's log".</p>
 </main>
 </body>
 </html>

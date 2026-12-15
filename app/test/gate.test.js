@@ -82,3 +82,12 @@ test('refusals are logged with a person token, never the email', () => {
   const last = app.rows('Debug_Log').pop();
   assert.match(last.message, /refused at the tech gate: T-[A-Z2-9]{5}$/);
 });
+
+test('an Apps Script error that quotes a cell reaches the log as its shape and the page as a reference only', () => {
+  const app = makeApp({ as: ADMIN });
+  app.ctx.Audit.list = () => { throw new Error('Exception: Cannot convert "Max Chilton" to Date (cell 999123)'); };
+  const r = app.call('auditList', '');
+  assert.match(r.error, /^Something went wrong \(ref [a-p]{8}\)\.$/);
+  const last = app.rows('Debug_Log').pop();
+  assert.match(last.message, /^ref [a-p]{8}: Error: Exception: Cannot convert <text 11 chars: 10 letters, 0 digits, 1 spaces> to Date \(cell \[number\]\)$/);
+});

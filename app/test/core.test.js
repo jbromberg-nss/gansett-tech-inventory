@@ -102,3 +102,15 @@ test('fixture serials are recognised', () => {
   assert.strictEqual(Core.isFixtureSerial(' fx12345 '), true);
   assert.strictEqual(Core.isFixtureSerial('5CD123'), false);
 });
+
+test('scrub turns quoted text into its shape, so Apps Script errors that quote a cell name nobody', () => {
+  assert.strictEqual(Core.scrub('Exception: Cannot convert "Max Chilton" to Date'), 'Exception: Cannot convert <text 11 chars: 10 letters, 0 digits, 1 spaces> to Date');
+  assert.strictEqual(Core.scrub("Invalid value 'Chilton' in row 4"), 'Invalid value <text 7 chars: 7 letters, 0 digits> in row 4');
+  assert.strictEqual(Core.scrub('Cannot parse “$1,200.50 ”'), 'Cannot parse <text 10 chars: 0 letters, 6 digits, 1 spaces, marks $,., space at an end>');
+  // Property names come from the code; apostrophes are not quotes.
+  assert.strictEqual(Core.scrub("TypeError: Cannot read properties of undefined (reading 'firstName')"), "TypeError: Cannot read properties of undefined (reading 'firstName')");
+  assert.strictEqual(Core.scrub("The tool's copy didn't run"), "The tool's copy didn't run");
+  assert.strictEqual(Core.shape(new Date('x')), '<date, invalid>');
+  assert.strictEqual(Core.shape(''), '<empty>');
+  assert.strictEqual(Core.shape(12), '<number>');
+});
