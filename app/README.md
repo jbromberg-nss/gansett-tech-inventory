@@ -51,7 +51,7 @@ Click through the page in a browser (unassign with its 10-second undo, cancel, u
   - `Audit.js`: Audit's 54 checks (every register check marked Include in v1, plus swaps and triangle swaps from the `Usage` tab, which the nightly GAdmin copy fills one active day at a time), worked out live from the record, the user list and the nightly copies; each fix is an ordinary action (or `resyncDevice`/`resyncDevices`, which write the record's values to GAdmin); hide and unhide; the checks' on/off, level and N.
   - `Models.js`: Management → Models, each model's auto update end (from GAdmin, or typed for ChromeOS Flex).
   - `Archive.js`: Management → Archive, copies of the master record and each past school year's Log file (Drive).
-  - `District.js`: Management → District, the values that differ by district (email domain, digits of student numbers and staff IDs), kept in the **District settings** Sheet next to the master record; sample values when there is none.
+  - `District.js`: Management → District, the values that differ by district (email domain, digits of student numbers and staff IDs), kept in the master record's **District** tab; sample values while it is empty.
   - `Warranty.js`, `FakeDell.js`: Dell warranty end dates (T36), weekly and from Check at Dell.
   - `RoleTest.js`: `roleTest`, the one-time role test on a spare Chromebook (T22), run in the real copy's editor by the tool account.
   - `Code.js`: `doGet` and the page functions. `Index.html`: the page.
@@ -61,14 +61,14 @@ Click through the page in a browser (unassign with its 10-second undo, cancel, u
 
 ## Settings (Script Properties)
 
-District values are not here: they live in the **District settings** Sheet (tab `Settings`: Setting, Value, Meaning) next to the master record, set from Management → District or by hand (seen within 10 minutes). With no such Sheet the tool uses sample values, and the email domain is `FIRST_ADMIN`'s.
+District values are not here: they live in the master record's **District** tab (Setting, Value, Meaning), set from Management → District. While the tab is empty the tool uses sample values, and the email domain is `FIRST_ADMIN`'s.
 
 `SHEET_ID` (the master record), `SERVICES` (`fake` unless exactly `real`), `TOKEN_KEY` (made on first use), `FIRST_ADMIN` (added by `setupSheet()` when Techs is empty).
 `GADMIN_WRITES`: the Google Admin writes switch, JSON `{on, by, when, why}`; missing means on. Set it from Management → Status, not by hand.
 `PDQ_KEY`, `MERAKI_KEY`, `MERAKI_ORG_ID`, `IIQ_SITE`, `IIQ_SITE_ID`, `IIQ_TOKEN`: the real systems' keys (read-only), used only when `SERVICES` is `real`; see SETUP.md. Google Admin uses the tool account's own access.
 `DELL_CLIENT_ID`, `DELL_CLIENT_SECRET`: the TechDirect warranty API key (real copy only).
 `ROLLOVER_STAY`: schools whose devices stay (as spares) when a student moves school at rollover, e.g. `NES`; empty means devices follow students.
-`ARCHIVE` (T14, Management → Archive): JSON with `on`, `every` (day, week, month), `day`, `keep` (newest copies kept, 0 = all), `logKeep` (school years each Log file is kept, 0 = all) and `folder` (the subfolder next to the master record Sheet). `ARCHIVE_LAST` and `ARCHIVE_ERROR` are written by the tool. Archiving needs the Drive scope in `appsscript.json`.
+`ARCHIVE` (T14, Management → Archive): JSON with `on`, `every` (day, week, month), `day`, `keep` (newest copies kept, 0 = all), `logKeep` (school years each Log file is kept, 0 = all) and `folder` (the subfolder next to the master record Sheet; default `tech-inventory-archive`). `Import.js` also reads files from `tech-inventory-imports`, and exports can be saved in `tech-inventory-exports`, both next to the master record. `ARCHIVE_LAST` and `ARCHIVE_ERROR` are written by the tool. Archiving needs the Drive scope in `appsscript.json`.
 
 `MODEL_AUE` (T14, Management → Models): JSON `{ "model": "YYYY-MM" }`, the month support ends for each ChromeOS model Google Admin gives no auto update date for (ChromeOS Flex). Set from Management → Models; each change is a Log line.
 

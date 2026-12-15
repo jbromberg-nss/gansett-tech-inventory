@@ -42,7 +42,7 @@ th{color:var(--mute);font-weight:600}
 
 <h2>The built version, as it is now</h2>
 <figure>
-<svg viewBox="0 0 960 600" role="img" aria-label="One Drive folder holds the master record Sheet with its bound Apps Script project, the District settings Sheet and the archive subfolder; the script calls five outside systems and serves the web page to technicians.">
+<svg viewBox="0 0 960 600" role="img" aria-label="One Drive folder, tech-inventory-data, holds the master record Sheet (its District tab and its bound Apps Script project) and the archive, imports and exports folders; the script calls five outside systems and serves the web page to technicians.">
 <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
 <g fill="none" stroke="currentColor" stroke-width="1.5">
 <rect x="16" y="36" width="604" height="548" rx="12" stroke-dasharray="6 5"/>
@@ -63,13 +63,14 @@ th{color:var(--mute);font-weight:600}
 <path d="M680 517H640V404H560V396" marker-end="url(#ar)"/>
 </g>
 <g fill="currentColor" font-size="12.5">
-<text x="32" y="26" font-size="14" font-weight="600">Google Drive folder (owned by the tool account)</text>
+<text x="32" y="26" font-size="14" font-weight="600">Drive folder tech-inventory-data (owned by the tool account)</text>
 <text x="52" y="100" font-size="15" font-weight="600">’Gansett Tech Inventory</text>
 <text x="52" y="118" fill="#a9b3d1">Google Sheet: the master record</text>
 <text x="52" y="146" font-weight="600">Record and Log</text>
 <text x="52" y="168">Devices</text><text x="52" y="190">Archive</text><text x="52" y="212">Techs</text><text x="52" y="234">Log</text><text x="52" y="256">Waiting</text><text x="52" y="278">Audit_Hidden</text><text x="52" y="300">Debug_Log</text>
 <text x="176" y="146" font-weight="600">Nightly copies</text>
 <text x="176" y="168">People</text><text x="176" y="190">GAdmin_Copy</text><text x="176" y="212">PDQ_Copy</text><text x="176" y="234">Meraki_Copy</text><text x="176" y="256">Meraki_Unclaimed</text><text x="176" y="278">IIQ_Only</text><text x="176" y="300">OU_Copy</text><text x="176" y="322">Usage</text>
+<text x="52" y="346">+ District tab: email domain, ID digits</text>
 <text x="52" y="374" fill="#a9b3d1">Every tab locked: only the tool writes</text>
 <text x="348" y="100" font-size="15" font-weight="600">Apps Script project</text>
 <text x="348" y="118" fill="#a9b3d1">bound to the Sheet</text>
@@ -85,11 +86,11 @@ th{color:var(--mute);font-weight:600}
 <text x="348" y="338">runs as the tool account; anyone at</text>
 <text x="348" y="356">the domain may load it; the page</text>
 <text x="348" y="374">lets in listed technicians only</text>
-<text x="52" y="440" font-size="15" font-weight="600">District settings</text>
-<text x="52" y="458" fill="#a9b3d1">Google Sheet, tab Settings</text>
-<text x="52" y="476">email domain, ID digits</text>
-<text x="348" y="440" font-size="15" font-weight="600">Archive subfolder</text>
-<text x="348" y="458" fill="#a9b3d1">named on Management → Archive</text>
+<text x="52" y="440" font-size="15" font-weight="600">Imports and exports</text>
+<text x="52" y="458" fill="#a9b3d1">two more folders beside the Sheet</text>
+<text x="52" y="476">tech-inventory-imports · -exports</text>
+<text x="348" y="440" font-size="15" font-weight="600">tech-inventory-archive</text>
+<text x="348" y="458" fill="#a9b3d1">folder name set on Management → Archive</text>
 <text x="348" y="486">Inventory 2026-12-13 0200</text>
 <text x="348" y="504">Inventory 2026-12-06 0200 …</text>
 <text x="348" y="532">Log 2025-26</text>
@@ -101,13 +102,13 @@ th{color:var(--mute);font-weight:600}
 <text x="696" y="354" font-weight="600">Dell TechDirect</text><text x="696" y="372" fill="#a9b3d1">warranty dates, weekly</text>
 <text x="696" y="494" font-weight="600">Technicians’ browsers</text>
 <text x="696" y="512" fill="#a9b3d1">sign in with Google</text>
-<text x="696" y="530" fill="#a9b3d1">exports download as CSV</text>
-<text x="696" y="548" fill="#a9b3d1">(to Downloads)</text>
+<text x="696" y="530" fill="#a9b3d1">exports download, or save to Drive</text>
+<text x="696" y="548" fill="#a9b3d1">(tech-inventory-exports)</text>
 <text x="604" y="70" font-size="11" fill="#a9b3d1">API calls, keys from Script Properties</text>
 <text x="646" y="446" font-size="11" fill="#a9b3d1">opens</text><text x="646" y="460" font-size="11" fill="#a9b3d1">the page</text>
 </g>
 </svg>
-<figcaption>The real copy as built. The test copy has the same layout, plus a fake-data Sheet (“Gansett test copy: fake GAdmin, PDQ, Meraki and IIQ data”, in its owner’s My Drive), two extra script files (TestCopy.js, FixtureData.html) and <code>SERVICES</code> set to fake.</figcaption>
+<figcaption>The real copy as built. The test copy has the same layout inside <code>test-data</code>, plus a fake-data Sheet (“Gansett test copy: fake GAdmin, PDQ, Meraki and IIQ data”, beside it), two extra script files (TestCopy.js, FixtureData.html) and <code>SERVICES</code> set to fake.</figcaption>
 </figure>
 
 <h2>The path a change takes</h2>

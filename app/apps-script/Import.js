@@ -1,4 +1,5 @@
-// Management → Import (T28): new devices from a pasted CSV or a picked file.
+// Management → Import (T28): new devices from a pasted CSV, a file picked on this
+// computer, or a file in the tech-inventory-imports folder in Drive.
 // Preview first: each row is New, Already in the record, or a Problem. Import
 // adds every New row as one transaction, so the Log shows one entry with a
 // count and one Undo removes the whole import.
@@ -9,6 +10,34 @@
 // most 300 rows a run (GAdmin is checked per device inside 6 minutes).
 var Import = {
   MAX_ROWS: 300,
+
+  // The imports folder, next to the master record in Drive (made when first looked at).
+  // An admin picks a file there on Management → Import; nothing is read on a schedule.
+  FOLDER: 'tech-inventory-imports',
+  FILE_RE: /\.(csv|tsv|txt)$/i,
+  MAX_BYTES: 1000000,
+  MAX_FILES: 50,
+
+  // The .csv, .tsv and .txt files in the imports folder, newest first.
+  files: function () {
+    var out = [], it = Archive.folder(Import.FOLDER, true).getFiles();
+    while (it.hasNext()) {
+      var f = it.next();
+      if (Import.FILE_RE.test(f.getName())) out.push({ id: f.getId(), name: f.getName(), size: f.getSize(), updated: f.getLastUpdated().toISOString() });
+    }
+    out.sort(function (a, b) { return a.updated < b.updated ? 1 : a.updated > b.updated ? -1 : 0; });
+    return { folder: Import.FOLDER, files: out.slice(0, Import.MAX_FILES), more: Math.max(0, out.length - Import.MAX_FILES) };
+  },
+
+  // One file's text, only from the imports folder (never any other Drive file).
+  read: function (id) {
+    var folder = Archive.folder(Import.FOLDER, false), hit = null;
+    var it = folder ? folder.getFiles() : null;
+    while (it && it.hasNext()) { var f = it.next(); if (f.getId() === String(id)) hit = f; }
+    if (!hit || !Import.FILE_RE.test(hit.getName())) throw Debug.userError('That file is not in the ' + Import.FOLDER + ' folder.');
+    if (hit.getSize() > Import.MAX_BYTES) throw Debug.userError(hit.getName() + ' is over ' + Math.round(Import.MAX_BYTES / 1000000) + ' MB. Split it.');
+    return { name: hit.getName(), text: hit.getBlob().getDataAsString('UTF-8') };
+  },
 
   // Header names the file may use, matched without case, spaces or punctuation.
   COLUMNS: {

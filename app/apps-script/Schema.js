@@ -50,6 +50,10 @@ var Schema = {
     Waiting: ['Serial', 'Since', 'Tx_Id', 'Tech'],
     // Until: blank hides for good; a date brings the finding back after it (T13).
     Audit_Hidden: ['Finding_Id', 'Tech', 'When', 'Note', 'Until'],
+    // The district's own values (District.js): email domain, student and staff ID digits.
+    // Not people, but district data: it lives here, in the one file agents never open.
+    // Rows are Setting, Value, Meaning; the three settings are written on Management → District.
+    District: ['Setting', 'Value', 'Meaning'],
     // Faults only, identity-free (person tokens, never names, emails or numbers).
     Debug_Log: ['When', 'Level', 'Where', 'Message']
   },

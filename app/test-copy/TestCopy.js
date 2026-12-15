@@ -13,14 +13,18 @@ function setupTestCopy() {
     if (!Settings.get('SERVICES')) Settings.set('SERVICES', 'fake');
     if (!Settings.get('SHEET_ID')) Settings.set('SHEET_ID', SpreadsheetApp.getActive().getId());
     if (!Settings.get('FAKE_DATA_SHEET_ID')) {
-      Settings.set('FAKE_DATA_SHEET_ID', SpreadsheetApp.create('Gansett test copy: fake GAdmin, PDQ, Meraki and IIQ data').getId());
+      var fakeId = SpreadsheetApp.create('Gansett test copy: fake GAdmin, PDQ, Meraki and IIQ data').getId();
+      Settings.set('FAKE_DATA_SHEET_ID', fakeId);
+      // Next to the test master record (tech-inventory-data/test-data), not loose in My Drive.
+      var parents = DriveApp.getFileById(Settings.get('SHEET_ID')).getParents();
+      if (parents.hasNext()) DriveApp.getFileById(fakeId).moveTo(parents.next());
     }
     var data = JSON.parse(HtmlService.createHtmlOutputFromFile('FixtureData').getContent());
     FakeStore.seedSheet(Settings.get('FAKE_DATA_SHEET_ID'), data.fakes);
-    // Built from real-data/: the district's values go in a District settings sheet, once.
-    if (data.district && !District.file()) { District.writeSheet(Object.assign(District.sample(), data.district)); District.forget(); District.begin(); }
-
     Store.ensureStructure();
+    Archive.ensureFolders();  // archive, imports, exports: the same layout as the real copy
+    // Built from real-data/: the district's values go in the District tab, once.
+    if (data.district && District.get().source !== 'tab') { Store.withLock(function () { District.writeTab(Object.assign(District.sample(), data.district)); }); District.forget(); District.begin(); }
     var techs = Store.read('Techs');
     var tx = Store.tx(owner.email, 'Test copy setup');
     if (!techs.length) data.rows.techs.forEach(function (t) { tx.append('Techs', t); });

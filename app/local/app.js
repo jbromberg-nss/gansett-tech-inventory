@@ -57,12 +57,12 @@ function makeApp(opts) {
       put('Devices', fx.rows.devices);
       return app;
     },
-    // A District settings sheet next to the master record, holding these values
-    // (the app keys of a district file), as an admin would have made it.
+    // The master record's District tab, holding these values (the app keys of a
+    // district file), as an admin would have saved them.
     district(values) {
       const keep = {};
       ctx.District.FIELDS.forEach((f) => { if (values[f.key] !== undefined) keep[f.key] = String(values[f.key]); });
-      ctx.District.writeSheet(Object.assign(ctx.District.sample(), keep));
+      ctx.District.writeTab(Object.assign(ctx.District.sample(), keep));
       ctx.District.forget();
       return app;
     }

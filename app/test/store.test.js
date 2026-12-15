@@ -104,6 +104,20 @@ test('unknown serial is a plain message, and text keeps leading zeros', () => {
   assert.strictEqual(app.rows('Devices').find((d) => d.serial === 'FXVM0SD').notes, '007');
 });
 
+test('setupSheet makes the archive, imports and exports folders next to the master record, once', () => {
+  const app = makeApp({ seed: false });
+  app.as(app.gas.state.owner);
+  const docs = app.gas.state.drive.root.getFoldersByName('Docs').next();
+  assert.ok(app.call('setupSheet').value);
+  assert.ok(app.call('setupSheet').value);
+  for (const n of ['tech-inventory-archive', 'tech-inventory-imports', 'tech-inventory-exports']) {
+    const it = docs.getFoldersByName(n);
+    assert.ok(it.hasNext(), n + ' exists');
+    it.next();
+    assert.ok(!it.hasNext(), n + ' is not duplicated by a second setup');
+  }
+});
+
 test('setupSheet adds FIRST_ADMIN as the first admin, logged', () => {
   const app = makeApp({ seed: false, props: { FIRST_ADMIN: 'twolff@nssk12.org' } });
   app.as(app.gas.state.owner);

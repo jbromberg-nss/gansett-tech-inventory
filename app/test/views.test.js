@@ -205,3 +205,29 @@ test('Exports settings (T14 round 37): who may export full files; a new hash key
   assert.deepStrictEqual(log.map((x) => [x.field, x.old, x['new']]), [['full exports', 'admins', 'technicians'], ['hash key', '(old key)', '(new key)']]);
   assert.ok(!JSON.stringify(app.rows('Log')).includes(app.ctx.Settings.get('HASH_KEY')), 'the key never reaches the Log');
 });
+
+// Exports to Drive (2026-12-15): the same files, saved in tech-inventory-exports next to the master record.
+test('export to Drive: the file lands in tech-inventory-exports, a second one the same day keeps the first, nothing comes back to the page', () => {
+  const app = copied(ADMIN);
+  const docs = app.gas.state.drive.root.getFoldersByName('Docs').next();
+  const a = app.call('exportTable', 'People', 'full', 'drive').value;
+  assert.deepStrictEqual(Object.keys(a).sort(), ['filename', 'rows', 'saved'], 'no CSV text returned');
+  assert.strictEqual(a.saved.folder, 'tech-inventory-exports');
+  assert.match(a.filename, /^gansett-people-full-\d{4}-\d\d-\d\d\.csv$/);
+  const b = app.call('exportTable', 'People', 'full', 'drive').value;
+  assert.strictEqual(b.filename, a.filename.replace('.csv', '-2.csv'));
+  app.call('exportTable', 'Devices', 'ai', 'drive');
+  app.call('exportLog', 'ai', 'drive');
+  const folder = docs.getFoldersByName('tech-inventory-exports').next();
+  const files = []; const it = folder.getFiles(); while (it.hasNext()) files.push(it.next());
+  assert.strictEqual(files.length, 4);
+  const people = files.find((f) => f.getName() === a.filename);
+  assert.ok(people.getBlob().getDataAsString().includes('aalbon34@nssk12.org'), 'full has the email');
+  assert.strictEqual(people.getMimeType(), 'text/csv');
+  const dev = files.find((f) => /devices-ai-safe/.test(f.getName()));
+  assert.ok(!dev.getBlob().getDataAsString().includes('@nssk12.org'), 'AI-safe has none');
+  // The same checks as a download: only admins get a full file, anywhere.
+  assert.match(app.as('astella@nssk12.org').call('exportLog', 'full', 'drive').error, /Only admins/);
+  app.as(ADMIN);
+  assert.strictEqual(app.call('exportTable', 'Devices', 'ai').value.csv.split('\r\n')[0].startsWith('Serial,'), true, 'no "to": a download as before');
+});

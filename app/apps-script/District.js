@@ -1,20 +1,18 @@
 // District: the values that differ from one district to the next (2026-12-15).
 //
-// The real values live in a Google Sheet named "District settings" in the
-// master record's folder (tab "Settings": Setting, Value, Meaning), so no
-// district's own data sits in the code or the public repo. With no such file,
-// the sample values below are used: the demo, the tests and a fresh copy run on
-// them. Admins change the values on Management → District, which creates the
-// file the first time; the sheet can also be edited by hand (the tool sees a
-// hand edit within 10 minutes). Locally, real-data/district.json (gitignored)
-// plays the real file in the preview.
+// The real values live in the master record's District tab (Setting, Value,
+// Meaning), so no district's own data sits in the code or the public repo, and
+// no second file holds district data: the master record is the one file agents
+// never open. With no rows there yet, the sample values below are used: the
+// demo, the tests and a fresh copy run on them. Admins change the values on
+// Management → District, which fills the tab the first time. Locally,
+// real-data/district.json (gitignored) fills the tab in the preview.
 //
 // Each execution reads the values once (District.begin() in serve_ and doGet),
 // through a 10-minute script cache.
 
-var DISTRICT_FILE_ = 'District settings';
-var DISTRICT_TAB_ = 'Settings';
-var DISTRICT_CACHE_KEY_ = 'district-settings-v1';
+var DISTRICT_TAB_ = 'District';
+var DISTRICT_CACHE_KEY_ = 'district-settings-v2';
 var DISTRICT_NOW_ = null; // this execution's values
 
 var District = {
@@ -27,7 +25,7 @@ var District = {
       meaning: 'How many digits a staff ID has: one number, or a range such as 4-5. Audit lists IIQ staff IDs of another length.' }
   ],
 
-  // The values with no District settings sheet. The email domain is
+  // The values with no rows in the District tab. The email domain is
   // FIRST_ADMIN's when that is set, so a district at another domain can sign in
   // and make its sheet.
   sample: function () {
@@ -63,25 +61,12 @@ var District = {
     return s.length >= Number(p[0]) && s.length <= Number(p[1] || p[0]);
   },
 
-  // The District settings file next to the master record, or null.
-  file: function () {
-    var id = Settings.get('SHEET_ID');
-    if (!id) return null;
-    var parents = DriveApp.getFileById(id).getParents();
-    if (!parents.hasNext()) return null;
-    var it = parents.next().getFiles();
-    while (it.hasNext()) {
-      var f = it.next();
-      if (f.getName() === DISTRICT_FILE_) return f;
-    }
-    return null;
-  },
-
   cache: function () {
     try { return typeof CacheService !== 'undefined' ? CacheService.getScriptCache() : null; } catch (e) { return null; }
   },
 
-  // { values, source: 'sheet' | 'sample', problems: [...], fileId }
+  // { values, source: 'tab' | 'sample', problems: [...] }
+  // 'tab' once the District tab has rows; before that, the sample values.
   get: function () {
     if (DISTRICT_NOW_) return DISTRICT_NOW_;
     var cache = District.cache();
@@ -89,28 +74,27 @@ var District = {
     if (hit) {
       try { return (DISTRICT_NOW_ = JSON.parse(hit)); } catch (e) { /* read it again */ }
     }
-    var out = { values: District.sample(), source: 'sample', problems: [], fileId: '' };
+    var out = { values: District.sample(), source: 'sample', problems: [] };
     try {
-      var file = District.file();
-      if (file) {
-        out.source = 'sheet';
-        out.fileId = file.getId();
-        var tab = SpreadsheetApp.openById(out.fileId).getSheetByName(DISTRICT_TAB_);
+      var tab = Store.book().getSheetByName(DISTRICT_TAB_);
+      var rows = tab ? tab.getDataRange().getValues().slice(1) : [];
+      if (rows.some(function (r) { return String(r[0]).trim(); })) {
+        out.source = 'tab';
         var byLabel = {};
-        (tab ? tab.getDataRange().getValues() : []).slice(1).forEach(function (r) { byLabel[String(r[0]).trim()] = r[1]; });
+        rows.forEach(function (r) { byLabel[String(r[0]).trim()] = r[1]; });
         District.FIELDS.forEach(function (f) {
           var v = byLabel[f.label];
           if (v === undefined || String(v).trim() === '') {
-            out.problems.push(f.label + ' is empty in the ' + DISTRICT_FILE_ + ' sheet, so the sample value is used.');
+            out.problems.push(f.label + ' is empty in the District tab, so the sample value is used.');
             return;
           }
           try { out.values[f.key] = District.clean(f, v); } catch (e) {
-            out.problems.push(e.message + ' The sheet says something else, so the sample value is used.');
+            out.problems.push(e.message + ' The tab says something else, so the sample value is used.');
           }
         });
       }
     } catch (e) {
-      out.problems.push('The ' + DISTRICT_FILE_ + ' sheet could not be read, so the sample values are used.');
+      out.problems.push('The District tab could not be read, so the sample values are used.');
       Debug.write('warn', 'District.get', 'read failed: ' + (e && e.name));
     }
     if (cache) cache.put(DISTRICT_CACHE_KEY_, JSON.stringify(out), 600);
@@ -145,7 +129,7 @@ var District = {
   state: function () {
     var d = District.get(), sample = District.sample();
     return {
-      source: d.source, problems: d.problems, file: DISTRICT_FILE_, ids: District.idCounts(d.values),
+      source: d.source, problems: d.problems, tab: DISTRICT_TAB_, ids: District.idCounts(d.values),
       fields: District.FIELDS.map(function (f) {
         return { key: f.key, label: f.label, kind: f.kind, meaning: f.meaning, sample: sample[f.key], value: d.values[f.key] };
       })
@@ -169,39 +153,32 @@ var District = {
       .map(function (f) { return { key: f.key, label: f.label, old: a[f.key], 'new': b[f.key] }; });
   },
 
-  // Writes values to the District settings sheet (fileId), or makes the sheet
-  // next to the master record. Returns its ID. No Log entry: save() logs.
-  writeSheet: function (values, fileId) {
-    var book;
-    if (fileId) book = SpreadsheetApp.openById(fileId);
-    else {
-      book = SpreadsheetApp.create(DISTRICT_FILE_);
-      var parents = DriveApp.getFileById(Settings.get('SHEET_ID')).getParents();
-      if (parents.hasNext()) DriveApp.getFileById(book.getId()).moveTo(parents.next());
-    }
-    var tab = book.getSheetByName(DISTRICT_TAB_) || book.getSheets()[0].setName(DISTRICT_TAB_);
-    var rows = [['Setting', 'Value', 'Meaning']].concat(District.FIELDS.map(function (f) { return [f.label, values[f.key], f.meaning]; }));
-    tab.getRange(1, 1, rows.length, 3).setNumberFormat('@').setValues(rows); // text, so 6-7 never turns into a date
-    return book.getId();
+  // Writes the values to the District tab, one row per setting (the caller holds
+  // the lock). The tab is made by setupSheet; ensureStructure again if it is not there.
+  writeTab: function (values) {
+    var book = Store.book();
+    var tab = book.getSheetByName(DISTRICT_TAB_);
+    if (!tab) { Store.ensureStructure(); tab = book.getSheetByName(DISTRICT_TAB_); }
+    var rows = District.FIELDS.map(function (f) { return [f.label, values[f.key], f.meaning]; });
+    tab.getRange(2, 1, rows.length, 3).setNumberFormat('@').setValues(rows); // text, so 6-7 never turns into a date
   },
 
   // T14: what saving would change, before it is saved.
   preview: function (tech, changes) {
     var d = District.get(), next = District.proposed(tech, changes);
-    return { changes: District.changes(d.values, next), before: District.idCounts(d.values), after: District.idCounts(next), creates: d.source !== 'sheet', file: DISTRICT_FILE_ };
+    return { changes: District.changes(d.values, next), before: District.idCounts(d.values), after: District.idCounts(next), creates: d.source !== 'tab', tab: DISTRICT_TAB_ };
   },
 
-  // Writes the values to the District settings sheet (made next to the master
-  // record the first time), one Log transaction, one line per changed value.
+  // Writes the values to the District tab, one Log transaction, one line per
+  // changed value (and one the first time, when the tab has no rows yet).
   save: function (tech, changes) {
     var d = District.get(), next = District.proposed(tech, changes);
     var ch = District.changes(d.values, next);
-    if (!ch.length && d.source === 'sheet') return District.state();
-    District.writeSheet(next, d.fileId);
+    if (!ch.length && d.source === 'tab') return District.state();
     var tx = Store.tx(tech.email, 'District settings');
-    if (!d.fileId) tx.log({ system: 'Setting', field: 'district setting', old: '', 'new': 'Made the ' + DISTRICT_FILE_ + ' sheet next to the master record' });
+    if (d.source !== 'tab') tx.log({ system: 'Setting', field: 'district setting', old: '', 'new': 'Filled in the District tab of the master record' });
     ch.forEach(function (c) { tx.log({ system: 'Setting', field: 'district setting', old: c.label + ': ' + c.old, 'new': c.label + ': ' + c['new'] }); });
-    Store.withLock(function () { Store.commit(tx); });
+    Store.withLock(function () { District.writeTab(next); Store.commit(tx); });
     District.forget();
     District.begin();
     return District.state();

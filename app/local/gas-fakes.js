@@ -216,12 +216,19 @@ function makeGas(opts) {
     getFoldersByName(n) { return iter(this.folders.filter((f) => f.name === n)); }
     createFolder(n) { const f = new FakeFolder(n, this); this.folders.push(f); return f; }
     getFiles() { return iter(Object.values(drive.files).filter((f) => f.folder === this && !f.trashed)); }
+    getFilesByName(n) { return iter(Object.values(drive.files).filter((f) => f.folder === this && !f.trashed && f.name === n)); }
+    createFile(name, content, mime) { const f = new FakeFile('file-' + (++drive.made), name, this); f.content = String(content); f.mime = mime || 'text/plain'; return f; }
   }
   class FakeFile {
-    constructor(id, name, folder) { this.id = id; this.name = name; this.folder = folder; this.trashed = false; drive.files[id] = this; }
+    constructor(id, name, folder) { this.id = id; this.name = name; this.folder = folder; this.trashed = false; this.updated = new Date(); drive.files[id] = this; }
     getId() { return this.id; }
     getName() { return this.name; }
     getParents() { return iter(this.folder ? [this.folder] : []); }
+    getSize() { return Buffer.byteLength(this.content || ''); }
+    getLastUpdated() { return this.updated; }
+    getMimeType() { return this.mime || 'application/vnd.google-apps.spreadsheet'; }
+    getUrl() { return 'https://drive.example/' + this.id; }
+    getBlob() { const c = this.content || ''; return { getDataAsString: () => c }; }
     makeCopy(name, folder) {
       const src = books[this.id];
       const id = 'copy-' + (++drive.made);

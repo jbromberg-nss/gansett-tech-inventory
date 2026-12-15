@@ -1,6 +1,6 @@
 // District settings (2026-12-15): the values that differ from one district to
-// the next live in a "District settings" sheet next to the master record; with
-// no such sheet the sample values are used.
+// the next live in the master record's District tab (no second file); with no
+// rows there the sample values are used.
 'use strict';
 
 const assert = require('assert');
@@ -10,22 +10,21 @@ const ADMIN = 'sdomenicali@nssk12.org';
 const TECH = 'astella@nssk12.org';
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const districtFile = (app) => Object.values(app.gas.state.drive.files).find((f) => f.name === 'District settings' && !f.trashed);
 const clearCache = (app) => Object.keys(app.gas.state.cache).forEach((k) => { delete app.gas.state.cache[k]; });
 const values = (st) => Object.fromEntries(st.fields.map((f) => [f.key, f.value]));
 
-test('no District settings sheet: the sample values, said plainly on Status and Management → District', () => {
+test('an empty District tab: the sample values, said plainly on Status and Management → District', () => {
   const app = makeApp({ as: ADMIN });
   const st = app.call('districtState').value;
   assert.strictEqual(st.source, 'sample');
   assert.deepStrictEqual(values(st), { emailDomain: 'nssk12.org', studentDigits: '6', staffDigits: '4' });
   assert.ok(st.fields.every((f) => f.value === f.sample && f.meaning));
-  assert.deepStrictEqual(plain(app.call('status').value.district), { source: 'sample', problems: [], file: 'District settings' });
+  assert.deepStrictEqual(plain(app.call('status').value.district), { source: 'sample', problems: [], tab: 'District' });
   assert.match(app.as(TECH).call('districtState').error, /admin/i);
   assert.match(app.as(TECH).call('saveDistrict', { studentDigits: '7' }).error, /admin/i);
 });
 
-test('saving makes the sheet next to the master record; one Log entry; nonsense and a lock-out are refused whole', () => {
+test('saving fills the master record\'s District tab; one Log entry; nonsense and a lock-out are refused whole', () => {
   const app = runCopies(makeApp({ as: ADMIN }));
   [[{ studentDigits: '0' }, /number of digits from 1 to 20/], [{ studentDigits: '21' }, /1 to 20/], [{ staffDigits: 'four' }, /Staff ID digits/],
     [{ studentDigits: '7-6' }, /range such as 6-7/], [{ emailDomain: 'not a domain' }, /domain such as example\.org/],
@@ -33,7 +32,7 @@ test('saving makes the sheet next to the master record; one Log entry; nonsense 
     assert.match(app.call('previewDistrict', c).error, re, JSON.stringify(c));
     assert.match(app.call('saveDistrict', c).error, re);
   });
-  assert.ok(!districtFile(app), 'nothing made');
+  assert.strictEqual(app.book.tab('District').length, 1, 'only the header: nothing written');
 
   const p = app.call('previewDistrict', { studentDigits: '7', staffDigits: '4' }).value;
   assert.strictEqual(p.creates, true);
@@ -41,19 +40,18 @@ test('saving makes the sheet next to the master record; one Log entry; nonsense 
   assert.ok(p.before.student.total > 300 && p.before.student.wrong === 0, 'the F1 numbers are 6 digits');
   assert.strictEqual(p.after.student.wrong, p.after.student.total);
   assert.ok(p.before.staff.total > 10 && p.before.staff.wrong === 0, 'staff IDs are 4 digits');
-  assert.ok(!districtFile(app), 'a preview makes nothing');
+  assert.strictEqual(app.book.tab('District').length, 1, 'a preview writes nothing');
 
   const st = app.call('saveDistrict', { studentDigits: '6-7' }).value;
-  assert.strictEqual(st.source, 'sheet');
+  assert.strictEqual(st.source, 'tab');
   assert.strictEqual(values(st).studentDigits, '6-7');
-  const file = districtFile(app);
-  assert.strictEqual(file.getParents().next().getName(), 'Docs', 'next to the master record');
-  assert.deepStrictEqual(app.gas.books[file.id].tab('Settings').map((r) => r.slice(0, 2)), [
+  assert.ok(!Object.values(app.gas.state.drive.files).some((f) => /district/i.test(f.name)), 'no second file in Drive');
+  assert.deepStrictEqual(app.book.tab('District').map((r) => r.slice(0, 2)), [
     ['Setting', 'Value'], ['Email domain', 'nssk12.org'], ['Student number digits', '6-7'], ['Staff ID digits', '4']]);
   const log = app.rows('Log').filter((r) => r.action === 'District settings');
-  assert.deepStrictEqual(log.map((r) => r['new']), ['Made the District settings sheet next to the master record', 'Student number digits: 6-7']);
+  assert.deepStrictEqual(log.map((r) => r['new']), ['Filled in the District tab of the master record', 'Student number digits: 6-7']);
   assert.strictEqual(new Set(log.map((r) => r.txId)).size, 1, 'one transaction');
-  assert.strictEqual(app.call('status').value.district.source, 'sheet');
+  assert.strictEqual(app.call('status').value.district.source, 'tab');
   // Saving the same again writes nothing.
   app.call('saveDistrict', { studentDigits: '6-7' });
   assert.strictEqual(app.rows('Log').filter((r) => r.action === 'District settings').length, 2);
@@ -77,10 +75,10 @@ test('Audit goes by the digits: wrong-length IIQ numbers are listed, and a PDQ u
   assert.match(nps.facts, /6-digit number, not 7/);
 });
 
-test('the sheet edited by hand: seen once the cache lapses; a nonsense value falls back to the sample and says so', () => {
+test('the tab edited by hand: seen once the cache lapses; a nonsense value falls back to the sample and says so', () => {
   const app = makeApp({ as: ADMIN });
   app.call('saveDistrict', { staffDigits: '4-5' });
-  const rows = app.gas.books[districtFile(app).id].tab('Settings');
+  const rows = { find: (f) => app.book.tab('District').find(f) }; // the fake swaps its row arrays on every write
   rows.find((r) => r[0] === 'Staff ID digits')[1] = '5';
   assert.strictEqual(values(app.call('districtState').value).staffDigits, '4-5', 'cached for 10 minutes');
   clearCache(app);
@@ -93,7 +91,7 @@ test('the sheet edited by hand: seen once the cache lapses; a nonsense value fal
   assert.match(app.call('status').value.district.problems.join(' '), /Staff ID digits/);
 });
 
-test('a new district at another domain: with no sheet, FIRST_ADMIN\'s domain is the email domain', () => {
+test('a new district at another domain: with an empty tab, FIRST_ADMIN\'s domain is the email domain', () => {
   const app = makeApp({ seed: false, as: 'boss@other-district.org', props: { FIRST_ADMIN: 'boss@other-district.org' } });
   app.as(app.gas.state.owner);
   app.ctx.setupSheet();
@@ -105,10 +103,10 @@ test('a new district at another domain: with no sheet, FIRST_ADMIN\'s domain is 
   assert.ok(app.call('status').value, 'the first admin gets in');
 });
 
-test('the email domain comes from the sheet: sign-in follows it', () => {
+test('the email domain comes from the tab: sign-in follows it', () => {
   const app = makeApp({ as: ADMIN });
   app.call('saveDistrict', {});
-  const rows = app.gas.books[districtFile(app).id].tab('Settings');
+  const rows = { find: (f) => app.book.tab('District').find(f) }; // the fake swaps its row arrays on every write
   rows.find((r) => r[0] === 'Email domain')[1] = 'other.org';
   clearCache(app);
   assert.match(app.call('status').error, /Not signed in as a tech/, 'nssk12.org addresses no longer count');

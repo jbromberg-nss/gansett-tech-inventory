@@ -97,3 +97,38 @@ test('a blank warranty end comes from the same batch (last 3 characters, same mo
   assert.deepStrictEqual(offer, { date: '2031-03-31', from: 'ZZZ9QQQ', n: 1 });
   assert.strictEqual(app.call('devicePage', 'ZZZ9QQQ').value.batchWarranty, null, 'no offer once it has a date');
 });
+
+// The imports folder (2026-12-15): files an admin put in tech-inventory-imports in Drive,
+// next to the master record. Picked by hand on Management → Import; never read on a schedule.
+test('imports folder: lists only csv/tsv/txt files, newest first; reads only from that folder; admins only', () => {
+  const app = makeApp({ as: ADMIN });
+  const docs = app.gas.state.drive.root.getFoldersByName('Docs').next();
+  const first = app.call('importFiles').value;
+  assert.strictEqual(first.folder, 'tech-inventory-imports');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(first.files)), [], 'made on first look, empty');
+  const folder = docs.getFoldersByName('tech-inventory-imports').next();
+  const old = folder.createFile('june.csv', 'Serial,School\n5CDOLD1,NPS', 'text/csv');
+  old.updated = new Date('2026-06-01T10:00:00Z');
+  const fresh = folder.createFile('august.tsv', 'Serial\tSchool\n5CDFRESH1\tNHS', 'text/tab-separated-values');
+  fresh.updated = new Date('2026-08-20T10:00:00Z');
+  folder.createFile('picture.png', 'not a table', 'image/png');
+  const outside = docs.createFile('elsewhere.csv', 'Serial,School\n5CDOUT1,NPS', 'text/csv');
+
+  const list = app.call('importFiles').value;
+  assert.deepStrictEqual(list.files.map((f) => f.name), ['august.tsv', 'june.csv']);
+  assert.ok(list.files[0].size > 0 && list.files[0].updated.startsWith('2026-08-20'));
+
+  const got = app.call('importFileText', fresh.id).value;
+  assert.strictEqual(got.name, 'august.tsv');
+  assert.match(app.call('previewImport', got.text).value.rows[0].serial, /5CDFRESH1/);
+  assert.match(app.call('importFileText', outside.id).error, /not in the tech-inventory-imports folder/, 'a file elsewhere in Drive is refused');
+  assert.match(app.call('importFileText', 'no-such-id').error, /not in the tech-inventory-imports folder/);
+  const png = [...Object.values(app.gas.state.drive.files)].find((f) => f.name === 'picture.png');
+  assert.match(app.call('importFileText', png.id).error, /not in the tech-inventory-imports folder/, 'only csv, tsv and txt');
+  const big = folder.createFile('huge.csv', 'x'.repeat(1000001), 'text/csv');
+  assert.match(app.call('importFileText', big.id).error, /over 1 MB/);
+
+  const tech = app.as('astella@nssk12.org');
+  assert.match(tech.call('importFiles').error, /admin/i);
+  assert.match(tech.call('importFileText', fresh.id).error, /admin/i);
+});

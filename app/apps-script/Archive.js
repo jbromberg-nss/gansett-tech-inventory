@@ -14,7 +14,9 @@
 //
 // Needs the Drive scope (DriveApp): the subfolder, the copies and the trash.
 var Archive = {
-  DEFAULTS: { on: false, every: 'week', day: 'Sun', keep: 8, logKeep: 0, folder: '' },
+  // The folder sits next to the master record, so inside tech-inventory-data with
+  // tech-inventory-imports and tech-inventory-exports. Off until an admin switches it on.
+  DEFAULTS: { on: false, every: 'week', day: 'Sun', keep: 8, logKeep: 0, folder: 'tech-inventory-archive' },
   DAYS: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   COPY_RE: /^Inventory \d{4}-\d\d-\d\d \d{4}$/,
   LOG_RE: /^Log (\d{4})-\d\d$/,
@@ -132,6 +134,15 @@ var Archive = {
     var it = parent.getFoldersByName(name);
     if (it.hasNext()) return it.next();
     return make ? parent.createFolder(name) : null;
+  },
+
+  // The three folders every copy keeps next to its master record. setupSheet and
+  // the test copy's setup make them up front, so the real copy and the test copy
+  // have the same layout from day one (each is otherwise made when first used).
+  ensureFolders: function () {
+    return [Archive.settings().folder, Import.FOLDER, Views.EXPORTS_FOLDER].map(function (n) {
+      return Archive.folder(n, true).getName();
+    });
   },
 
   // Files in the folder whose name matches, newest (highest name) first.

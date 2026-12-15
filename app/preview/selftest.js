@@ -282,6 +282,14 @@
       $('[data-mgmt=techs]').click();
       return waitFor('techs', function () { return $$('main tbody tr').length >= 6; }).then(function (n) { return n === true ? '' : ''; });
     }),
+    step('Management: Import lists the file in the imports folder and previews it', function () {
+      $('[data-mgmt=import]').click();
+      return waitFor('the file', function () { return $('[data-imp-file]'); }).then(function (b) {
+        if (!/new-devices-sample\.csv/.test($('main').textContent)) throw new Error('the folder\'s file is not listed');
+        b.click();
+        return waitFor('preview', function () { return $('[data-imp-run]') && /5CDFOLDER1/.test($('main').textContent) && /Loaded from new-devices-sample\.csv/.test($('main').textContent); });
+      }).then(function (b) { return b.textContent; });
+    }),
     step('Management: Import previews a pasted CSV, then imports after 10 s', function () {
       $('[data-mgmt=import]').click();
       return waitFor('import box', function () { return $('#impcsv'); }).then(function (box) {
@@ -381,6 +389,17 @@
         return waitFor('copy listed', function () { var m = /Inventory \d{4}-\d\d-\d\d \d{4}/.exec($('main').textContent); return m && m[0]; });
       });
     }),
+    step('Management: Exports saves a file in the exports folder instead of downloading', function () {
+      $('[data-mgmt=exports]').click();
+      return waitFor('table button', function () { return $('[data-export-table=Devices]'); }).then(function (b) {
+        b.click();
+        return waitFor('dialog', function () { return $('.modal input[name=exto][value=drive]') && $('.modal #ai'); });
+      }).then(function () {
+        $('.modal input[name=exto][value=drive]').click();
+        $('.modal #ai').click();
+        return waitFor('saved', function () { return /rows saved as gansett-devices-ai-safe-[\d-]+\.csv in tech-inventory-exports/.test(toasts()) && toasts(); });
+      });
+    }),
     step('Management: Exports confirms who gains full files, then saves', function () {
       $('[data-mgmt=exports]').click();
       return waitFor('exports', function () { return $('[data-exports-save]') && $('[data-hashkey]'); }).then(function () {
@@ -417,7 +436,7 @@
       }).then(function (ok) {
         ok.click();
         return waitFor('saved 6', function () { return box() && box().value === '6' && !$('[data-district-default="1"]'); });
-      }).then(function () { return /There is no such sheet yet/.test($('main').textContent) ? 'sample values' : 'District settings sheet'; });
+      }).then(function () { return /The tab is empty/.test($('main').textContent) ? 'sample values' : 'District tab'; });
     }),
     step('User page from a link', function () {
       $('[data-tab=search]').click();

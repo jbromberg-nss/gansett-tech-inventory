@@ -152,8 +152,8 @@ function undoTransaction(txId, serial, opts) {
   return serve_('tech', 'undoTransaction', function (tech) { return Actions.undo(tech, txId, serial, opts); });
 }
 
-function exportLog(kind) {
-  return serve_('tech', 'exportLog', function (tech) { return Views.exportLog(tech, kind); });
+function exportLog(kind, to) {
+  return serve_('tech', 'exportLog', function (tech) { return Views.exportLog(tech, kind, to); });
 }
 
 function archiveState() {
@@ -268,6 +268,15 @@ function previewImport(csv) {
   return serve_('admin', 'previewImport', function () { return Import.preview(csv); });
 }
 
+// The files waiting in the tech-inventory-imports folder, and one file's text to preview.
+function importFiles() {
+  return serve_('admin', 'importFiles', function () { return Import.files(); });
+}
+
+function importFileText(id) {
+  return serve_('admin', 'importFileText', function () { return Import.read(id); });
+}
+
 function importDevices(csv) {
   return serve_('admin', 'importDevices', function (tech) { return Import.run(tech, csv); });
 }
@@ -294,8 +303,8 @@ function runCopy(name) {
   return serve_('admin', 'runCopy', function () { Copies.start(String(name)); return Views.status(); });
 }
 
-function exportTable(name, kind) {
-  return serve_('admin', 'exportTable', function (tech) { return Views.exportTable(tech, String(name), kind); });
+function exportTable(name, kind, to) {
+  return serve_('admin', 'exportTable', function (tech) { return Views.exportTable(tech, String(name), kind, to); });
 }
 
 function jobStatus(name) {
@@ -319,6 +328,7 @@ function roleTest() {
 function setupSheet() {
   return serve_('owner', 'setupSheet', function (owner) {
     Store.ensureStructure();
+    Archive.ensureFolders();
     var first = Settings.get('FIRST_ADMIN').trim().toLowerCase();
     if (first && !Store.read('Techs').length) {
       var record = { email: first, role: 'admin', homeSchools: 'CO' };

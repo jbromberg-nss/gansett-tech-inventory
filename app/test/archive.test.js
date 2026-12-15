@@ -15,7 +15,8 @@ function names(folder) { const out = []; const it = folder.getFiles(); while (it
 
 test('Archive now: a copy of every tab in a subfolder next to the Sheet; keep the newest N; logged', () => {
   const app = makeApp({ as: ADMIN });
-  assert.match(app.call('archiveNow').error, /Give the subfolder a name first/);
+  assert.strictEqual(app.call('archiveState').value.folder, 'tech-inventory-archive', 'the default name, beside tech-inventory-imports and -exports');
+  assert.strictEqual(app.call('archiveState').value.on, false, 'off until switched on');
   assert.match(app.call('saveArchive', { on: true, folder: '' }).error, /subfolder a name/);
   const st = app.call('saveArchive', { on: true, every: 'week', day: 'Mon', keep: 2, logKeep: 0, folder: 'Inventory archive' }).value;
   assert.deepStrictEqual([st.on, st.every, st.day, st.keep, st.folder, st.copies], [true, 'week', 'Mon', 2, 'Inventory archive', []]);
@@ -142,5 +143,5 @@ test('settings (T14): nonsense is refused whole; a preview names what goes to th
   assert.deepStrictEqual(rows.map((r) => r['new']), ['Copies kept: the newest 1', 'Log files kept: 2 school years']);
   assert.strictEqual(new Set(rows.map((r) => r.txId)).size, 1, 'one transaction');
   assert.strictEqual(plain(app.call('previewArchive', { keep: 1 }).value.changes).length, 0, 'nothing to change');
-  assert.deepStrictEqual(plain(app.call('archiveState').value.defaults), { on: false, every: 'week', day: 'Sun', keep: 8, logKeep: 0, folder: '' });
+  assert.deepStrictEqual(plain(app.call('archiveState').value.defaults), { on: false, every: 'week', day: 'Sun', keep: 8, logKeep: 0, folder: 'tech-inventory-archive' });
 });

@@ -297,7 +297,7 @@ var Views = {
   },
 
   // CSV file for the page to download. kind: 'full' or 'ai'.
-  exportLog: function (tech, kind) {
+  exportLog: function (tech, kind, to) {
     Views.checkFull(tech, kind);
     var people = Views.byKey(Store.read('People'), 'email');
     var devices = Views.byKey(Store.read('Devices'), 'serial');
@@ -313,13 +313,13 @@ var Views = {
       techName: function (e) { var p = people[e]; return p ? (p.firstName + ' ' + p.lastName).trim() : ''; }
     };
     var table = Plan.logWide(Store.read('Log'), look, Views.hash);
-    return Views.file('log', kind, table);
+    return Views.deliver(Views.file('log', kind, table), to);
   },
 
   // Management -> Exports: Devices, Archive, People, Techs or Models.
-  exportTable: function (tech, name, kind) {
+  exportTable: function (tech, name, kind, to) {
     Views.checkFull(tech, kind);
-    if (name === 'Models') return Views.file('models', kind, Models.table());
+    if (name === 'Models') return Views.deliver(Views.file('models', kind, Models.table()), to);
     var PERSON_COLS = { People: ['Email', 'First_Name', 'Last_Name', 'Second_ID'], Devices: ['Person'], Archive: ['Person'], Techs: ['Email'] };
     if (!PERSON_COLS[name]) throw Debug.userError('No such table to export.');
     var head = Schema.tabs[name];
@@ -334,7 +334,19 @@ var Views = {
       });
       return row;
     });
-    return Views.file(name.toLowerCase(), kind, { header: header, rows: rows });
+    return Views.deliver(Views.file(name.toLowerCase(), kind, { header: header, rows: rows }), to);
+  },
+
+  // Where an export goes. Default: the page downloads it. 'drive': a file in the
+  // tech-inventory-exports folder next to the master record, which is made when
+  // first used; the content stays in Drive and is not sent back to the page.
+  EXPORTS_FOLDER: 'tech-inventory-exports',
+  deliver: function (file, to) {
+    if (to !== 'drive') return file;
+    var folder = Archive.folder(Views.EXPORTS_FOLDER, true), name = file.filename, n = 1;
+    while (folder.getFilesByName(name).hasNext()) name = file.filename.replace(/\.csv$/, '-' + (++n) + '.csv'); // a second export the same day keeps the first
+    var made = folder.createFile(name, file.csv, 'text/csv');
+    return { filename: name, rows: file.rows, saved: { folder: Views.EXPORTS_FOLDER, name: name, url: made.getUrl() } };
   },
 
   checkFull: function (tech, kind) {
@@ -380,10 +392,10 @@ var Views = {
     return Views.exportsState();
   },
 
-  // Status: where the district's values come from (District settings sheet or the samples).
+  // Status: where the district's values come from (the District tab or the samples).
   districtStatus: function () {
     var d = District.get();
-    return { source: d.source, problems: d.problems, file: DISTRICT_FILE_ };
+    return { source: d.source, problems: d.problems, tab: DISTRICT_TAB_ };
   },
 
   exportsState: function () {
