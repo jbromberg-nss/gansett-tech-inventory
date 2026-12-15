@@ -13,6 +13,7 @@ It replaces the IIQ Sync Project design (`U:\Projects\IIQ Sync Project`), which 
 | Decisions | [`docs/adr/`](docs/adr/) |
 | Test data | [`fixtures/`](fixtures/) (synthetic only) |
 | How the built version is laid out in Google, and how changes reach it without real data | [`docs/changing-the-live-app-without-real-data.html`](docs/changing-the-live-app-without-real-data.html) |
+| Every Google Drive file the tool keeps, real copy and test copy | [`docs/google-drive-files.html`](docs/google-drive-files.html) |
 
 List the takeable tickets (from Windows PowerShell, or from WSL through `powershell.exe`):
 
