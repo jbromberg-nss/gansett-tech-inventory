@@ -110,7 +110,7 @@ test('setupSheet makes the archive, imports and exports folders next to the mast
   const docs = app.gas.state.drive.root.getFoldersByName('Docs').next();
   assert.ok(app.call('setupSheet').value);
   assert.ok(app.call('setupSheet').value);
-  for (const n of ['tech-inventory-archive', 'tech-inventory-imports', 'tech-inventory-exports']) {
+  for (const n of ['tech-inventory-archives', 'tech-inventory-imports', 'tech-inventory-exports']) {
     const it = docs.getFoldersByName(n);
     assert.ok(it.hasNext(), n + ' exists');
     it.next();

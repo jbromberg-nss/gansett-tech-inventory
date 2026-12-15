@@ -77,7 +77,7 @@ test('not fixable: the device is deleted (broken) and the loaner becomes the use
   assert.ok(r.ok, r.message);
   const now = Object.fromEntries(app.rows('Devices').map((x) => [x.serial, x]));
   assert.ok(!now[d.serial], 'deleted');
-  assert.match(app.rows('Archive').find((a) => a.serial === d.serial).reason, /^broken: not fixable \(Board dead\)$/);
+  assert.match(app.rows('Deleted_Devices').find((a) => a.serial === d.serial).reason, /^broken: not fixable \(Board dead\)$/);
   assert.deepStrictEqual([now[loaner.serial].person, now[loaner.serial].role, now[loaner.serial].lent], [d.person, 'assigned', '']);
   assert.ok(app.call('undoTransaction', r.txId).value.ok);
   const back = Object.fromEntries(app.rows('Devices').map((x) => [x.serial, x]));

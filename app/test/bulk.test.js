@@ -42,8 +42,35 @@ test('role, school and room; numbers given out in order; delete needs a reason a
   assert.match(app.call('previewBulk', 'delete', '', text).error, /Say why/);
   const del = app.call('runBulk', 'delete', 'e-waste pickup', text).value;
   assert.ok(del.ok, del.message);
-  assert.strictEqual(app.rows('Archive').filter((a) => spares.some((s) => s.serial === a.serial)).length, 2);
-  assert.match(app.rows('Archive').find((a) => a.serial === spares[0].serial).reason, /^bulk: e-waste pickup$/);
+  assert.strictEqual(app.rows('Deleted_Devices').filter((a) => spares.some((s) => s.serial === a.serial)).length, 2);
+  assert.match(app.rows('Deleted_Devices').find((a) => a.serial === spares[0].serial).reason, /^bulk: e-waste pickup$/);
+});
+
+test('a batch that looks like the year rollover gets a hint pointing at Rollover, and still runs', () => {
+  const app = makeApp({ as: ADMIN });
+  const people = Object.fromEntries(app.rows('People').map((p) => [p.email, p]));
+  const students = app.rows('Devices').filter((d) => d.school === 'NPS' && d.role === 'assigned' && people[d.person] && people[d.person].role === 'student' && people[d.person].school === 'NPS');
+  assert.ok(students.length >= 6, 'enough NPS students in the fixtures');
+  const moved = students.slice(0, 6);
+  moved.forEach((d) => {
+    const p = app.ctx.Store.read('People').find((x) => x.email === d.person);
+    app.ctx.Store.commit({ updates: [{ tab: 'People', row: p._row, record: Object.assign({}, p, { school: 'NHS' }) }] });
+  });
+  const text = moved.map((d) => d.serial).join(', ');
+  const p = app.call('previewBulk', 'school', 'NHS', text).value;
+  assert.ok(p.ok, p.message);
+  assert.match(p.hint, /^6 of these 6 devices are ones Rollover would change/);
+  assert.match(p.hint, /Management → Rollover/);
+  assert.match(p.hint, /You can still run this/);
+  // A hint only: the run goes ahead.
+  assert.ok(app.call('runBulk', 'school', 'NHS', text).value.ok);
+  // Room changes are never rollover-like; a short unrelated list gets no hint.
+  assert.strictEqual(app.call('previewBulk', 'room', '114', text).value.hint, '');
+  const few = students.slice(6, 8).map((d) => d.serial).join(', ');
+  assert.strictEqual(app.call('previewBulk', 'unassign', '', few).value.hint, '');
+  // Size alone: 50 devices unassigned at once looks like the summer run, whoever they are.
+  const big = app.rows('Devices').filter((d) => d.person).slice(0, 60);
+  if (big.length >= 50) assert.match(app.call('previewBulk', 'unassign', '', big.map((d) => d.serial).join(', ')).value.hint, /looks like the summer rollover/);
 });
 
 test('technicians may not run bulk actions; over 300 serials is refused', () => {

@@ -16,7 +16,8 @@ var Schema = {
     // Mac: typed or imported for devices no other system reports, so Meraki can be asked (T31).
     Devices: ['Serial', 'School', 'Role', 'Number', 'Person', 'Room', 'Model', 'Notes', 'Warranty_End', 'Repair', 'Lent', 'Mac', 'Updated'],
     // Deleted devices, kept with everything known about them. Undelete moves a row back.
-    Archive: ['Serial', 'School', 'Role', 'Number', 'Person', 'Room', 'Model', 'Notes', 'Warranty_End', 'Repair', 'Lent', 'Mac', 'Updated',
+    // (Not "Archive": that word is only for copies of the whole master record.)
+    Deleted_Devices: ['Serial', 'School', 'Role', 'Number', 'Person', 'Room', 'Model', 'Notes', 'Warranty_End', 'Repair', 'Lent', 'Mac', 'Updated',
       'Deleted', 'Reason', 'Tx_Id'],
     // People, copied each night from GAdmin users and IIQ user records. Nobody types them in.
     People: ['Email', 'First_Name', 'Last_Name', 'Role', 'Second_ID', 'Grade', 'Grade_Source',

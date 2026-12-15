@@ -53,10 +53,13 @@ var Rollover = {
   },
 
   run: function (tech) {
-    var res = Actions.run(tech, 'Rollover', null, function (ctx) {
-      var p = Rollover.plan(ctx);
-      if (!p.changes.length) return { ok: false, message: 'Nothing left to roll over.' };
-      return p.changes.slice(0, Rollover.MAX);
+    // Each run is a batch action: a copy of the whole master record before and/or after (T42).
+    var res = Archive.around(tech, 'Rollover', function () { return Rollover.plan(Actions.context()).changes.length > 0; }, function () {
+      return Actions.run(tech, 'Rollover', null, function (ctx) {
+        var p = Rollover.plan(ctx);
+        if (!p.changes.length) return { ok: false, message: 'Nothing left to roll over.' };
+        return p.changes.slice(0, Rollover.MAX);
+      });
     });
     if (res.ok) {
       var left = Rollover.plan(Actions.context()).rows.length;

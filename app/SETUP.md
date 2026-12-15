@@ -14,13 +14,13 @@ One folder, owned by the tool account and shared with no one, holds everything t
 ```
 tech-inventory-data/
   ’Gansett Tech Inventory         the master record Sheet; its District tab holds the district's values
-  tech-inventory-archive/         weekly copies and yearly Logs (Management → Archive; off until switched on)
+  tech-inventory-archives/        copies of the whole master record (Management → Archive: weekly by default, year-end on Aug 1 if ticked, before and after each batch action)
   tech-inventory-imports/         files an admin picks on Management → Import
   tech-inventory-exports/         files saved with Export → Save in Drive
   test-data/                      the test copy: the same layout again, made-up data only
     Gansett Tech Inventory (test copy)   its own master record (same 16 tabs)
     Gansett test copy: fake GAdmin, PDQ, Meraki and IIQ data   the one extra: the fake outside systems
-    tech-inventory-archive/
+    tech-inventory-archives/
     tech-inventory-imports/
     tech-inventory-exports/
 ```
@@ -71,7 +71,7 @@ Before this, the district gives the tool account and its GAdmin role ([T21](../w
 7. **Publish:** **Deploy → New deployment → Select type: Web app**. *Execute as:* **Me** (the tool account). *Who has access:* **Anyone within nssk12.org** (the page itself lets in only the technicians on its list). **Deploy**, then copy the address ending in `/exec`. To check: T23 asks whether "Me" means the owner or whoever deploys; both are the tool account if you follow step 2.
 8. **Check the connections:** open the `/exec` address → **Management → Status → Test connections**. Each system should say OK; a failure names the system and Google's or the vendor's answer (no records are shown).
 9. **District settings:** open the `/exec` address → **Management → District**. Check the email domain and how many digits student numbers and staff IDs have, then **Save…**. This fills the master record's **District** tab; until then Status says the sample values are in use.
-   Also in Management: **Archive** already names its folder `tech-inventory-archive` (switch it on when you want weekly copies). **Import** and **Exports** make `tech-inventory-imports` and `tech-inventory-exports` next to the Sheet the first time they are opened or used.
+   Also in Management: **Archive** already names its folder `tech-inventory-archives` and starts with weekly copies and a copy before and after each batch action ticked; tick daily, monthly or the Aug 1 year-end copy if you want them. **Import** and **Exports** make `tech-inventory-imports` and `tech-inventory-exports` next to the Sheet the first time they are opened or used.
 10. **Add the technicians:** open the `/exec` address → **Management → Technicians → Add a technician…**. Ask one of them to open **Management → Status**: "Runs as" must name the tool account, not them (T22).
 11. **Google Admin writes:** Management → Status shows them **On**. Turn them **off** for the first days if you want the record and Log to fill before anything reaches GAdmin; turning them on again writes what waited.
 

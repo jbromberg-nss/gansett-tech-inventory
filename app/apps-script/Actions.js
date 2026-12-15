@@ -75,10 +75,10 @@ var Actions = {
   },
 
   // Runs one transaction. plan(ctx) returns a list of changes:
-  //   { before: record|null, after: record|null, reason?, archived? }
+  //   { before: record|null, after: record|null, reason?, deleted? }
   //   before and after   an edit
-  //   after null         delete: the record moves to the Archive (reason)
-  //   before null        a new device, or (archived = the Archive row) an undelete
+  //   after null         delete: the record moves to Deleted_Devices (reason)
+  //   before null        a new device, or (deleted = the Archive row) an undelete
   // or { ok: false, ... } to refuse without writing.
   run: function (tech, action, seen, plan) {
     var done = Store.withLock(function () {
@@ -100,13 +100,13 @@ var Actions = {
           tx.update('Devices', c.before._row, c.after);
         } else if (!c.after) {
           tx.del('Devices', c.before._row);
-          tx.append('Archive', Object.assign(Actions.copy(c.before), { deleted: stamp, reason: c.reason, txId: tx.id }));
-          fields = [{ field: 'inventory', old: 'in', 'new': 'archived: ' + c.reason }];
+          tx.append('Deleted_Devices', Object.assign(Actions.copy(c.before), { deleted: stamp, reason: c.reason, txId: tx.id }));
+          fields = [{ field: 'inventory', old: 'in', 'new': 'deleted: ' + c.reason }];
         } else {
           c.after.updated = stamp;
           tx.append('Devices', c.after);
-          if (c.archived) tx.del('Archive', c.archived._row);
-          fields = [{ field: 'inventory', old: c.archived ? 'archived' : '', 'new': 'in' }].concat(Plan.diff(c.archived || null, c.after));
+          if (c.deleted) tx.del('Deleted_Devices', c.deleted._row);
+          fields = [{ field: 'inventory', old: c.deleted ? 'deleted' : '', 'new': 'in' }].concat(Plan.diff(c.deleted || null, c.after));
         }
         fields.forEach(function (f) {
           var person = f.field === 'person' ? (f['new'] || f.old) : about;
@@ -419,7 +419,7 @@ var Actions = {
     });
   },
 
-  // Deleting a device (CONTEXT.md): out of inventory, into the Archive, and
+  // Deleting a device (CONTEXT.md): out of inventory, into Deleted_Devices, and
   // deprovisioned in GAdmin. Broken or e-waste under warranty warns first.
   remove: function (tech, serial, reason, opts) {
     opts = opts || {};
@@ -441,12 +441,12 @@ var Actions = {
     serial = Actions.serial(serial);
     return Actions.run(tech, 'Undelete', opts.seen, function (ctx) {
       if (ctx.bySerial[serial]) return { ok: false, message: serial + ' is already in inventory.' };
-      var rows = Store.read('Archive').filter(function (a) { return a.serial === serial; });
+      var rows = Store.read('Deleted_Devices').filter(function (a) { return a.serial === serial; });
       var a = rows[rows.length - 1];
       if (!a) return { ok: false, message: 'No deleted device with serial ' + serial + '.' };
       var rec = {};
       Schema.tabs.Devices.forEach(function (h) { var k = Schema.key(h); rec[k] = a[k]; });
-      return [{ before: null, after: rec, archived: a }];
+      return [{ before: null, after: rec, deleted: a }];
     });
   },
 
@@ -460,8 +460,8 @@ var Actions = {
     if (!Plan.isRole(role) || role === 'assigned') throw Debug.userError('Pick a role (assign a user afterwards).');
     return Actions.run(tech, 'Add device', null, function (ctx) {
       if (ctx.bySerial[serial]) return { ok: false, message: serial + ' is already in inventory.' };
-      if (Store.read('Archive').some(function (a) { return a.serial === serial; })) {
-        return { ok: false, archived: serial, message: serial + ' was deleted before: undelete it instead.' };
+      if (Store.read('Deleted_Devices').some(function (a) { return a.serial === serial; })) {
+        return { ok: false, deleted: serial, message: serial + ' was deleted before: undelete it instead.' };
       }
       var n = Plan.numbered(role) ? (Plan.normaliseNumber(role, rec.number) || Plan.nextFreeNumber(role, rec.school, ctx.devices)) : '';
       var holder = n && ctx.devices.filter(function (o) { return o.school === rec.school && o.number === n; })[0];
@@ -619,13 +619,13 @@ var Actions = {
     var laterRows = log.slice(last + 1).filter(function (r) { return r.txId !== txId; });
     var ctx = Actions.context();
     var current = {};
-    var archive = Store.read('Archive');
+    var archive = Store.read('Deleted_Devices');
     txRows.forEach(function (r) {
       if (!r.serial || current[r.serial]) return;
       if (ctx.bySerial[r.serial]) current[r.serial] = ctx.bySerial[r.serial];
       else {
         var a = archive.filter(function (x) { return x.serial === r.serial; });
-        if (a.length) current[r.serial] = { archived: true, record: a[a.length - 1] };
+        if (a.length) current[r.serial] = { deleted: true, record: a[a.length - 1] };
       }
     });
     var plan = Plan.undoPlan(txRows, laterRows, current, ctx.devices, onlySerial ? Actions.serial(onlySerial) : '');
@@ -662,8 +662,8 @@ var Actions = {
           var rec = {};
           Schema.tabs.Devices.forEach(function (h) { var k = Schema.key(h); rec[k] = a[k]; });
           item.back.forEach(function (b) { rec[b.field] = b.to; });
-          out.push({ before: null, after: rec, archived: a });
-        } else if (item.inventory === 'archive') {
+          out.push({ before: null, after: rec, deleted: a });
+        } else if (item.inventory === 'delete') {
           out.push({ before: cur, after: null, reason: 'other: undo of an add' });
         } else if (item.back.length) {
           var after = Actions.copy(cur);
@@ -715,7 +715,7 @@ var Actions = {
       var change;
       if (d) change = { before: d, after: d, fields: [{ field: 'catch-up', old: '', 'new': '' }] };
       else {
-        var a = Store.read('Archive').filter(function (x) { return x.serial === serial; }).pop();
+        var a = Store.read('Deleted_Devices').filter(function (x) { return x.serial === serial; }).pop();
         change = a ? { before: a, after: null, fields: [] } : null;
       }
       if (change) results.push(Actions.syncGAdmin(tech, tx, change, ctx.people));

@@ -140,8 +140,8 @@ function addDevice(record) {
 
 // --- tech: Log ----------------------------------------------------------------
 
-function logList(limit, year) {
-  return serve_('tech', 'logList', function () { return Views.logList(limit, year); });
+function logList(limit) {
+  return serve_('tech', 'logList', function () { return Views.logList(limit); });
 }
 
 function undoPreview(txId, serial) {

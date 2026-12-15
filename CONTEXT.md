@@ -136,9 +136,11 @@ These carry over from the IIQ Sync glossary unchanged unless noted. "Every devic
 
 **Warranty end date**: the day a device's manufacturer warranty ends. Devices bought together share it, about 3 years after purchase. A broken device under warranty is repaired free, so deleting one prompts a warning.
 
-**Deleting a device**: taking it out of inventory. The tool deprovisions it in GAdmin and moves its record to the device archive. Lost, broken beyond repair and e-waste are reasons for deleting, not states a device sits in. _Avoid_: deprovision (GAdmin's half of it), retire
+**Deleting a device**: taking it out of inventory. The tool deprovisions it in GAdmin and moves its record to the Deleted devices tab. Lost, broken beyond repair and e-waste are reasons for deleting, not states a device sits in. _Avoid_: deprovision (GAdmin's half of it), retire
 
-**Device archive**: deleted devices, kept with everything known about them. Undelete puts a record back in inventory; it re-enrolls nothing.
+**Deleted devices**: the tab `Deleted_Devices` of the master record, where a deleted device's record is kept with everything known about it. Undelete puts a record back in inventory; it re-enrolls nothing. _Avoid_: "the archive", "device archive" (an archive is a copy of the whole master record, below)
+
+**Archive**: an unedited copy of the whole master record (every tab, and the Log with all its school years), saved in the `tech-inventory-archives` Drive folder. Made on a schedule an admin ticks in Management → Archive (daily, weekly, monthly), once a year on Aug 1 (named for the school year that ended, e.g. `Inventory 2025-26`, never deleted by the tool), and before and/or after each **batch action** (both on by default). The Log is not archived on its own: it stays in the master record for good. _Avoid_: using the word for deleted devices, or for the Log
 
 **PDQ hostname**: a Windows device's name, at most 15 characters, in a convention that differs by school: `<SCHOOL><MODEL>-<SURNAME>` at NES and NPS (`NPS7440-WOLFF`, synthetic), `<SCHOOL><MODEL>-<I><SURNAME>` at NHS (`NHS7440-TWOLFF`), `CO-<SURNAME><MODEL>` at Central Office. The surname, often cut short, helps confirm the assigned person's last name; it never decides it on its own (jbromberg, 2026-12-09).
 

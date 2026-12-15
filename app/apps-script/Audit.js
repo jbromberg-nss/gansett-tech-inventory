@@ -173,7 +173,7 @@ var Audit = {
     var peopleRows = Store.read('People');
     var byEmail = Views.byKey(peopleRows, 'email');
     var g = Views.byKey(Store.read('GAdmin_Copy'), 'serial');
-    var archived = Views.byKey(Store.read('Archive'), 'serial');
+    var deleted = Views.byKey(Store.read('Deleted_Devices'), 'serial');
     var techs = Views.byKey(Store.read('Techs'), 'email');
     var hidden = Views.byKey(Store.read('Audit_Hidden').filter(function (h) { return !h.until || h.until >= now_().toISOString().slice(0, 10); }), 'findingId');
     var pdq = Views.byKey(Store.read('PDQ_Copy'), 'serial');
@@ -564,7 +564,7 @@ var Audit = {
 
     Object.keys(pdq).forEach(function (serial) {
       var w = pdq[serial];
-      if (inRecord[serial] || archived[serial]) return;
+      if (inRecord[serial] || deleted[serial]) return;
       var s = (/^(NPS|NHS|NES|CO)/i.exec(w.hostname || '') || [])[1];
       s = s ? s.toUpperCase() : '';
       var known = Core.SCHOOLS.indexOf(s) >= 0;
@@ -574,7 +574,7 @@ var Audit = {
     });
     Object.keys(g).forEach(function (serial) {
       var c = g[serial];
-      if (inRecord[serial] || archived[serial] || c.status === 'DEPROVISIONED') return;
+      if (inRecord[serial] || deleted[serial] || c.status === 'DEPROVISIONED') return;
       var s = String(c.orgUnit || '').split('/')[1] || '';
       var known = Core.SCHOOLS.indexOf(s) >= 0;
       add('missing', { serial: serial, school: known ? s : '' }, serial + ' (' + (c.model || 'ChromeOS') + ') is in Google Admin under ' + Audit.ou(c.orgUnit) + ' but not in the record' +
@@ -638,8 +638,8 @@ var Audit = {
     }
 
     // Register: a deleted lost device that Meraki saw after the deletion.
-    Object.keys(archived).forEach(function (serial) {
-      var a = archived[serial], mk = meraki[serial];
+    Object.keys(deleted).forEach(function (serial) {
+      var a = deleted[serial], mk = meraki[serial];
       if (inRecord[serial] || !/^lost/i.test(a.reason || '') || !mk || !mk.lastSeen || mk.lastSeen <= String(a.deleted)) return;
       add('lostOnline', { serial: serial, school: a.school }, 'Lost device ' + serial + ' (deleted ' + String(a.deleted).slice(0, 10) + ') was on the ' + mk.network + ' network on ' +
         mk.lastSeen.slice(0, 16).replace('T', ' ') + (mk.ap ? ', near ' + mk.ap : '') + '.', [], { facts: 'Meraki: ' + (mk.ssid || 'wired') + ', MAC ' + mk.mac });
@@ -750,8 +750,8 @@ var Audit = {
     });
 
     // Register: deleted from the record, but Google Admin still shows it ACTIVE.
-    Object.keys(archived).forEach(function (serial) {
-      var a = archived[serial], c = g[serial];
+    Object.keys(deleted).forEach(function (serial) {
+      var a = deleted[serial], c = g[serial];
       if (inRecord[serial] || !c || c.status !== 'ACTIVE') return;
       add('deletedActive', { serial: serial, school: a.school }, serial + ' was deleted from the record on ' + String(a.deleted).slice(0, 10) + ' (' + a.reason +
         '), but Google Admin shows it ACTIVE: the deprovision did not take, or it was enrolled again.', []);

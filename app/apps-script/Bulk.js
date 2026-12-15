@@ -90,8 +90,33 @@ var Bulk = {
     return { ok: true, rows: rows, changes: changes, counts: { change: count('change'), same: count('same'), problem: count('problem') } };
   },
 
+  // At least this many devices that Rollover would also change, and at least half
+  // of the batch; or this many devices unassigned or moved at once. Only a hint.
+  ROLLOVER_OVERLAP: 5,
+  ROLLOVER_SIZE: 50,
+
+  // "That looks like the year rollover": a note on the preview, never a block.
+  rolloverHint: function (ctx, action, changes) {
+    var n = changes ? changes.length : 0;
+    if (!n || (action !== 'unassign' && action !== 'school')) return '';
+    var would = {};
+    Rollover.plan(ctx).rows.forEach(function (r) { would[r.serial] = true; });
+    var overlap = changes.filter(function (c) { return would[(c.after || c.before).serial]; }).length;
+    if (overlap >= Bulk.ROLLOVER_OVERLAP && overlap * 2 >= n) {
+      return overlap + ' of these ' + n + ' devices are ones Rollover would change (a student now at another school, or a leaver). ' +
+        'Management → Rollover does this from the user list, with counts first. You can still run this.';
+    }
+    if (n >= Bulk.ROLLOVER_SIZE) {
+      return n + ' devices moved or unassigned at once looks like the summer rollover. ' +
+        'Management → Rollover works from the user list and shows counts first. You can still run this.';
+    }
+    return '';
+  },
+
   preview: function (action, value, text) {
-    var p = Bulk.plan(Actions.context(), action, value, text);
+    var ctx = Actions.context();
+    var p = Bulk.plan(ctx, action, value, text);
+    if (p.ok) p.hint = Bulk.rolloverHint(ctx, action, p.changes);
     delete p.changes;
     return p;
   },
@@ -103,11 +128,18 @@ var Bulk = {
       if (!p.changes.length) return { ok: false, message: 'Nothing to write: Google Admin already matches.' };
       return Actions.resyncMany(tech, p.changes.map(function (c) { return c.serial; }), {});
     }
-    return Actions.run(tech, 'Bulk: ' + Bulk.ACTIONS[action] + (action === 'delete' ? '' : value ? ' to ' + value : ''), null, function (ctx) {
-      var p = Bulk.plan(ctx, action, value, text);
-      if (!p.ok) return p;
-      if (!p.changes.length) return { ok: false, message: 'Nothing to change.' };
-      return p.changes;
+    var label = 'Bulk: ' + Bulk.ACTIONS[action] + (action === 'delete' ? '' : value ? ' to ' + value : '');
+    // A copy of the whole master record before and/or after, as Management → Archive says (T42).
+    return Archive.around(tech, label, function () {
+      var p = Bulk.plan(Actions.context(), action, value, text);
+      return !!(p.ok && p.changes.length);
+    }, function () {
+      return Actions.run(tech, label, null, function (ctx) {
+        var p = Bulk.plan(ctx, action, value, text);
+        if (!p.ok) return p;
+        if (!p.changes.length) return { ok: false, message: 'Nothing to change.' };
+        return p.changes;
+      });
     });
   }
 };

@@ -380,7 +380,7 @@
       }).then(function () {
         $('#ar-keep').value = '8';
         $('[data-ar-save]').click();
-        return waitFor('preview', function () { var m = $('.modal'); return m && /Subfolder/.test(m.textContent) && /Selftest archive/.test(m.textContent) && m.querySelector('#ok'); });
+        return waitFor('preview', function () { var m = $('.modal'); return m && /Folder/.test(m.textContent) && /Selftest archive/.test(m.textContent) && m.querySelector('#ok'); });
       }).then(function (ok) {
         ok.click();
         return waitFor('saved', function () { return /Saved/.test(toasts()) && $('#ar-folder') && $('#ar-folder').value === 'Selftest archive'; });

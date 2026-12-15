@@ -258,9 +258,15 @@
     if (p.btn && p.cancel) p.btn.removeEventListener('click', p.cancel, true);
     return p.fn().then(function (res) { handle(res); }, fail(p.doing)).then(refresh);
   }
+  // "Copy before: Inventory …" or "The copy after was not made (…)", for batch runs (T42).
+  function copyNote(r) {
+    return (r.copies || []).map(function (c) {
+      return c.error ? ' The copy ' + c.kind + ' it was not made (' + c.error + ').' : ' Copy ' + c.kind + ': ' + c.name + '.';
+    }).join('');
+  }
   function handle(res) {
     if (!res) return;
-    if (res.ok) { toast(res.message || 'Saved.'); return; }
+    if (res.ok) { toast((res.message || 'Saved.') + copyNote(res), !!(res.copies || []).some(function (c) { return c.error; })); return; }
     if (res.stale) {
       res.stale.forEach(function (s) {
         toast(s.serial + ' was changed ' + (s.by ? 'by ' + nameOf(s.by) + ' ' : '') + (s.when ? when(s.when) : 'a moment ago') + (s.action ? ' (' + s.action + ')' : '') + '. Nothing was written: look again, then try again.', true);
@@ -484,9 +490,9 @@
       (r.model ? '<dt>Model</dt><dd>' + esc(r.model) + '</dd>' : '') +
       '<dt>Device notes</dt><dd style="white-space:pre-wrap">' + esc(r.notes || '—') + ' <a class="link" data-edit="notes">edit</a></dd>' +
       '<dt>Updated</dt><dd>' + (r.updated ? when(r.updated) : '<span class="mute">before ’Gansett</span>') + '</dd></dl></div>';
-    var archived = d.archived ? '<p class="warn">Deleted ' + when(d.archived.deleted) + ' (' + esc(d.archived.reason) + '). Undelete puts the record back; it re-enrolls nothing.</p>' : '';
+    var deletedNote = d.deleted ? '<p class="warn">Deleted ' + when(d.deleted.deleted) + ' (' + esc(d.deleted.reason) + '). Undelete puts the record back; it re-enrolls nothing.</p>' : '';
     return back() + '<div class="title"><span class="serial-big" data-copy="' + esc(r.serial) + '">' + esc(r.serial) + '</span>' + statusChip(row) +
-      '<span class="mute">' + esc((g && g.model) || (d.live && d.live.model) || r.model || '') + '</span></div>' + archived +
+      '<span class="mute">' + esc((g && g.model) || (d.live && d.live.model) || r.model || '') + '</span></div>' + deletedNote +
       '<div class="actions" id="actions">' + buttons.join('') + '</div>' +
       '<div class="grid"><div class="cards">' + rec + gcard + net + '</div>' + logColumn(d.log, d.names) + '</div>';
   }
@@ -669,7 +675,7 @@
     });
   }
   function deleteDialog(serial, btn) {
-    modal('<h2>Delete ' + esc(serial) + '</h2><p class="help">It leaves inventory, its record moves to the device archive, and Google Admin deprovisions it. Undelete puts the record back; it re-enrolls nothing.</p>' +
+    modal('<h2>Delete ' + esc(serial) + '</h2><p class="help">It leaves inventory, its record moves to the Deleted_Devices tab, and Google Admin deprovisions it. Undelete puts the record back; it re-enrolls nothing.</p>' +
       '<div class="bar">' + ['lost', 'broken', 'e-waste', 'other'].map(function (k, i) { return '<label><input type="radio" name="why" value="' + k + '"' + (i ? '' : ' checked') + '> ' + k + '</label>'; }).join(' ') + '</div>' +
       '<input type="text" id="why" placeholder="Details (optional)" style="width:100%"><div class="actions"><button class="btn pri" id="ok">Delete</button><button class="btn" id="no">Cancel</button></div>', function (m, close) {
       m.querySelector('#no').onclick = close;
@@ -727,7 +733,7 @@
   }
 
   // --- Log ------------------------------------------------------------------------------
-  function loadLog() { return run('logList', 3000, S.logYear || '').then(function (r) { S.log = r; if (S.tab === 'log') render(); }, fail('loading the Log')); }
+  function loadLog() { return run('logList', 3000).then(function (r) { S.log = r; if (S.tab === 'log') render(); }, fail('loading the Log')); }
   function logPage() {
     var head = '<div class="title"><h2>Log</h2><button class="btn" data-export="1">Export log to CSV</button><button class="btn" data-hash="1">Look up a hash</button><button class="btn" data-report="1">Report a problem…</button></div>';
     if (!S.log) return head + '<p><span class="shimmer"></span></p>';
@@ -739,18 +745,15 @@
       return words.every(function (w) { return hay.indexOf(w) >= 0; });
     });
     var firstOfTx = {};
-    var years = S.log.years || [];
     var html = head + '<div class="bar"><input type="search" id="logq" placeholder="Technician, user, serial or number" value="' + esc(S.logQ) + '">' +
-      (years.length ? '<select id="logyear" title="Past school years are moved to their own Log files (Management → Archive)"><option value="">This school year</option>' +
-        years.map(function (y) { return '<option' + (y === S.log.year ? ' selected' : '') + '>' + esc(y) + '</option>'; }).join('') + '</select>' : '') +
       '<span class="mute">' + rows.length + ' of ' + S.log.total + ' entries</span></div>' +
-      (S.log.year ? '<p class="help">' + esc(S.log.year) + ' is an archived Log file: read-only. Undo reaches only this school year\'s Log.</p>' : '') + '<table><thead><tr><th>When</th><th>Technician</th><th>Action</th><th>Serial</th><th>User</th><th>System</th><th>Field</th><th>Old → New</th><th>Result</th><th></th></tr></thead><tbody>';
+      '<table><thead><tr><th>When</th><th>Technician</th><th>Action</th><th>Serial</th><th>User</th><th>System</th><th>Field</th><th>Old → New</th><th>Result</th><th></th></tr></thead><tbody>';
     rows.slice(0, 1500).forEach(function (r) {
       var first = !firstOfTx[r.txId]; firstOfTx[r.txId] = true;
       html += '<tr><td class="num">' + when(r.when) + '</td><td>' + esc(names[r.tech] || r.tech) + '</td><td>' + esc(r.action) + '</td><td>' + (r.serial ? deviceLink(r.serial) : '') + '</td><td>' +
         (r.person ? personLink(r.person, names[r.person]) : '') + '</td><td>' + esc(r.system) + '</td><td>' + esc(r.field) + '</td><td style="max-width:420px">' +
         fieldVal(r.field, r.old, names) + ' → ' + fieldVal(r.field, r['new'], names) + '</td><td class="' + (r.result === 'done' ? 'ok' : r.result === 'waiting' ? 'warn' : 'bad') + '">' + esc(r.result === 'unknown' ? 'check it' : r.result) + '</td><td>' +
-        (first && r.system !== 'Setting' && !S.log.year ? '<button class="btn" data-undo="' + esc(r.txId) + '" data-undoserial="">Undo</button>' : '') + '</td></tr>';
+        (first && r.system !== 'Setting' ? '<button class="btn" data-undo="' + esc(r.txId) + '" data-undoserial="">Undo</button>' : '') + '</td></tr>';
     });
     return html + '</tbody></table>';
   }
@@ -759,7 +762,7 @@
       var any = p.devices.some(function (d) { return d.back.length || d.inventory; });
       var body = p.devices.map(function (d) {
         return '<div class="card" style="margin-bottom:8px"><b>' + esc(d.serial) + '</b>' +
-          (d.inventory === 'restore' ? '<div>Back into inventory (undelete)</div>' : d.inventory === 'archive' ? '<div>Out of inventory again</div>' : '') +
+          (d.inventory === 'restore' ? '<div>Back into inventory (undelete)</div>' : d.inventory === 'delete' ? '<div>Out of inventory again</div>' : '') +
           d.back.map(function (b) { return '<div>' + esc(b.field) + ': ' + esc(b.from || '—') + ' → <b>' + esc(b.to || '—') + '</b></div>'; }).join('') +
           d.skipped.map(function (s) { return '<div class="mute">' + esc(s.field) + ' stays ' + esc(s.now || '—') + ': changed since' + (s.by ? ' by ' + esc(nameOf(s.by)) + ' ' + when(s.when) : '') + '</div>'; }).join('') + '</div>';
       }).join('');
@@ -1023,7 +1026,8 @@
       var BP = B.plan;
       if (BP && !BP.ok) html += '<p class="bad">' + esc(BP.message) + '</p>';
       if (BP && BP.ok) {
-        html += '<p>' + BP.counts.change + ' to change, ' + BP.counts.same + ' already so, ' + BP.counts.problem + ' with a problem.</p><table><thead><tr><th>Serial</th><th></th></tr></thead><tbody>' +
+        html += '<p>' + BP.counts.change + ' to change, ' + BP.counts.same + ' already so, ' + BP.counts.problem + ' with a problem.</p>' +
+          (BP.hint ? '<p class="warn">' + esc(BP.hint) + ' <a class="link" data-mgmt="rollover">Open Rollover</a></p>' : '') + '<table><thead><tr><th>Serial</th><th></th></tr></thead><tbody>' +
           BP.rows.map(function (r) { return '<tr><td>' + deviceLink(r.serial) + '</td><td>' + (r.status === 'problem' ? '<span class="bad">' + esc(r.text) + '</span>' : r.status === 'same' ? '<span class="mute">' + esc(r.text) + '</span>' : esc(r.text)) + '</td></tr>'; }).join('') +
           '</tbody></table>' + (BP.counts.change ? '<div class="actions"><button class="btn ' + (B.action === 'delete' ? 'danger' : 'pri') + '" data-bulk-run="1">Run on ' + BP.counts.change + ' device' + (BP.counts.change === 1 ? '' : 's') + '</button></div>' : '');
       }
@@ -1081,20 +1085,27 @@
     } else if (S.mgmt === 'archive') {
       var ar = S.archive;
       if (!ar) return html + '<p><span class="shimmer"></span></p>';
-      var dayBox = ar.every === 'week' ? '<select id="ar-day">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (d) { return '<option' + (d === ar.day ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>'
-        : ar.every === 'month' ? 'on day <input type="number" id="ar-day" min="1" max="28" style="width:60px" value="' + esc(ar.day) + '">' : '';
-      html += '<p class="help">An archive is an unedited copy of the whole master record (every tab, as it is at that moment), saved as <b>Inventory YYYY-MM-DD HHMM</b> in a subfolder next to the Sheet. It is the way back if the record is ever damaged. Scheduled copies run with the nightly copies.</p>' +
+      var chk = function (id, on) { return '<input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '>'; };
+      var daySel = '<select id="ar-day">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (d) { return '<option' + (d === ar.day ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>';
+      html += '<p class="help">An archive is an unedited copy of the whole master record: every tab, the Log with all its years, as it is at that moment. Copies are saved in a folder next to the Sheet. They are the way back if the record is ever damaged. Deleted devices are not archives; they are the Deleted_Devices tab.</p>' +
         '<table><tbody>' +
-        '<tr><td>Automatic archiving</td><td><label><input type="checkbox" id="ar-on"' + (ar.on ? ' checked' : '') + '> On</label></td></tr>' +
-        '<tr><td>How often</td><td><select id="ar-every">' + [['day', 'Every day'], ['week', 'Every week'], ['month', 'Every month']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === ar.every ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select> ' + dayBox + '</td></tr>' +
-        '<tr><td>Keep</td><td>the newest <input type="number" id="ar-keep" min="0" style="width:60px" value="' + esc(ar.keep) + '"> copies <span class="mute">(0 keeps them all; older ones go to the Drive trash)</span></td></tr>' +
-        '<tr><td>Log files</td><td>keep each school year’s Log for <input type="number" id="ar-logkeep" min="0" style="width:60px" value="' + esc(ar.logKeep) + '"> school years <span class="mute">(0 keeps them all). On Aug 1 the past year’s Log moves out of the master record into its own sheet, <b>Log 2025-26</b>, in this subfolder.</span></td></tr>' +
-        '<tr><td>Subfolder</td><td><input type="text" id="ar-folder" style="width:260px" value="' + esc(ar.folder) + '"> <span class="mute">inside the folder that holds the master record Sheet; made if it is not there</span></td></tr>' +
+        '<tr><td>Copy automatically</td><td>' +
+          '<div><label>' + chk('ar-daily', ar.daily) + ' Every day</label></div>' +
+          '<div><label>' + chk('ar-weekly', ar.weekly) + ' Every week on</label> ' + daySel + '</div>' +
+          '<div><label>' + chk('ar-monthly', ar.monthly) + ' Every month on day</label> <input type="number" id="ar-monthday" min="1" max="28" style="width:60px" value="' + esc(ar.monthDay) + '"></div>' +
+          '<div><label>' + chk('ar-yearly', ar.yearly) + ' Every Aug 1</label> <span class="mute">a copy of the school year that just ended, named <b>Inventory 2025-26</b>; never deleted</span></div>' +
+          '<div class="mute">Scheduled copies run with the nightly copies, as <b>Inventory YYYY-MM-DD HHMM</b>.</div></td></tr>' +
+        '<tr><td>Keep</td><td>the newest <input type="number" id="ar-keep" min="0" style="width:60px" value="' + esc(ar.keep) + '"> scheduled copies <span class="mute">(0 keeps them all; older ones go to the Drive trash)</span></td></tr>' +
+        '<tr><td>Around a batch action</td><td>' +
+          '<div><label>' + chk('ar-before', ar.before) + ' Copy before it</label> <span class="mute">(bulk actions, rollover, import)</span></div>' +
+          '<div><label>' + chk('ar-after', ar.after) + ' Copy after it</label></div>' +
+          '<div>keep the newest <input type="number" id="ar-batchkeep" min="0" style="width:60px" value="' + esc(ar.batchKeep) + '"> of these <span class="mute">(0 keeps them all)</span></div></td></tr>' +
+        '<tr><td>Folder</td><td><input type="text" id="ar-folder" style="width:260px" value="' + esc(ar.folder) + '"> <span class="mute">inside the folder that holds the master record Sheet; made if it is not there</span></td></tr>' +
         '</tbody></table><div class="actions"><button class="btn pri" data-ar-save="1">Save…</button><button class="btn" data-ar-discard="1">Discard</button><button class="btn" data-ar-default="1">Defaults</button><button class="btn" data-ar-now="1">Archive now</button><a class="link" data-ar-history="1">History</a></div>' +
         (ar.error ? '<p class="bad">Last archive problem: ' + esc(ar.error) + '</p>' : '') +
-        '<p class="mute">' + (ar.last ? 'Last copy: ' + esc(ar.last.slice(0, 16).replace('T', ' ')) + '.' : 'No copy yet.') + '</p>' +
+        '<p class="mute">' + (ar.last ? 'Last scheduled copy: ' + esc(ar.last.slice(0, 16).replace('T', ' ')) + '.' : 'No scheduled copy yet.') + '</p>' +
         (ar.copies.length ? '<h3>Copies in ' + esc(ar.folder) + '</h3><ul>' + ar.copies.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '') +
-        (ar.logs.length ? '<h3>Log files</h3><ul>' + ar.logs.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '');
+        (ar.yearCopies.length ? '<h3>Year-end copies</h3><ul>' + ar.yearCopies.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '');
     } else if (S.mgmt === 'techs') {
       if (!S.techs) return html + '<p><span class="shimmer"></span></p>';
       html += '<table><thead><tr><th>Technician</th><th>Role</th><th>Home schools</th><th></th></tr></thead><tbody>' + S.techs.map(function (t) {
@@ -1105,7 +1116,7 @@
     } else {
       var ex = (S.status && S.status.exports) || { full: 'admins', hashKeyChanged: '' };
       html += '<p class="help">Full files have names and emails; AI-safe files have hashes instead. Each export can download to this computer or be saved in the tech-inventory-exports folder in Drive.</p><div class="actions">' +
-        ['Devices', 'Archive', 'People', 'Techs', 'Models'].map(function (t) { return '<button class="btn" data-export-table="' + t + '">' + { Devices: 'Devices (master record)', Archive: 'Device archive', People: 'Users', Techs: 'Technicians', Models: 'Models' }[t] + '</button>'; }).join('') +
+        ['Devices', 'Deleted_Devices', 'People', 'Techs', 'Models'].map(function (t) { return '<button class="btn" data-export-table="' + t + '">' + { Devices: 'Devices (master record)', Deleted_Devices: 'Deleted devices', People: 'Users', Techs: 'Technicians', Models: 'Models' }[t] + '</button>'; }).join('') +
         '<button class="btn" data-export="1">Log</button></div>' +
         '<h3>Who may export full files (with names)</h3><div class="bar"><label><input type="radio" name="fx" value="admins"' + (ex.full !== 'technicians' ? ' checked' : '') + '> Admins only <span class="mute">(default)</span></label>' +
         '<label><input type="radio" name="fx" value="technicians"' + (ex.full === 'technicians' ? ' checked' : '') + '> All technicians</label></div>' +
@@ -1329,12 +1340,12 @@
     }
     if (t.closest('[data-ar-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'Archive settings'; render(); loadLog(); return; }
     if ((el = t.closest('[data-ar-save]'))) {
-      var arv = { on: $('ar-on').checked, every: $('ar-every').value, day: $('ar-day') ? $('ar-day').value : '', keep: $('ar-keep').value, logKeep: $('ar-logkeep').value, folder: $('ar-folder').value };
+      var arv = { daily: $('ar-daily').checked, weekly: $('ar-weekly').checked, monthly: $('ar-monthly').checked, yearly: $('ar-yearly').checked, day: $('ar-day').value, monthDay: $('ar-monthday').value, keep: $('ar-keep').value, before: $('ar-before').checked, after: $('ar-after').checked, batchKeep: $('ar-batchkeep').value, folder: $('ar-folder').value };
       run('previewArchive', arv).then(function (p) { // T14: preview, then save
         if (!p.changes.length) { toast('Nothing changed.'); return; }
-        var bin = p.trashCopies.length || p.trashLogs.length ? '<h3>Goes to the Drive trash</h3>' +
-          (p.trashCopies.length ? '<div>At the next copy: ' + esc(p.trashCopies.join(', ')) + '</div>' : '') +
-          (p.trashLogs.length ? '<div>Tonight: ' + esc(p.trashLogs.join(', ')) + '</div>' : '') : '';
+        var bin = p.trashCopies.length || p.trashBatch.length ? '<h3>Goes to the Drive trash</h3>' +
+          (p.trashCopies.length ? '<div>At the next scheduled copy: ' + esc(p.trashCopies.join(', ')) + '</div>' : '') +
+          (p.trashBatch.length ? '<div>At the next batch copy: ' + esc(p.trashBatch.join(', ')) + '</div>' : '') : '';
         modal('<h2>Save ' + p.changes.length + ' archive setting' + (p.changes.length === 1 ? '' : 's') + '?</h2>' +
           p.changes.map(function (c) { return '<div><b>' + esc(c.field) + '</b>: <span class="mute">' + esc(c.old) + '</span> → ' + esc(c['new']) + '</div>'; }).join('') + bin +
           '<p class="mute">Saving is one Log entry.</p><div class="actions"><button class="btn pri" id="ok">Save</button><button class="btn" id="no">Cancel</button></div>', function (m, close) {
@@ -1431,13 +1442,6 @@
     if (ev.target.id === 'logq') { S.logQ = ev.target.value; var pos = ev.target.selectionStart; render(); var b = $('logq'); b.focus(); b.setSelectionRange(pos, pos); }
   });
   document.addEventListener('change', function (ev) {
-    if (ev.target.id === 'logyear') { S.logYear = ev.target.value; S.log = null; render(); loadLog(); return; }
-    if (ev.target.id === 'ar-every' && S.archive) {
-      S.archive.every = ev.target.value; S.archive.on = $('ar-on').checked; S.archive.keep = $('ar-keep').value; S.archive.logKeep = $('ar-logkeep').value; S.archive.folder = $('ar-folder').value;
-      S.archive.day = ev.target.value === 'week' ? 'Sun' : ev.target.value === 'month' ? '1' : '';
-      render();
-      return;
-    }
     if (ev.target.id === 'bact') { S.bulk.text = $('bser').value; S.bulk.action = ev.target.value; S.bulk.value = ''; S.bulk.plan = null; render(); }
     if (ev.target.id === 'impfile' && ev.target.files[0]) {
       var fr = new FileReader();

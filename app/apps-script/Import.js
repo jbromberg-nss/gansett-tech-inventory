@@ -121,7 +121,7 @@ var Import = {
     var got = Import.records(text);
     if (got.missing.length) return { ok: false, message: 'The file needs a ' + got.missing.join(' and a ') + ' column.', unknown: got.unknown };
     if (got.records.length > Import.MAX_ROWS) return { ok: false, message: 'At most ' + Import.MAX_ROWS + ' rows a run; this file has ' + got.records.length + '. Split it.' };
-    var archived = Views.byKey(Store.read('Archive'), 'serial');
+    var deleted = Views.byKey(Store.read('Deleted_Devices'), 'serial');
     var working = ctx.devices.slice();
     var seen = {};
     var rows = got.records.map(function (r) {
@@ -138,7 +138,7 @@ var Import = {
       if (seen[serial]) return problem('Also on line ' + seen[serial] + '.');
       seen[serial] = r.line;
       if (ctx.bySerial[serial]) { out.status = 'already'; return out; }
-      if (archived[serial]) return problem('Deleted before: undelete it from its page instead.');
+      if (deleted[serial]) return problem('Deleted before: undelete it from its page instead.');
       if (!school) return problem('School must be one of ' + Core.SCHOOLS.join(', ') + '.');
       if (email) {
         if (!ctx.people[email]) return problem('No user ' + email + ' in the user list.');
@@ -169,16 +169,23 @@ var Import = {
   },
 
   run: function (tech, text) {
-    return Actions.run(tech, 'Import', null, function (ctx) {
-      var p = Import.plan(text, ctx);
-      if (!p.ok) return p;
-      var add = p.rows.filter(function (r) { return r.status === 'new'; });
-      if (!add.length) return { ok: false, message: 'Nothing new to import.' };
-      return add.map(function (r) {
-        return { before: null, after: {
-          serial: r.serial, school: r.school, role: r.role, number: r.number, person: r.email || '', room: String(r.room).slice(0, 60),
-          model: String(r.model).slice(0, 80), notes: '', warrantyEnd: r.warrantyEnd, mac: r.mac || '', updated: ''
-        } };
+    var news = function (p) { return p.rows.filter(function (r) { return r.status === 'new'; }); };
+    // A batch action: a copy of the whole master record before and/or after (T42).
+    return Archive.around(tech, 'Import', function () {
+      var p = Import.plan(text, Actions.context());
+      return !!(p.ok && news(p).length);
+    }, function () {
+      return Actions.run(tech, 'Import', null, function (ctx) {
+        var p = Import.plan(text, ctx);
+        if (!p.ok) return p;
+        var add = news(p);
+        if (!add.length) return { ok: false, message: 'Nothing new to import.' };
+        return add.map(function (r) {
+          return { before: null, after: {
+            serial: r.serial, school: r.school, role: r.role, number: r.number, person: r.email || '', room: String(r.room).slice(0, 60),
+            model: String(r.model).slice(0, 80), notes: '', warrantyEnd: r.warrantyEnd, mac: r.mac || '', updated: ''
+          } };
+        });
       });
     });
   }

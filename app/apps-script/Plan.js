@@ -100,7 +100,7 @@ var Plan = (function () {
     var parts = [];
     var by = {};
     changes.forEach(function (c) { by[c.field] = c; });
-    if (by.inventory) return by.inventory['new'] === 'in' ? 'Restored to inventory' : 'Deleted (' + by.inventory['new'].replace(/^archived:?\s*/, '') + ')';
+    if (by.inventory) return by.inventory['new'] === 'in' ? 'Restored to inventory' : 'Deleted (' + by.inventory['new'].replace(/^deleted:?\s*/, '') + ')';
     if (by.person) {
       if (by.person['new']) parts.push('Assigned ' + shortName(people[by.person['new']], by.person['new']));
       else parts.push('Unassigned ' + shortName(people[by.person.old], by.person.old));
@@ -163,10 +163,10 @@ var Plan = (function () {
   // master record (IIQ Sync ADR-0007, T15):
   //   txRows       the transaction's Log rows
   //   laterRows    Log rows written after it (any transaction)
-  //   current      serial -> current record, or { archived: true, record } for a deleted device
+  //   current      serial -> current record, or { deleted: true, record } for a deleted device
   //   devices      every record in inventory (for knock-on checks)
   // Returns { devices: [{ serial, back: [{field, from, to}], skipped: [{field, now, by, when}],
-  //           inventory: 'restore'|'archive'|null }], knockOns: [{ serial, person, text }] }.
+  //           inventory: 'restore'|'delete'|null }], knockOns: [{ serial, person, text }] }.
   function undoPlan(txRows, laterRows, current, devices, onlySerial) {
     var bySerial = {};
     var order = [];
@@ -181,15 +181,15 @@ var Plan = (function () {
     order.forEach(function (serial) {
       var item = { serial: serial, back: [], skipped: [], inventory: null };
       var cur = current[serial] || null;
-      var archived = !!(cur && cur.archived);
-      var rec = cur ? (archived ? cur.record : cur) : null;
+      var deleted = !!(cur && cur.deleted);
+      var rec = cur ? (deleted ? cur.record : cur) : null;
       bySerial[serial].forEach(function (r) {
         if (r.field === 'inventory') {
-          var nowIn = !!cur && !archived;
+          var nowIn = !!cur && !deleted;
           var wasIn = r.old === 'in';
-          if (wasIn && !nowIn && archived) item.inventory = 'restore';
-          else if (!wasIn && nowIn) item.inventory = 'archive';
-          else item.skipped.push({ field: 'inventory', now: nowIn ? 'in' : 'archived', by: '', when: '' });
+          if (wasIn && !nowIn && deleted) item.inventory = 'restore';
+          else if (!wasIn && nowIn) item.inventory = 'delete';
+          else item.skipped.push({ field: 'inventory', now: nowIn ? 'in' : 'deleted', by: '', when: '' });
           return;
         }
         var now = rec ? String(rec[r.field] == null ? '' : rec[r.field]) : '';

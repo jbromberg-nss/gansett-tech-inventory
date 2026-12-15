@@ -125,7 +125,7 @@ test('role change: a loaner gets the next free number; a non-assigned role has n
   assert.match(app.call('setRole', 'FXVM0SD', 'toaster').error, /Unknown device role/);
 });
 
-test('delete: into the Archive and deprovisioned; broken under warranty warns first; undelete restores the record only', () => {
+test('delete: into Deleted_Devices and deprovisioned; broken under warranty warns first; undelete restores the record only', () => {
   const app = fresh();
   app.call('editDevice', 'FXVM0SD', { warrantyEnd: '2027-06-30' });
   const warn = app.call('deleteDevice', 'FXVM0SD', 'broken').value;
@@ -133,15 +133,15 @@ test('delete: into the Archive and deprovisioned; broken under warranty warns fi
   const r = app.call('deleteDevice', 'FXVM0SD', 'broken', { warrantyOk: true }).value;
   assert.strictEqual(r.ok, true);
   assert.strictEqual(app.dev('FXVM0SD'), undefined);
-  const a = app.rows('Archive').find((x) => x.serial === 'FXVM0SD');
+  const a = app.rows('Deleted_Devices').find((x) => x.serial === 'FXVM0SD');
   assert.deepStrictEqual([a.reason, a.person, a.txId], ['broken', 'aalbon34@nssk12.org', r.txId]);
   assert.strictEqual(app.g.getDevice('FXVM0SD').status, 'DEPROVISIONED');
   const page = app.call('devicePage', 'FXVM0SD').value;
   assert.strictEqual(page.inInventory, false);
-  assert.strictEqual(page.archived.reason, 'broken');
+  assert.strictEqual(page.deleted.reason, 'broken');
   assert.strictEqual(app.call('undeleteDevice', 'FXVM0SD').value.ok, true);
   assert.strictEqual(app.dev('FXVM0SD').person, 'aalbon34@nssk12.org');
-  assert.strictEqual(app.rows('Archive').length, 0);
+  assert.strictEqual(app.rows('Deleted_Devices').length, 0);
   assert.strictEqual(app.g.getDevice('FXVM0SD').status, 'DEPROVISIONED'); // re-enrolls nothing
 });
 

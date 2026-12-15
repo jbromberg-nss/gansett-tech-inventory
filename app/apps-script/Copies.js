@@ -154,7 +154,7 @@ var Copies = {
       var g = Views.byKey(Store.read('GAdmin_Copy'), 'serial'), w = Views.byKey(Store.read('PDQ_Copy'), 'serial');
       var devs = Views.byKey(Store.read('Devices'), 'serial');
       // Also disabled devices and deleted lost ones (register: "online again").
-      var lost = Views.byKey(Store.read('Archive').filter(function (a) { return /^lost/i.test(a.reason || '') && !devs[a.serial]; }), 'serial');
+      var lost = Views.byKey(Store.read('Deleted_Devices').filter(function (a) { return /^lost/i.test(a.reason || '') && !devs[a.serial]; }), 'serial');
       var list = Object.keys(devs).filter(function (s) { return Audit.stayLoaner(devs[s]) || devs[s].mac || (g[s] && g[s].status === 'DISABLED'); })
         .concat(Object.keys(lost)).sort();
       var start = Number(c.token || 0);

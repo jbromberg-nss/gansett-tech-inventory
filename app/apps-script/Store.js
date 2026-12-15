@@ -101,14 +101,6 @@ var Store = {
     Sheets.Spreadsheets.batchUpdate({ requests: requests }, book.getId());
   },
 
-  // The top n data rows of a tab, in one request (the yearly Log move).
-  dropTop: function (tab, n) {
-    if (!n) return;
-    var book = Store.book();
-    var sh = book.getSheetByName(tab);
-    Sheets.Spreadsheets.batchUpdate({ requests: [{ deleteDimension: { range: { sheetId: sh.getSheetId(), dimension: 'ROWS', startIndex: 1, endIndex: 1 + n } } }] }, book.getId());
-  },
-
   // Nightly copies: update rows whose key matches, append the rest, in one
   // batchUpdate. Each record gets copied = stamp.
   upsert: function (tab, keyField, records, stamp) {

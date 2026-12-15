@@ -64,18 +64,18 @@ var Views = {
     return o;
   },
 
-  // One device: the record (or its Archive row), what the tool would write to
+  // One device: the record (or its Deleted_Devices row), what the tool would write to
   // GAdmin, the nightly copies, GAdmin or PDQ right now, and its Log.
   devicePage: function (serial) {
     serial = Actions.serial(serial);
     var d = Store.read('Devices').filter(function (x) { return x.serial === serial; })[0];
-    var archived = null;
+    var deleted = null;
     if (!d) {
-      var a = Store.read('Archive').filter(function (x) { return x.serial === serial; });
-      archived = a[a.length - 1] || null;
-      if (!archived) throw Debug.userError('No device with serial ' + serial + '.');
+      var a = Store.read('Deleted_Devices').filter(function (x) { return x.serial === serial; });
+      deleted = a[a.length - 1] || null;
+      if (!deleted) throw Debug.userError('No device with serial ' + serial + '.');
     }
-    var rec = d || archived;
+    var rec = d || deleted;
     var peopleRows = Store.read('People');
     var byEmail = Views.byKey(peopleRows, 'email');
     var person = Actions.person(byEmail[rec.person]);
@@ -83,7 +83,7 @@ var Views = {
     var w = Store.read('PDQ_Copy').filter(function (x) { return x.serial === serial; })[0] || null;
     var devices = Store.read('Devices');
     var view = {
-      serial: serial, inInventory: !!d, archived: archived ? { deleted: archived.deleted, reason: archived.reason, txId: archived.txId } : null,
+      serial: serial, inInventory: !!d, deleted: deleted ? { deleted: deleted.deleted, reason: deleted.reason, txId: deleted.txId } : null,
       record: Views.clean(rec), person: person,
       expected: Plan.gadminTarget(rec, person),
       gadminCopy: g ? Views.clean(g) : null, pdqCopy: w ? Views.clean(w) : null,
@@ -243,18 +243,13 @@ var Views = {
     return names;
   },
 
-  // The Log tab: newest first, with names for the emails in it.
-  // year: '' for this school year's Log, or an archived "Log YYYY-YY" (read-only).
-  logList: function (limit, year) {
+  // The Log tab: newest first, with names for the emails in it. Every school year
+  // stays in the one tab (a laptop's or a person's history is why it is kept).
+  logList: function (limit) {
     var n = Math.max(1, Math.min(Number(limit) || 2000, 10000));
     var byEmail = Views.byKey(Store.read('People'), 'email');
-    var years = Archive.logYears();
-    if (year) {
-      var past = Archive.readLog(year, n);
-      return { rows: past.rows, names: Views.addNames({}, past.rows, byEmail), total: past.total, year: String(year), years: years };
-    }
     var rows = Views.logFor(function () { return true; }, n);
-    return { rows: rows, names: Views.addNames({}, rows, byEmail), total: Store.read('Log').length, year: '', years: years };
+    return { rows: rows, names: Views.addNames({}, rows, byEmail), total: Store.read('Log').length };
   },
 
   // --- hashes, exports and reports ----------------------------------------------
@@ -316,11 +311,11 @@ var Views = {
     return Views.deliver(Views.file('log', kind, table), to);
   },
 
-  // Management -> Exports: Devices, Archive, People, Techs or Models.
+  // Management -> Exports: Devices, Deleted_Devices, People, Techs or Models.
   exportTable: function (tech, name, kind, to) {
     Views.checkFull(tech, kind);
     if (name === 'Models') return Views.deliver(Views.file('models', kind, Models.table()), to);
-    var PERSON_COLS = { People: ['Email', 'First_Name', 'Last_Name', 'Second_ID'], Devices: ['Person'], Archive: ['Person'], Techs: ['Email'] };
+    var PERSON_COLS = { People: ['Email', 'First_Name', 'Last_Name', 'Second_ID'], Devices: ['Person'], Deleted_Devices: ['Person'], Techs: ['Email'] };
     if (!PERSON_COLS[name]) throw Debug.userError('No such table to export.');
     var head = Schema.tabs[name];
     var header = [];
