@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changing the live app without real data</title>
+<meta name="claude:search" content="An explainer for the ’Gansett Tech Inventory tool: how its Google Drive folder, Sheets and Apps Script project are laid out as built, and how code changes can reach the live copy without the coding assistant ever seeing real data. Two diagrams on a navy page: the Drive structure and the deployment path with its credential line, then ranked options.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--ink:#e9edf7;--mute:#a9b3d1;--line:#2a3a78;--a:#e8452c;--b:#4fc1c6;--c:#f7e463;--d:#3b4fd8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 60px}
+h1{font:800 clamp(30px,4.4vw,50px)/1.05 "Red Hat Display",sans-serif;margin:0 0 14px;max-width:24ch}
+h2{font:800 clamp(22px,2.6vw,30px)/1.1 "Red Hat Display",sans-serif;margin:44px 0 12px}
+p,li{max-width:70ch}
+.lead{font-size:18px;color:var(--ink)}
+.next{border-left:4px solid var(--c);padding:10px 16px;background:#121d47;margin:18px 0 8px;max-width:78ch}
+figure{margin:26px 0 0}
+svg{width:100%;height:auto;display:block}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+code{font-size:.92em;background:#16224f;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:#121d47;border-radius:10px;padding:16px 18px}
+.card h3{margin:0 0 6px;font:800 19px/1.2 "Red Hat Display",sans-serif}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--b);color:#0b1433;margin-bottom:8px}
+.tag.alt{background:#2a3a78;color:var(--ink)}
+.no{color:var(--a);font-weight:600}.yes{color:var(--b);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1>Claude can change the live app without seeing its data, if no production login lives where Claude runs</h1>
+<p class="lead">The harness can't fence off the production files: they aren't on your computer. They live in Google Drive, and the code runs there as the tool account. What keeps real data away from Claude is a <b>credential line</b>. Claude writes code and tests it against fake data. A person reviews it, and a login Claude never holds pushes and deploys it.</p>
+<div class="next"><b>Next step for you (about 30 minutes, before go-live):</b> get a separate district Google account that owns only the test copy, and sign clasp in as that account on this computer. Google then refuses Claude any access to the real copy, whatever the harness allows.</div>
+
+<h2>The built version, as it is now</h2>
+<figure>
+<svg viewBox="0 0 960 600" role="img" aria-label="One Drive folder holds the master record Sheet with its bound Apps Script project, the District settings Sheet and the archive subfolder; the script calls five outside systems and serves the web page to technicians.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="16" y="36" width="604" height="548" rx="12" stroke-dasharray="6 5"/>
+<rect x="36" y="76" width="276" height="318" rx="8"/>
+<rect x="332" y="76" width="268" height="318" rx="8" stroke="#4fc1c6" stroke-width="2"/>
+<rect x="36" y="414" width="276" height="74" rx="8"/>
+<rect x="332" y="414" width="268" height="150" rx="8"/>
+<rect x="680" y="76" width="264" height="50" rx="8"/>
+<rect x="680" y="140" width="264" height="50" rx="8"/>
+<rect x="680" y="204" width="264" height="50" rx="8"/>
+<rect x="680" y="268" width="264" height="50" rx="8"/>
+<rect x="680" y="332" width="264" height="50" rx="8"/>
+<rect x="680" y="470" width="264" height="94" rx="8"/>
+<path d="M332 236H312" marker-end="url(#ar)" marker-start="url(#ar)"/>
+<path d="M466 394V414" marker-end="url(#ar)"/>
+<path d="M332 380H322V451H314" marker-end="url(#ar)"/>
+<path d="M600 101H678" marker-end="url(#ar)"/><path d="M600 165H678" marker-end="url(#ar)"/><path d="M600 229H678" marker-end="url(#ar)"/><path d="M600 293H678" marker-end="url(#ar)"/><path d="M600 357H678" marker-end="url(#ar)"/>
+<path d="M680 517H640V404H560V396" marker-end="url(#ar)"/>
+</g>
+<g fill="currentColor" font-size="12.5">
+<text x="32" y="26" font-size="14" font-weight="600">Google Drive folder (owned by the tool account)</text>
+<text x="52" y="100" font-size="15" font-weight="600">’Gansett Tech Inventory</text>
+<text x="52" y="118" fill="#a9b3d1">Google Sheet: the master record</text>
+<text x="52" y="146" font-weight="600">Record and Log</text>
+<text x="52" y="168">Devices</text><text x="52" y="190">Archive</text><text x="52" y="212">Techs</text><text x="52" y="234">Log</text><text x="52" y="256">Waiting</text><text x="52" y="278">Audit_Hidden</text><text x="52" y="300">Debug_Log</text>
+<text x="176" y="146" font-weight="600">Nightly copies</text>
+<text x="176" y="168">People</text><text x="176" y="190">GAdmin_Copy</text><text x="176" y="212">PDQ_Copy</text><text x="176" y="234">Meraki_Copy</text><text x="176" y="256">Meraki_Unclaimed</text><text x="176" y="278">IIQ_Only</text><text x="176" y="300">OU_Copy</text><text x="176" y="322">Usage</text>
+<text x="52" y="374" fill="#a9b3d1">Every tab locked: only the tool writes</text>
+<text x="348" y="100" font-size="15" font-weight="600">Apps Script project</text>
+<text x="348" y="118" fill="#a9b3d1">bound to the Sheet</text>
+<text x="348" y="146" font-weight="600">31 files</text>
+<text x="348" y="164">Code.js, Index.html, Audit.js, District.js …</text>
+<text x="348" y="192" font-weight="600">Script Properties</text>
+<text x="348" y="210">SHEET_ID, SERVICES, the PDQ, Meraki,</text>
+<text x="348" y="228">IIQ and Dell keys, admin settings</text>
+<text x="348" y="256" font-weight="600">Triggers</text>
+<text x="348" y="274">nightly 2 a.m., Sunday 3 a.m. warranty,</text>
+<text x="348" y="292">follow-up ticks for long jobs</text>
+<text x="348" y="320" font-weight="600">Web app deployment</text>
+<text x="348" y="338">runs as the tool account; anyone at</text>
+<text x="348" y="356">the domain may load it; the page</text>
+<text x="348" y="374">lets in listed technicians only</text>
+<text x="52" y="440" font-size="15" font-weight="600">District settings</text>
+<text x="52" y="458" fill="#a9b3d1">Google Sheet, tab Settings</text>
+<text x="52" y="476">email domain, ID digits</text>
+<text x="348" y="440" font-size="15" font-weight="600">Archive subfolder</text>
+<text x="348" y="458" fill="#a9b3d1">named on Management → Archive</text>
+<text x="348" y="486">Inventory 2026-12-13 0200</text>
+<text x="348" y="504">Inventory 2026-12-06 0200 …</text>
+<text x="348" y="532">Log 2025-26</text>
+<text x="348" y="550">Log 2024-25 …</text>
+<text x="696" y="98" font-weight="600">Google Admin</text><text x="696" y="116" fill="#a9b3d1">read nightly; device changes written</text>
+<text x="696" y="162" font-weight="600">PDQ Connect</text><text x="696" y="180" fill="#a9b3d1">read nightly</text>
+<text x="696" y="226" font-weight="600">Meraki</text><text x="696" y="244" fill="#a9b3d1">read nightly, plus lookups</text>
+<text x="696" y="290" font-weight="600">Incident IQ</text><text x="696" y="308" fill="#a9b3d1">read nightly (users)</text>
+<text x="696" y="354" font-weight="600">Dell TechDirect</text><text x="696" y="372" fill="#a9b3d1">warranty dates, weekly</text>
+<text x="696" y="494" font-weight="600">Technicians’ browsers</text>
+<text x="696" y="512" fill="#a9b3d1">sign in with Google</text>
+<text x="696" y="530" fill="#a9b3d1">exports download as CSV</text>
+<text x="696" y="548" fill="#a9b3d1">(to Downloads)</text>
+<text x="604" y="70" font-size="11" fill="#a9b3d1">API calls, keys from Script Properties</text>
+<text x="646" y="446" font-size="11" fill="#a9b3d1">opens</text><text x="646" y="460" font-size="11" fill="#a9b3d1">the page</text>
+</g>
+</svg>
+<figcaption>The real copy as built. The test copy has the same layout, plus a fake-data Sheet (“Gansett test copy: fake GAdmin, PDQ, Meraki and IIQ data”, in its owner’s My Drive), two extra script files (TestCopy.js, FixtureData.html) and <code>SERVICES</code> set to fake.</figcaption>
+</figure>
+
+<h2>The path a change takes</h2>
+<figure>
+<svg viewBox="0 0 960 300" role="img" aria-label="Claude edits the repo and may push to the test copy; a review and a push by a login Claude never holds carry the change across the credential line to the real copy; nothing comes back.">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="16" y="60" width="140" height="70" rx="8" stroke="#4fc1c6" stroke-width="2"/>
+<rect x="196" y="60" width="160" height="70" rx="8"/>
+<rect x="196" y="196" width="160" height="78" rx="8"/>
+<rect x="520" y="60" width="130" height="70" rx="8"/>
+<rect x="680" y="60" width="130" height="70" rx="8"/>
+<rect x="836" y="60" width="112" height="70" rx="8" stroke="#f7e463" stroke-width="2"/>
+<path d="M156 95H196M356 95H520M650 95H680M810 95H836" marker-end="url(#ar2)"/>
+<path d="M86 130V235H196" marker-end="url(#ar2)"/>
+<path d="M440 18V284" stroke="#e8452c" stroke-width="3" stroke-dasharray="9 6"/>
+</g>
+<g fill="currentColor" font-size="12.5">
+<text x="86" y="90" text-anchor="middle" font-weight="600" font-size="14">Claude</text><text x="86" y="110" text-anchor="middle" fill="#a9b3d1">in WSL</text>
+<text x="276" y="90" text-anchor="middle" font-weight="600" font-size="14">Git repo</text><text x="276" y="110" text-anchor="middle" fill="#a9b3d1">fakes, 194 tests</text>
+<text x="276" y="222" text-anchor="middle" font-weight="600" font-size="14">Test copy</text><text x="276" y="242" text-anchor="middle" fill="#a9b3d1">fake data only</text><text x="276" y="260" text-anchor="middle" fill="#a9b3d1">owned by a test account</text>
+<text x="585" y="90" text-anchor="middle" font-weight="600" font-size="14">Review</text><text x="585" y="110" text-anchor="middle" fill="#a9b3d1">you read the diff</text>
+<text x="745" y="86" text-anchor="middle" font-weight="600" font-size="14">Push + deploy</text><text x="745" y="104" text-anchor="middle" fill="#a9b3d1">tool account</text><text x="745" y="120" text-anchor="middle" fill="#a9b3d1">login</text>
+<text x="892" y="90" text-anchor="middle" font-weight="600" font-size="14">Real copy</text><text x="892" y="110" text-anchor="middle" fill="#a9b3d1">real data</text>
+<text x="176" y="84" text-anchor="middle" fill="#a9b3d1" font-size="11">edits</text>
+<text x="96" y="212" fill="#a9b3d1" font-size="11">clasp push,</text><text x="96" y="226" fill="#a9b3d1" font-size="11">run, logs</text>
+<text x="482" y="84" text-anchor="middle" fill="#a9b3d1" font-size="11">branch</text>
+<text x="452" y="178" fill="#e8452c" font-weight="600">Credential line</text>
+<text x="452" y="196" fill="#e8452c">no production login</text>
+<text x="452" y="212" fill="#e8452c">on Claude’s side</text>
+<text x="600" y="190" fill="#a9b3d1">Nothing comes back: Debug_Log and</text>
+<text x="600" y="206" fill="#a9b3d1">Google’s logs hold person tokens,</text>
+<text x="600" y="222" fill="#a9b3d1">never names (tested on every run).</text>
+</g>
+</svg>
+<figcaption>Push + deploy is you from a Windows terminal today, and Jenkins on the git box later. Either way the login for the real copy never sits in WSL, where Claude runs.</figcaption>
+</figure>
+
+<h2>What the harness can block, and what it can’t</h2>
+<table class="stack">
+<thead><tr><th>Harness rules</th><th>What they do here</th></tr></thead>
+<tbody>
+<tr><td class="yes">Can</td><td>Block Claude’s tools from paths and commands on this computer. The rules already on Downloads, where exports land, are an example. A rule can also deny <code>clasp</code> against the real copy and the file where clasp keeps its login (<code>~/.clasprc.json</code>).</td></tr>
+<tr><td class="no">Can’t</td><td>Control what deployed code does inside Google. The code runs as the tool account, with the Sheet, Drive and Google Admin scopes. Whoever can change the code can, in effect, read the data. That makes the review before deploy the real control.</td></tr>
+<tr><td class="no">Leaky</td><td>A real login file on the same computer. Deny rules cover Claude’s file tools, but a script Claude writes could still read the file. The fix that holds is a login that is not on this computer at all.</td></tr>
+</tbody>
+</table>
+
+<h2>Options, best first</h2>
+<div class="grid">
+<div class="card"><span class="tag">Recommended</span><h3>Two Google logins</h3><p>Claude’s clasp login is a test account that owns only the test copy. The tool account owns the real copy and is never signed in to WSL. Google enforces the split, not the harness. You push and deploy releases from your own Windows terminal, or Jenkins does it later.</p><p><b>Cost:</b> one district account, about 30 minutes, then one push per release.</p></div>
+<div class="card"><span class="tag alt">Later</span><h3>Git box deploys</h3><p>Claude pushes a branch to Forgejo. You merge it. Jenkins runs the tests and pushes to the real copy with a login stored only on the git box. You click Deploy, new version, as the tool account.</p><p><b>Cost:</b> waits for the git box. After that, a merge is the whole release.</p></div>
+<div class="card"><span class="tag alt">Fallback</span><h3>Harness rules only</h3><p>Keep a real login on this computer, and deny Claude <code>clasp</code> and the login file. This works only while every route to the file is denied.</p><p><b>Cost:</b> nothing to set up, but it is the weakest of the three.</p></div>
+</div>
+
+<h2>One change to the layout, at go-live</h2>
+<p>Make the real copy’s script <b>standalone</b>, not bound to the Sheet. Anyone who can edit a bound script is an editor of its Sheet, so a deploy login could open the record directly. A standalone script can be shared on its own. The app already finds the record by <code>SHEET_ID</code> and nothing in it needs a bound script, so only the setup steps change. This is about 20 minutes, done as part of SETUP.</p>
+<p>The test copy can stay bound: it holds fake data only.</p>
+</main>
+</body>
+</html>
