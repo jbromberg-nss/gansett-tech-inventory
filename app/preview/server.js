@@ -1,0 +1,88 @@
+// Local preview: serves the real Index.html through the real doGet, with the
+// fake services and a fake master record seeded from the F1 fixtures behind
+// a google.script.run shim. No dependencies.
+//
+//   node app/preview/server.js [--port 8787] [--as astella@nssk12.org] [--sample]
+//
+// With real-data/fixtures and real-data/district.json on this computer
+// (gitignored), it serves those, with a District settings sheet holding the
+// district's values; --sample, or no such files, serves the committed sample.
+//
+// Then open http://localhost:8787/ (add ?q=FXVM0SD to open one record).
+// State lives in memory and resets when the server restarts.
+'use strict';
+
+const http = require('http');
+const { makeApp, publicFunctions, runCopies, playNights, fixtures } = require('../local/app');
+
+const args = process.argv.slice(2);
+const opt = (name, dflt) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : dflt; };
+const PORT = Number(opt('port', 8787));
+const AS = opt('as', 'astella@nssk12.org'); // Andrea Stella, NPS tech (fixtures/f1-staff.csv)
+
+const SET = args.includes('--sample') ? { real: false } : fixtures.pick();
+
+// Seed the nightly copies, then a week of nights so Audit has usage history for swaps.
+const made = makeApp({ as: AS, fixtures: SET.real ? SET.dir : undefined });
+if (SET.real) made.district(SET.district);
+const app = playNights(runCopies(made), 7);
+app.gas.state.echo = true; // after the copies, so their log lines stay quiet
+const callable = new Set(publicFunctions(app.ctx).filter((f) => f !== 'doGet'));
+
+// The browser half of google.script.run: same chaining API, one POST per call.
+const SHIM = `<script>
+window.google = { script: {
+  run: (function make(ok, fail) {
+    return new Proxy({}, { get: function (_, name) {
+      if (name === 'withSuccessHandler') return function (f) { return make(f, fail); };
+      if (name === 'withFailureHandler') return function (f) { return make(ok, f); };
+      if (name === 'withUserObject') return function () { return make(ok, fail); };
+      return function () {
+        fetch('/run/' + encodeURIComponent(name), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Array.prototype.slice.call(arguments)) })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res.ok) { if (ok) ok(res.value); } else if (fail) { var e = new Error(res.message); e.name = 'ScriptError'; fail(e); }
+          }, function (e) { if (fail) fail(e); });
+      };
+    } });
+  })(null, null)
+} };
+</script>`;
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  if (req.method === 'GET' && url.pathname === '/') {
+    const parameter = Object.fromEntries(url.searchParams);
+    const html = app.ctx.doGet({ parameter }).getContent();
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    // ?selftest=1 adds preview/selftest.js, which clicks through the page and
+    // writes the results into <pre id="selftest"> (read with --dump-dom).
+    const extra = parameter.selftest ? '<script>' + require('fs').readFileSync(require('path').join(__dirname, 'selftest.js'), 'utf8') + '</script>' : '';
+    res.end(html.replace('<head>', () => '<head>' + SHIM + extra)); // a function: the script has $$ in it
+    return;
+  }
+  const m = /^\/run\/([A-Za-z0-9]+)$/.exec(url.pathname);
+  if (req.method === 'POST' && m) {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      let out;
+      if (!callable.has(m[1])) {
+        out = { ok: false, message: 'Not a page function.' };
+      } else {
+        const r = app.call(m[1], ...JSON.parse(body || '[]'));
+        out = 'error' in r ? { ok: false, message: r.error } : { ok: true, value: r.value };
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(out));
+    });
+    return;
+  }
+  res.writeHead(404, { 'Content-Type': 'text/plain' });
+  res.end('Not found');
+});
+
+server.listen(PORT, () => {
+  console.log('Preview on http://localhost:' + PORT + '/ as ' + AS + ' (fake services, F1 fixtures, ' + (SET.real ? 'district values from real-data/' : 'sample district values') + '). Ctrl+C stops it.');
+});

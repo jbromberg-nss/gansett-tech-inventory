@@ -1,0 +1,417 @@
+// Clicks through the real page in a browser and writes what happened into
+// <pre id="selftest">. The preview server adds it only for /?selftest=1; it is
+// never part of the Apps Script page. Run:
+//   chrome --headless=new --virtual-time-budget=120000 --dump-dom "http://localhost:8787/?selftest=1"
+(function () {
+  'use strict';
+  var out = [];
+  var errors = [];
+  window.addEventListener('error', function (e) { errors.push(String(e.message)); });
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function waitFor(what, fn, ms) {
+    var until = Date.now() + (ms || 8000);
+    return new Promise(function (resolve, reject) {
+      (function poll() {
+        var v;
+        try { v = fn(); } catch (e) { v = null; }
+        if (v) return resolve(v);
+        if (Date.now() > until) return reject(new Error('timed out waiting for ' + what));
+        setTimeout(poll, 100);
+      })();
+    });
+  }
+  function type(el, text) { el.value = text; el.dispatchEvent(new Event('input', { bubbles: true })); }
+  function key(el, k) { el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); }
+  function toasts() { return $$('.toast').map(function (t) { return t.textContent; }).join(' | '); }
+  function dd(label) {
+    var dt = $$('dt').filter(function (x) { return x.textContent === label; })[0];
+    return dt ? dt.nextElementSibling.textContent : null;
+  }
+  function step(name, fn) {
+    return function () {
+      return Promise.resolve().then(fn).then(function (note) { out.push('PASS ' + name + (note ? ' (' + note + ')' : '')); },
+        function (e) { out.push('FAIL ' + name + ': ' + e.message + ' [toasts: ' + toasts() + ']'); });
+    };
+  }
+  function check(ok, msg) { if (!ok) throw new Error(msg); }
+
+  var steps = [
+    step('search list loads', function () {
+      return waitFor('rows', function () { return $$('#results tbody tr').length; }).then(function (n) { return n + ' rows'; });
+    }),
+    step('NPS list, type a name, Enter opens the device', function () {
+      var sel = $('#school');
+      if (sel && sel.value !== 'NPS') { sel.value = 'NPS'; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      return waitFor('NPS rows', function () { return $$('#results tbody tr').length > 50; }).then(function () {
+        type($('#q'), 'albon');
+        check($$('#results tbody tr').length === 1, 'expected 1 row, got ' + $$('#results tbody tr').length);
+        check($('.person-chip'), 'no user chip');
+        key($('#q'), 'Enter');
+        return waitFor('device page', function () { return $('[data-a=unassign]'); });
+      });
+    }),
+    step('Unassign waits 10 s with "Click to undo", then saves', function () {
+      $('[data-a=unassign]').click();
+      return wait(50).then(function () {
+        check($('.btn.pending'), 'no pending fill');
+        check(/Click to undo/.test($('.btn.pending').textContent), 'no undo text');
+        return wait(10500);
+      }).then(function () {
+        return waitFor('role Spare', function () { return dd('Role') === 'Spare'; }, 10000);
+      }).then(function () { return toasts(); });
+    }),
+    step('Undo from the device Log puts the user back', function () {
+      return waitFor('undo button', function () { return $('[data-undo]'); }).then(function (b) {
+        b.click();
+        return waitFor('undo preview', function () { return $('.modal #ok'); });
+      }).then(function (ok) {
+        check(/Undo Unassign/.test($('.modal h2').textContent), 'preview title: ' + $('.modal h2').textContent);
+        ok.click();
+        return waitFor('role Assigned', function () { return dd('Role') === 'Assigned'; }, 10000);
+      });
+    }),
+    step('A second click during the 10 s cancels: nothing written', function () {
+      var before = $$('.logrow').length;
+      $('[data-a=unassign]').click();
+      return wait(50).then(function () {
+        $('.btn.pending').click();
+        check(/Cancelled/.test(toasts()), 'no Cancelled toast');
+        return wait(11000);
+      }).then(function () {
+        check(dd('Role') === 'Assigned', 'role changed to ' + dd('Role'));
+        check($$('.logrow').length === before, 'Log grew');
+      });
+    }),
+    step('Reassign picker: Enter picks the top match', function () {
+      $('[data-a=assign]').click();
+      return waitFor('picker', function () { return $('#pq'); }).then(function (box) {
+        type(box, 'gasly');
+        var first = $('.pick.hi');
+        check(first, 'no highlighted pick');
+        var who = first.querySelector('b').textContent;
+        key(box, 'Enter');
+        var keep = $('#kp');
+        if (keep) keep.click();
+        return wait(10500).then(function () {
+          return waitFor('new user', function () { return dd('Assigned user') === who; }, 10000);
+        }).then(function () { return who; });
+      });
+    }),
+    step('Number on a role change: Role… → Library Loaner gets L-number', function () {
+      $('[data-a=role]').click();
+      return waitFor('role picker', function () { return $('#pq'); }).then(function (box) {
+        type(box, 'library');
+        key(box, 'Enter');
+        return wait(10500).then(function () { return waitFor('number', function () { return /^L\d+/.test(dd('Number') || ''); }, 10000); });
+      }).then(function () { return dd('Number'); });
+    }),
+    step('Edit room saves at once', function () {
+      $('[data-edit=room]').click();
+      return waitFor('room box', function () { return $('#ev'); }).then(function (box) {
+        box.value = '214';
+        $('.modal #ok').click();
+        return waitFor('room 214', function () { return /^214/.test(dd('Room') || ''); });
+      });
+    }),
+    step('Send for repair with a loaner, then Back from repair', function () {
+      $('[data-a=repair]').click();
+      return waitFor('repair dialog', function () { return $('#prob'); }).then(function (box) {
+        box.value = 'Screen cracked';
+        var sel = $('#lnr');
+        var picked = sel && sel.options.length > 1 ? (sel.selectedIndex = 1, sel.value) : '';
+        $('.modal #ok').click();
+        return wait(10800).then(function () { return waitFor('in repair banner', function () { return /In repair/.test($('main').textContent) && (picked || 'none'); }, 10000); });
+      }).then(function (picked) {
+        $('[data-a=back]').click();
+        return wait(10800).then(function () {
+          return waitFor('back', function () { return !/In repair/.test($('main').textContent) && $('[data-a=repair]'); }, 10000);
+        }).then(function () { return 'loaner ' + picked; });
+      });
+    }),
+    step('Check at Dell answers on the device page', function () {
+      $('[data-dell]').click();
+      return waitFor('Dell answer', function () { var t = toasts(); return /Dell says|Not a Dell/.test(t) && t; });
+    }),
+    step('Shelf check: two serials marked seen, one unknown', function () {
+      $('[data-tab="search"]') && $('[data-tab="search"]').click();
+      return waitFor('shelf button', function () { return $('[data-shelf]'); }).then(function (b) {
+        b.click();
+        $('#shelfList').value = 'FXCBUPS\nFXAXKG5\nNOSUCH1';
+        $('[data-shelf-go]').click();
+        return waitFor('shelf result', function () { var o = $('#shelfOut'); return o && /2 marked seen; not in inventory: NOSUCH1/.test(o.textContent) && o.textContent; });
+      }).then(function (t) { var back = $('.modal-back'); if (back) back.remove(); return t; });
+    }),
+    step('Log tab lists the changes with Undo buttons', function () {
+      $('[data-tab=log]').click();
+      return waitFor('log rows', function () { return $$('main tbody tr').length >= 4; }).then(function () {
+        type($('#logq'), 'room');
+        return $$('main tbody tr').length + ' rows for "room"';
+      });
+    }),
+    step('Look up a hash dialog answers', function () {
+      $('[data-hash]').click();
+      return waitFor('hash box', function () { return $('#hv'); }).then(function (box) {
+        box.value = 'ZZZZZZZZ';
+        key(box, 'Enter');
+        return waitFor('hash answer', function () { return $('#hr').textContent; });
+      }).then(function (t) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return t; });
+    }),
+    step('Audit: findings load, ranked Fix first', function () {
+      $('[data-tab=audit]').click();
+      return waitFor('audit rows', function () { return $$('main tbody tr').length > 5; }).then(function () {
+        return $$('main tbody tr').length + ' findings; first ' + $('main tbody .lvl').getAttribute('title');
+      });
+    }),
+    step('Audit: accept "Move to NPS/Students/2034" for FXHRBRU; after 10 s the finding is gone', function () {
+      type($('#auditq'), 'FXHRBRU');
+      return waitFor('the ou finding', function () {
+        return $$('[data-fix]').filter(function (b) { return /^Move to NPS\/Students\/2034$/.test(b.textContent); })[0];
+      }).then(function (b) {
+        b.click();
+        return wait(10800);
+      }).then(function () {
+        return waitFor('finding gone', function () {
+          return !$$('[data-fix]').some(function (b) { return /^Move to/.test(b.textContent); }) && $('#auditq');
+        }, 10000);
+      }).then(function () { return toasts(); });
+    }),
+    step('Audit: the clean swap shows with "Swap them in the record"', function () {
+      type($('#auditq'), 'FXXHMEV');
+      return waitFor('swap finding', function () {
+        return $$('[data-fix]').filter(function (b) { return b.textContent === 'Swap them in the record'; })[0];
+      }).then(function () { return $('main tbody td:nth-child(2)').textContent.slice(0, 120); });
+    }),
+    step('Audit: a triangle swap shows as one finding; accepting it passes the three users round', function () {
+      type($('#auditq'), 'FXJPRD6');
+      return waitFor('triangle finding', function () {
+        return $$('[data-fix]').filter(function (b) { return b.textContent === 'Triangle swap in the record'; })[0];
+      }).then(function (b) {
+        var text = b.closest('tr').textContent.slice(0, 100);
+        b.click();
+        return wait(10800).then(function () {
+          return waitFor('triangle gone', function () {
+            return !$$('[data-fix]').some(function (x) { return x.textContent === 'Triangle swap in the record'; }) && $('#auditq');
+          }, 10000);
+        }).then(function () {
+          var t = text + ' … ' + toasts();
+          type($('#auditq'), 'FXXHMEV');
+          return waitFor('back to the swap', function () { return $('td[data-ev]'); }).then(function () { return t; });
+        });
+      });
+    }),
+    step('Audit: clicking a finding opens its evidence (copies and recent use)', function () {
+      $('td[data-ev]').click();
+      return waitFor('evidence', function () { var e = $('tr.ev'); return e && /Google Admin|PDQ/.test(e.textContent) && /Recent use/.test(e.textContent) && e.textContent.slice(0, 90); });
+    }),
+    step('Audit: a student with no device; Assign… opens the device picker with spares first', function () {
+      type($('#auditq'), 'no assigned device');
+      return waitFor('no-device finding', function () {
+        return $$('button[data-fix]').filter(function (b) { return b.textContent === 'Assign…'; })[0];
+      }).then(function (btn) {
+        btn.click();
+        return waitFor('picker', function () { var p = $('#pl'); return p && $('#pl .pick') && p.textContent.slice(0, 60); });
+      }).then(function (t) {
+        var back = $('.modal-back');
+        if (back) back.parentNode.removeChild(back);
+        type($('#auditq'), '');
+        return t;
+      });
+    }),
+    step('Audit: a printer Meraki sees but nobody claims; Add as equipment… asks for the serial', function () {
+      type($('#auditq'), 'lib-printer');
+      return waitFor('unclaimed finding', function () {
+        return $$('button[data-fix]').filter(function (b) { return b.textContent === 'Add as equipment…'; })[0];
+      }).then(function (btn) {
+        btn.click();
+        return waitFor('serial box', function () { return $('#askv'); });
+      }).then(function () {
+        var back = $('.modal-back');
+        if (back) back.parentNode.removeChild(back);
+        type($('#auditq'), '');
+        return 'asks for the serial';
+      });
+    }),
+    step('Audit: Hide, then Show hidden and Unhide', function () {
+      type($('#auditq'), 'FXN51LR');
+      return waitFor('idle finding', function () { return $('[data-hide]'); }).then(function (b) {
+        b.click();
+        return waitFor('hidden', function () { return $('[data-showhidden]'); });
+      }).then(function (sh) {
+        sh.click();
+        return waitFor('unhide', function () { return $('[data-unhide]'); });
+      }).then(function (u) {
+        u.click();
+        return waitFor('back', function () { return $('[data-hide]') && !$('[data-unhide]'); });
+      });
+    }),
+    step('Management: Status shows writes and the five copies', function () {
+      var tab = $('[data-tab=management]');
+      check(tab, 'no Management tab');
+      tab.click();
+      return waitFor('copies', function () { return $$('[data-copy-run]').length === 5; }).then(function () {
+        check(/On: changes reach Google Admin/.test($('main').textContent), 'writes not on');
+      });
+    }),
+    step('Management: Technicians list', function () {
+      $('[data-mgmt=techs]').click();
+      return waitFor('techs', function () { return $$('main tbody tr').length >= 6; }).then(function (n) { return n === true ? '' : ''; });
+    }),
+    step('Management: Import previews a pasted CSV, then imports after 10 s', function () {
+      $('[data-mgmt=import]').click();
+      return waitFor('import box', function () { return $('#impcsv'); }).then(function (box) {
+        box.value = 'Serial,Model,School,Role\n5CDSELF1,Dell 3120,NPS,\n5CDSELF2,Dell 3120,NPS,Library Loaner\nFXVM0SD,Dell 3100,NPS,';
+        $('[data-imp-preview]').click();
+        return waitFor('preview', function () { return $('[data-imp-run]'); });
+      }).then(function (b) {
+        var said = b.textContent;
+        b.click();
+        return wait(10800).then(function () { return waitFor('imported', function () { return !$('[data-imp-run]') && said; }, 10000); });
+      }).then(function (said) { return said + '; ' + toasts(); });
+    }),
+    step('Management: Bulk actions previews and runs a room change', function () {
+      $('[data-mgmt=bulk]').click();
+      return waitFor('bulk box', function () { return $('#bser'); }).then(function (box) {
+        box.value = 'FXVM0SD FXHRBRU';
+        var sel = $('#bact'); sel.value = 'room'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+        return waitFor('room box', function () { return $('#bval'); });
+      }).then(function (v) {
+        v.value = 'B12';
+        $('[data-bulk-preview]').click();
+        return waitFor('run button', function () { return $('[data-bulk-run]'); });
+      }).then(function (b) {
+        var said = b.textContent;
+        b.click();
+        return wait(10800).then(function () { return waitFor('done', function () { return !$('[data-bulk-run]') && said; }, 10000); });
+      }).then(function (said) { return said + '; ' + toasts(); });
+    }),
+    step('Management: Rollover dry run answers', function () {
+      $('[data-mgmt=rollover]').click();
+      return waitFor('dry run', function () { return $('[data-roll-preview]'); }).then(function (b) {
+        b.click();
+        return waitFor('result', function () { var m = /(\d+) devices? to roll over/.exec($('main').textContent); return m && m[0]; });
+      });
+    }),
+    step('Management: Audit flags lists the 54 checks', function () {
+      $('[data-mgmt=flags]').click();
+      return waitFor('flags', function () { return $$('[data-flag-on]').length === 54; });
+    }),
+    step('Management: Audit flags refuses N of 0, previews turning a check off, saves, then Default puts it back', function () {
+      var idleRow = function () { return $$('main tbody tr').filter(function (r) { return r.querySelector('[data-flag-n]') && r.textContent.indexOf('Assigned device idle') >= 0; })[0]; };
+      var row = idleRow();
+      row.querySelector('[data-flag-n]').value = '0';
+      $('[data-flags-save]').click();
+      return waitFor('refused', function () { return /from 1 to 365/.test(toasts()); }).then(function () {
+        $('[data-flags-discard]').click();
+        return waitFor('discarded', function () { var r = idleRow(); return r && r.querySelector('[data-flag-n]').value !== '0' && r; });
+      }).then(function (r) {
+        r.querySelector('[data-flag-on]').checked = false;
+        $('[data-flags-save]').click();
+        return waitFor('preview', function () { var m = $('.modal'); return m && /findings in all/.test(m.textContent) && m; });
+      }).then(function (m) {
+        var said = m.querySelector('h2').textContent;
+        m.querySelector('#ok').click();
+        return waitFor('saved', function () { var r = idleRow(); return /Audit flags saved/.test(toasts()) && r && !r.querySelector('[data-flag-on]').checked && said; });
+      }).then(function (said) {
+        idleRow().querySelector('[data-flag-default]').click();
+        $('[data-flags-save]').click();
+        return waitFor('preview again', function () { var m = $('.modal'); return m && m.querySelector('#ok'); }).then(function (ok) {
+          ok.click();
+          return waitFor('back on', function () { var r = idleRow(); return r && r.querySelector('[data-flag-on]').checked && !r.querySelector('[data-flag-default]') && said; });
+        });
+      });
+    }),
+    step('Management: Models types a month for the Flex model with no Google date', function () {
+      $('[data-mgmt=models]').click();
+      return waitFor('models', function () { return $('input[data-model]'); }).then(function () {
+        var row = $$('main tbody tr').filter(function (r) { return /Latitude 3410/.test(r.textContent); })[0];
+        var box = row.querySelector('input[data-model]');
+        box.value = '2028-12';
+        $('[data-models-save]').click();
+        return waitFor('confirm', function () { var m = $('.modal'); return m && /Latitude 3410 \(\d+ devices\): none → 2028-12/.test(m.textContent) && m.querySelector('#yes'); });
+      }).then(function (yes) {
+        yes.click();
+        return waitFor('saved', function () {
+          var r = $$('main tbody tr').filter(function (x) { return /Latitude 3410/.test(x.textContent); })[0];
+          return /Saved 1 auto update date/.test(document.body.textContent) && r && /Typed in/.test(r.textContent) && r.textContent.replace(/\s+/g, ' ').slice(0, 80);
+        });
+      });
+    }),
+    step('Management: Archive refuses -1 copies, previews the subfolder change, saves, then Archive now lists the copy', function () {
+      $('[data-mgmt=archive]').click();
+      return waitFor('archive', function () { return $('#ar-folder'); }).then(function (box) {
+        box.value = 'Selftest archive';
+        $('#ar-keep').value = '-1';
+        $('[data-ar-save]').click();
+        return waitFor('refused', function () { return /Copies kept is a whole number/.test(toasts()); });
+      }).then(function () {
+        $('#ar-keep').value = '8';
+        $('[data-ar-save]').click();
+        return waitFor('preview', function () { var m = $('.modal'); return m && /Subfolder/.test(m.textContent) && /Selftest archive/.test(m.textContent) && m.querySelector('#ok'); });
+      }).then(function (ok) {
+        ok.click();
+        return waitFor('saved', function () { return /Saved/.test(toasts()) && $('#ar-folder') && $('#ar-folder').value === 'Selftest archive'; });
+      }).then(function () {
+        $('[data-ar-now]').click();
+        return waitFor('copy listed', function () { var m = /Inventory \d{4}-\d\d-\d\d \d{4}/.exec($('main').textContent); return m && m[0]; });
+      });
+    }),
+    step('Management: Exports confirms who gains full files, then saves', function () {
+      $('[data-mgmt=exports]').click();
+      return waitFor('exports', function () { return $('[data-exports-save]') && $('[data-hashkey]'); }).then(function () {
+        $('input[name=fx][value=technicians]').click();
+        $('[data-exports-save]').click();
+        return waitFor('confirm', function () { var m = $('.modal'); return m && /technicians? who (is|are) not an admin gains?/.test(m.textContent) && m.querySelector('#yes'); });
+      }).then(function (yes) {
+        yes.click();
+        return waitFor('saved', function () { var r = $('input[name=fx][value=technicians]'); return /Saved/.test(toasts()) && r && r.checked; });
+      });
+    }),
+    step('Management: District refuses 0 digits, previews 7-digit student numbers, saves, then Sample puts 6 back', function () {
+      $('[data-mgmt=district]').click();
+      var box = function () { return $('[data-district="1"]'); };
+      var save = function () {
+        $('[data-district-save]').click();
+        return waitFor('preview', function () { var m = $('.modal'); return m && /Student number digits/.test(m.textContent) && m.querySelector('#ok'); });
+      };
+      return waitFor('district', box).then(function () {
+        box().value = '0';
+        $('[data-district-save]').click();
+        return waitFor('refused', function () { return /Student number digits is a number of digits from 1 to 20/.test(toasts()); });
+      }).then(function () {
+        box().value = '7';
+        return save();
+      }).then(function (ok) {
+        if (!/Student numbers of another length: 0 → \d+/.test($('.modal').textContent)) throw new Error('no count of numbers that would stop fitting');
+        ok.click();
+        return waitFor('saved 7', function () { return /Saved/.test(toasts()) && box() && box().value === '7' && $('[data-district-default="1"]'); });
+      }).then(function (link) {
+        link.click();
+        if (box().value !== '6') throw new Error('Sample did not put 6 back');
+        return save();
+      }).then(function (ok) {
+        ok.click();
+        return waitFor('saved 6', function () { return box() && box().value === '6' && !$('[data-district-default="1"]'); });
+      }).then(function () { return /There is no such sheet yet/.test($('main').textContent) ? 'sample values' : 'District settings sheet'; });
+    }),
+    step('User page from a link', function () {
+      $('[data-tab=search]').click();
+      type($('#q'), '');
+      return waitFor('rows', function () { return $$('#results tbody tr').length; }).then(function () {
+        type($('#q'), 'albon');
+        $('.person-chip').click();
+        return waitFor('user page', function () { return $('[data-ua=assignmore]'); });
+      }).then(function () { return $$('[data-ua=swapout]').length + ' device(s)'; });
+    })
+  ];
+
+  window.addEventListener('load', function () {
+    steps.reduce(function (p, s) { return p.then(s); }, wait(300)).then(function () {
+      var pre = document.createElement('pre');
+      pre.id = 'selftest';
+      pre.textContent = 'SELFTEST\n' + out.join('\n') + '\nPAGE ERRORS: ' + (errors.join(' | ') || 'none') + '\nSELFTEST END';
+      document.body.appendChild(pre);
+    });
+  });
+})();

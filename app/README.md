@@ -1,0 +1,98 @@
+# ’Gansett Tech Inventory: the app
+
+The Apps Script web app over the master record. Built and tested only against fakes ([ADR-0003](../docs/adr/0003-built-and-tested-against-fakes.md)) and F1 fixtures ([`fixtures/`](../fixtures/README.md)).
+
+## Run the tests
+
+```
+node app/test/run.js
+```
+
+No npm packages. Add a word to run only matching files: `node app/test/run.js gate`. The run ends with a check that nothing the code logged or threw names a person.
+
+## Run the preview
+
+```
+node app/preview/server.js
+```
+
+Open http://localhost:8787/ (or http://localhost:8787/?q=FXVM0SD to open one record). It serves the real `Index.html` through the real `doGet`, signed in as Andrea Stella (an NPS tech), with the nightly copies already run so models, last active and the Meraki lookup show. `--as sdomenicali@nssk12.org` signs in as an admin; `--port` changes the port. Data resets on restart.
+
+Screenshot from WSL (Windows Chrome reaches WSL's localhost):
+
+```
+"/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --no-first-run --user-data-dir='C:\Users\jbromberg\AppData\Local\Temp\gti-sk' --window-size=1280,900 --virtual-time-budget=4000 --screenshot='U:\Projects\Gansett-Tech-Inventory\app\preview\shot.png' 'http://localhost:8787/?q=FXVM0SD'
+```
+
+Click through the page in a browser (unassign with its 10-second undo, cancel, undo from the Log, reassign picker, role change to a numbered role, room edit, Log filter, hash lookup, Audit: accept a fix, hide and unhide; Management Status, Technicians and Audit flags). Start the preview as an admin first: `--as sdomenicali@nssk12.org`. The results print as PASS/FAIL lines:
+
+```
+"/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --window-size=1400,1000 --virtual-time-budget=180000 --dump-dom 'http://localhost:8787/?selftest=1' | grep -A22 'pre id="selftest">SELFTEST'
+```
+
+`?selftest=1` makes the preview server add `preview/selftest.js`; the Apps Script page never has it. Restart the preview before a second run (it changes the data).
+
+## Folders
+
+- `apps-script/`: what goes to Google (`.claspignore` allow-lists it). One shared global scope, so modules are objects (`Core`, `Store`, `Gate`, `Services`, `Jobs`); top-level functions without a trailing `_` are the page's API, and each one passes the gate.
+  - `Core.js`: pure logic, no Apps Script services.
+  - `Schema.js`, `Store.js`: tabs, locks, one atomic write per action.
+  - `Gate.js`: tech, admin, owner and trigger gates; `serve_` wraps every page call.
+  - `Services.js`, `RealServices.js`, `FakeGAdmin.js`, `FakeReadOnly.js`: GAdmin, PDQ, Meraki and IIQ users, real or fake by the `SERVICES` setting. `Services.js` lists every interface method.
+  - `FakeStore.js`: where the fakes keep records and changes (memory under node; the fake-data Sheet in the test copy). `FakeControl.js`: steer the fakes: failure rules, the fakes' today, playing days forward.
+  - `Jobs.js`: chunked timed jobs that save their place.
+  - `Plan.js`: pure rules for changes: roles and numbers, what GAdmin should hold, the notes history, undo plans, the wide Log export, AI-safe hashing and scrubbing.
+  - `Actions.js`: every Search change as one transaction (one Sheet write under the lock), then GAdmin per device outside the lock, each result in the Log before the next; undo; the Google Admin writes switch and catch-up.
+  - `Copies.js`: the nightly copies of GAdmin devices, PDQ devices and the user list (GAdmin users joined with IIQ), as chunked jobs.
+  - `Views.js`: what the page reads: search list, device and user pages, the Meraki lookup, the Log, exports, hash lookup, the AI-safe problem report, Management Status.
+  - `Admin.js`: the technicians list.
+  - `Import.js`, `Bulk.js`, `Rollover.js`: Management's Import (T28), Bulk actions and Rollover (T29); each previews, then writes one transaction.
+  - `RealServices.js`: the real Google Admin, PDQ, Meraki and IIQ layers (SERVICES=real only).
+  - `Audit.js`: Audit's 54 checks (every register check marked Include in v1, plus swaps and triangle swaps from the `Usage` tab, which the nightly GAdmin copy fills one active day at a time), worked out live from the record, the user list and the nightly copies; each fix is an ordinary action (or `resyncDevice`/`resyncDevices`, which write the record's values to GAdmin); hide and unhide; the checks' on/off, level and N.
+  - `Models.js`: Management → Models, each model's auto update end (from GAdmin, or typed for ChromeOS Flex).
+  - `Archive.js`: Management → Archive, copies of the master record and each past school year's Log file (Drive).
+  - `District.js`: Management → District, the values that differ by district (email domain, digits of student numbers and staff IDs), kept in the **District settings** Sheet next to the master record; sample values when there is none.
+  - `Warranty.js`, `FakeDell.js`: Dell warranty end dates (T36), weekly and from Check at Dell.
+  - `RoleTest.js`: `roleTest`, the one-time role test on a spare Chromebook (T22), run in the real copy's editor by the tool account.
+  - `Code.js`: `doGet` and the page functions. `Index.html`: the page.
+- `local/`: node-only support shared by tests and preview: fakes of the Apps Script services, the fixture loader, the app loader, the identity scanner.
+- `test/`: `*.test.js` files and `run.js`.
+- `preview/`: the preview server and its in-browser self-test.
+
+## Settings (Script Properties)
+
+District values are not here: they live in the **District settings** Sheet (tab `Settings`: Setting, Value, Meaning) next to the master record, set from Management → District or by hand (seen within 10 minutes). With no such Sheet the tool uses sample values, and the email domain is `FIRST_ADMIN`'s.
+
+`SHEET_ID` (the master record), `SERVICES` (`fake` unless exactly `real`), `TOKEN_KEY` (made on first use), `FIRST_ADMIN` (added by `setupSheet()` when Techs is empty).
+`GADMIN_WRITES`: the Google Admin writes switch, JSON `{on, by, when, why}`; missing means on. Set it from Management → Status, not by hand.
+`PDQ_KEY`, `MERAKI_KEY`, `MERAKI_ORG_ID`, `IIQ_SITE`, `IIQ_SITE_ID`, `IIQ_TOKEN`: the real systems' keys (read-only), used only when `SERVICES` is `real`; see SETUP.md. Google Admin uses the tool account's own access.
+`DELL_CLIENT_ID`, `DELL_CLIENT_SECRET`: the TechDirect warranty API key (real copy only).
+`ROLLOVER_STAY`: schools whose devices stay (as spares) when a student moves school at rollover, e.g. `NES`; empty means devices follow students.
+`ARCHIVE` (T14, Management → Archive): JSON with `on`, `every` (day, week, month), `day`, `keep` (newest copies kept, 0 = all), `logKeep` (school years each Log file is kept, 0 = all) and `folder` (the subfolder next to the master record Sheet). `ARCHIVE_LAST` and `ARCHIVE_ERROR` are written by the tool. Archiving needs the Drive scope in `appsscript.json`.
+
+`MODEL_AUE` (T14, Management → Models): JSON `{ "model": "YYYY-MM" }`, the month support ends for each ChromeOS model Google Admin gives no auto update date for (ChromeOS Flex). Set from Management → Models; each change is a Log line.
+
+`ALERT_EMAILS` (T37): district addresses that get an email when a nightly copy fails, at most once a day per copy; empty means no email.
+`MERAKI_SKIP_SSIDS` (T31): words that mark SSIDs whose unknown clients Audit ignores; default `guest`.
+`DEVICE_GRADES` (T27): which grades get their own device, e.g. `NES:3-5 NPS:5-8 NHS:9-12` (K is 0). Empty means every grade; "Student has no assigned device" then relies on the 5 days of use alone.
+`OOD_OU` (T26): where an out-of-district student's Chromebook goes in Google Admin. Empty (the default) leaves it where it is; `class-year` uses `/OOD/Students/<class year>`; an OOD path such as `/OOD` uses that one OU.
+`HASH_KEY`: the key for the 8-character hashes in AI-safe files (made on first use). Changing it changes every hash, so old AI-safe files no longer match.
+`FULL_EXPORTS`: `technicians` lets technicians export full files too; anything else keeps full exports admins-only. Set it on Management → Exports.
+
+`HASH_KEY`, `HASH_KEY_CHANGED`: the AI-safe hash key, made on first use, and the date an admin last changed it on Management → Exports (Change the hash key…). Never copy the key anywhere.
+`AUDIT_FLAGS`: each Audit check's on/off, level (Fix, Check, Info) and N, JSON; set from Management → Audit flags.
+`COPY:gadminDevices`, `COPY:pdqDevices`, `COPY:people`: each nightly copy's last good run, state and row count (written by the copies).
+Test copy only: `FAKE_DATA_SHEET_ID`, the fake-data Sheet the fakes keep their state in (one tab per collection, `key` and `json` columns; fill it with `FakeStore.seedSheet(id, fixtures)`).
+
+## Steering the fakes
+
+From a test (`app.ctx.FakeControl`) or the test copy's editor (`FakeControl`):
+
+```
+FakeControl.fail({ system: 'gadmin', method: 'listDevices', status: 403 })            // reason userRateLimitExceeded
+FakeControl.fail({ system: 'gadmin', method: 'moveDevices', status: 'timeout', after: 20 }) // 20 of 50 moved, all "unknown"
+FakeControl.fail({ system: 'meraki', method: '*', status: 429, retryAfter: 3, times: 2 })
+FakeControl.fail({ system: 'pdq', method: 'listDevices', status: 'empty' })          // 200 with no records
+FakeControl.playDays(7)                                // today moves on; each device repeats last week
+FakeControl.addSession('FXVM0SD', '2026-12-09', 'twolff@nssk12.org', 45)
+```

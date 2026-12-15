@@ -1,0 +1,18 @@
+# No real data may ever be committed. Fixtures are the only CSVs allowed.
+*.csv
+!fixtures/*.csv
+*.xlsx
+*.xls
+*.ods
+exports/
+real-data/
+
+# Apps Script deployment and credentials
+.clasprc.json
+.deployment-id*
+
+# Local tooling
+node_modules/
+.scratch/
+*.log
+share/

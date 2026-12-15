@@ -1,0 +1,5 @@
+# Allow-list: push only the app's own files.
+**/**
+!appsscript.json
+!*.js
+!*.html

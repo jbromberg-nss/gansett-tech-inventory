@@ -1,0 +1,13 @@
+{
+  "_about": "Sample district values for the fixtures (fixtures/generate.js) and the tool's own District settings. Invented: no real district's names. A real set lives in real-data/district.json (gitignored) with the same keys; node fixtures/generate.js --district real-data/district.json --out real-data/fixtures builds fixtures from it.",
+  "emailDomain": "nssk12.org",
+  "studentDigits": "6",
+  "staffDigits": "4",
+  "hostDomain": "district.local",
+  "adBase": "OU=District Schools,DC=district,DC=local",
+  "adNetbios": "DISTRICT",
+  "ssidStaff": "Staff-WiFi",
+  "ssidStudent": "Student-WiFi",
+  "ouRename": {},
+  "extraOUs": []
+}
