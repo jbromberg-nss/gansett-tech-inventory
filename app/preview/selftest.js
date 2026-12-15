@@ -201,6 +201,30 @@
         });
       });
     }),
+    step('Audit: For this person… asks why, hides that check for the person, and Unhide brings it back', function () {
+      var prior = $('#auditq').value, label;
+      type($('#auditq'), '');
+      return waitFor('a person finding', function () { return $('[data-hide-person]'); }).then(function (btn) {
+        label = btn.closest('tr').querySelector('td:nth-child(2)').firstChild.textContent.slice(0, 60);
+        btn.click();
+        return waitFor('dialog', function () { var m = $('.modal'); return m && /Hide for this person\?/.test(m.textContent) && m.querySelector('#ok'); });
+      }).then(function (ok) {
+        ok.click();
+        return waitFor('asks why', function () { return /Say why first/.test(toasts()); });
+      }).then(function () {
+        type($('#hp-note'), 'Selftest exception');
+        $('.modal #ok').click();
+        return waitFor('hidden', function () { return /Hidden for /.test(toasts()) && $('[data-showhidden]'); });
+      }).then(function (show) {
+        show.click();
+        return waitFor('shown hidden', function () {
+          return $$('main tbody tr.hid').filter(function (r) { return /Hidden for this person on every device.*Selftest exception/.test(r.textContent); })[0];
+        });
+      }).then(function (row) {
+        row.querySelector('[data-unhide]').click();
+        return waitFor('back', function () { return !$$('main tbody tr.hid').some(function (r) { return /Selftest exception/.test(r.textContent); }) && $('#auditq'); });
+      }).then(function () { var sh = $('[data-showhidden]'); if (sh && /Hide the hidden/.test(sh.textContent)) sh.click(); type($('#auditq'), prior); return label; });
+    }),
     step('Audit: clicking a finding opens its evidence (copies and recent use)', function () {
       $('td[data-ev]').click();
       return waitFor('evidence', function () { var e = $('tr.ev'); return e && /Google Admin|PDQ/.test(e.textContent) && /Recent use/.test(e.textContent) && e.textContent.slice(0, 90); });

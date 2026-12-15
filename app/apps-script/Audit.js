@@ -223,7 +223,9 @@ var Audit = {
         f.facts = c0 ? 'Google Admin: ' + (c0.lastActive ? 'last active ' + c0.lastActive : 'no active day') + (c0.latestUser ? ', last user ' + who(c0.latestUser) : '') + ', OU ' + Audit.ou(c0.orgUnit)
           : w0 ? 'PDQ: ' + w0.hostname + ', last seen ' + String(w0.lastSeen).slice(0, 10) + (w0.lastUser ? ', last user ' + w0.lastUser : '') : '';
       }
-      f.hidden = hidden[f.id] ? { by: hidden[f.id].tech, when: hidden[f.id].when, until: hidden[f.id].until || '' } : null;
+      // Hidden one finding at a time, or (T13) one check for one person on every device, now and later.
+      var rule = hidden[f.id] || (f.person && hidden['person:' + f.check + ':' + f.person]);
+      f.hidden = rule ? { by: rule.tech, when: rule.when, until: rule.until || '', rule: rule.findingId, forPerson: rule.findingId !== f.id, note: rule.note || '' } : null;
       out.push(f);
     }
     function days(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
@@ -915,12 +917,35 @@ var Audit = {
     return { ok: true };
   },
 
+  // T13, per-person exceptions: hide one check for one person on every device,
+  // now and later (an IEP student allowed a Windows laptop, a teacher who works
+  // on two Chromebooks). Stored in Audit_Hidden as "person:<check>:<email>";
+  // Unhide on any of its findings removes it.
+  hideForPerson: function (tech, check, person, note, days) {
+    check = String(check || '');
+    person = String(person || '').trim().toLowerCase();
+    var c = Audit.CHECKS.filter(function (x) { return x.id === check; })[0];
+    if (!c) throw Debug.userError('That is not an Audit check.');
+    if (!/^[^@\s:]+@[^@\s:]+$/.test(person)) throw Debug.userError('That finding is not about one person.');
+    days = Math.max(0, Math.min(365, Math.floor(Number(days) || 0)));
+    var until = days ? new Date(now_().getTime() + days * 86400000).toISOString().slice(0, 10) : '';
+    var id = 'person:' + check + ':' + person;
+    if (Store.read('Audit_Hidden').some(function (h) { return h.findingId === id; })) return { ok: true };
+    var tx = Store.tx(tech.email, 'Hide for a person');
+    tx.append('Audit_Hidden', { findingId: id, tech: tech.email, when: tx.when, note: String(note || '').slice(0, 300), until: until });
+    tx.log({ person: person, system: 'Setting', field: 'hidden for a person', old: '', 'new': c.label + (until ? ' until ' + until : '') + (note ? ': ' + String(note).slice(0, 300) : '') });
+    Store.withLock(function () { Store.commit(tx); });
+    return { ok: true };
+  },
+
   unhide: function (tech, findingId) {
     var rows = Store.read('Audit_Hidden').filter(function (h) { return h.findingId === findingId; });
     if (!rows.length) return { ok: true };
     var tx = Store.tx(tech.email, 'Unhide finding');
     rows.forEach(function (h) { tx.del('Audit_Hidden', h._row); });
-    tx.log({ serial: findingId.split(':')[1] || '', system: 'Setting', field: 'hidden finding', old: findingId, 'new': '' });
+    var p = /^person:([^:]+):(.+)$/.exec(findingId);
+    if (p) tx.log({ person: p[2], system: 'Setting', field: 'hidden for a person', old: ((Audit.CHECKS.filter(function (x) { return x.id === p[1]; })[0] || {}).label || p[1]), 'new': '' });
+    else tx.log({ serial: findingId.split(':')[1] || '', system: 'Setting', field: 'hidden finding', old: findingId, 'new': '' });
     Store.withLock(function () { Store.commit(tx); });
     return { ok: true };
   },

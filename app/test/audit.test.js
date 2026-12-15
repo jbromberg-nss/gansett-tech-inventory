@@ -653,3 +653,36 @@ test('disabled only when nothing replaces it (any unusual status); a hand OU mov
   S.commit({ updates: [{ tab: 'GAdmin_Copy', row: g._row, record: Object.assign({}, g, { orgUnit: '/NPS/Students/2033' }) }] });
   assert.match(find(app.call('auditList', '').value, 'ou:FXHRBRU').text, / Moved by hand: the tool put it there on \d{4}-\d\d-\d\d\.$/);
 });
+
+test('T13 per-person exception: one check hidden for one person on every device, now and later; Unhide removes it', () => {
+  const app = audited();
+  let a = app.call('auditList', '').value;
+  // A check with findings about at least two people.
+  const byCheck = {};
+  a.findings.filter((f) => f.person && !f.hidden).forEach((f) => { (byCheck[f.check] = byCheck[f.check] || new Set()).add(f.person); });
+  const check = Object.keys(byCheck).find((c) => byCheck[c].size >= 2);
+  const [p1, p2] = [...byCheck[check]];
+  assert.match(app.call('hideForPerson', 'noSuchCheck', p1, 'x').error, /not an Audit check/);
+  assert.match(app.call('hideForPerson', check, '', 'x').error, /not about one person/);
+  assert.ok(app.call('hideForPerson', check, p1, 'IEP: may keep it', 0).value.ok);
+  app.call('hideForPerson', check, p1, 'twice', 0); // a second click adds nothing
+  assert.strictEqual(app.rows('Audit_Hidden').filter((h) => h.findingId === 'person:' + check + ':' + p1).length, 1);
+  a = app.call('auditList', '').value;
+  const mine = a.findings.filter((f) => f.check === check && f.person === p1);
+  assert.ok(mine.length && mine.every((f) => f.hidden && f.hidden.forPerson && f.hidden.note === 'IEP: may keep it'));
+  assert.ok(a.findings.filter((f) => f.check === check && f.person === p2).every((f) => !f.hidden), 'other people still show');
+  assert.ok(a.findings.filter((f) => f.check !== check && f.person === p1).every((f) => !f.hidden || !f.hidden.forPerson), 'other checks still show');
+  const log = app.rows('Log').filter((r) => r.field === 'hidden for a person');
+  assert.strictEqual(log.length, 1);
+  assert.match(log[0]['new'], /: IEP: may keep it$/);
+  // Unhide on any of its findings removes the rule.
+  app.call('unhideFinding', mine[0].hidden.rule);
+  a = app.call('auditList', '').value;
+  assert.ok(a.findings.filter((f) => f.check === check && f.person === p1).every((f) => !f.hidden));
+  assert.strictEqual(app.rows('Log').filter((r) => r.field === 'hidden for a person').length, 2);
+  // Until a date: gone after it.
+  app.call('hideForPerson', check, p1, 'this year', 10);
+  app.ctx.now_ = () => new Date(Date.now() + 11 * 86400000);
+  a = app.call('auditList', '').value;
+  assert.ok(a.findings.filter((f) => f.check === check && f.person === p1).every((f) => !f.hidden), 'back after the date');
+});

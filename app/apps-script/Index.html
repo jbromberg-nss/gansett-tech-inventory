@@ -837,6 +837,7 @@
     });
     var shown = all.filter(function (f) { return !f.hidden; });
     var hiddenN = all.length - shown.length;
+    if (!hiddenN) S.showHidden = false; // nothing hidden: the next Hide offers Show hidden again
     var counts = { fix: 0, check: 0, info: 0 };
     shown.forEach(function (f) { counts[f.level]++; });
     var rows = (S.showHidden ? all : shown).filter(function (f) { return !S.auditLevel || f.level === S.auditLevel; });
@@ -851,11 +852,13 @@
         (S.openList[f.id] ? '<div style="margin-top:4px">' + f.devices.map(deviceLink).join(', ') + '</div>' : '') + '</div>' : '';
       html += '<tr class="' + (f.hidden ? 'hid' : '') + '"><td><span class="lvl lvl-' + f.level + '" title="' + esc(f.level) + '">' + esc(f.icon) + '</span></td><td data-ev="' + i + '" title="Click for everything the nightly copies know">' + esc(f.text) +
         (f.facts ? '<div class="facts" data-copy="' + esc(f.facts) + '" title="Double-click to copy">' + esc(f.facts) + '</div>' : '') + list +
-        (f.hidden ? '<div class="mute">Hidden by ' + esc(nameOf(f.hidden.by)) + ' ' + when(f.hidden.when) + (f.hidden.until ? ', until ' + esc(f.hidden.until) : '') + '</div>' : '') + '</td><td>' + (f.serial ? deviceLink(f.serial) : '') + '</td><td>' +
+        (f.hidden ? '<div class="mute">' + (f.hidden.forPerson ? 'Hidden for this person on every device' : 'Hidden') + ' by ' + esc(nameOf(f.hidden.by)) + ' ' + when(f.hidden.when) + (f.hidden.until ? ', until ' + esc(f.hidden.until) : '') +
+          (f.hidden.note ? ': ' + esc(f.hidden.note) : '') + '</div>' : '') + '</td><td>' + (f.serial ? deviceLink(f.serial) : '') + '</td><td>' +
         (f.person ? personLink(f.person, names[f.person]) : '') + '</td><td><div class="fixes">' +
         f.fixes.map(function (x, j) { return '<button class="btn' + (j ? '' : ' pri') + '" data-fix="' + i + ':' + j + '">' + esc(x.label) + '</button>'; }).join('') + '</div></td><td>' +
-        '<button class="btn" data-hide="' + esc(f.id) + '"' + (f.hidden ? ' data-unhide="1">Unhide' : '>Hide') + '</button>' +
-        (f.hidden ? '' : ' <button class="btn" data-hide="' + esc(f.id) + '" data-days="30" title="Comes back in 30 days">30 days</button>') + '</td></tr>';
+        '<button class="btn" data-hide="' + esc(f.hidden ? f.hidden.rule : f.id) + '"' + (f.hidden ? ' data-unhide="1">Unhide' : '>Hide') + '</button>' +
+        (f.hidden ? '' : ' <button class="btn" data-hide="' + esc(f.id) + '" data-days="30" title="Comes back in 30 days">30 days</button>') +
+        (f.hidden || !f.person ? '' : ' <button class="btn" data-hide-person="' + i + '" title="Hide this check for ' + esc(names[f.person] || f.person) + ' on every device, now and later">For this person…</button>') + '</td></tr>';
       if (S.openEv[f.id]) html += '<tr class="ev"><td></td><td colspan="5">' + evidenceHtml(S.ev[f.id]) + '</td></tr>';
     });
     return html + '</tbody></table>';
@@ -1208,6 +1211,24 @@
     if ((el = t.closest('[data-copy-run]'))) { run('runCopy', el.getAttribute('data-copy-run')).then(function (s) { S.status = s; render(); toast('Started. It runs in the background; Status updates as it goes.'); }, fail('run copy')); return; }
     if ((el = t.closest('[data-tech-edit]'))) { techDialog(el.getAttribute('data-tech-edit')); return; }
     if ((el = t.closest('[data-fix]'))) { if (!el.classList.contains('pending')) auditFix(el); return; }
+    if ((el = t.closest('[data-hide-person]'))) { // T13: one check, one person, every device
+      var hf = S.audit.findings[Number(el.getAttribute('data-hide-person'))];
+      modal('<h2>Hide for this person?</h2><p>Every <b>' + esc(((S.audit.flags || []).filter(function (x) { return x.id === hf.check; })[0] || {}).label || hf.check) + '</b> finding about <b>' + esc(nameOf(hf.person)) + '</b> leaves Audit, on every device, now and later. ' +
+        'Use it for a standing exception, such as an IEP.</p><p><label>Why (shows on the finding and in the Log)<br><input type="text" id="hp-note" style="width:100%" maxlength="300"></label></p>' +
+        '<p><label><input type="checkbox" id="hp-year"> Only until the end of June</label></p>' +
+        '<div class="actions"><button class="btn pri" id="ok">Hide for this person</button><button class="btn" id="no">Cancel</button></div>', function (m, close) {
+        m.querySelector('#no').onclick = close;
+        m.querySelector('#ok').onclick = function () {
+          var note = m.querySelector('#hp-note').value.trim();
+          if (!note) { toast('Say why first: it shows on the finding and in the Log.'); return; }
+          var d = new Date(), end = new Date(d.getMonth() > 5 ? d.getFullYear() + 1 : d.getFullYear(), 5, 30);
+          var days = m.querySelector('#hp-year').checked ? Math.max(1, Math.ceil((end - d) / 86400000)) : 0;
+          close();
+          run('hideForPerson', hf.check, hf.person, note, days).then(function () { toast('Hidden for ' + nameOf(hf.person) + '.'); loadAudit(); }, fail('hide'));
+        };
+      });
+      return;
+    }
     if ((el = t.closest('[data-hide]'))) {
       var hid = el.getAttribute('data-hide');
       (el.hasAttribute('data-unhide') ? run('unhideFinding', hid) : run('hideFinding', hid, '', Number(el.getAttribute('data-days') || 0))).then(function () { loadAudit(); }, fail('hide'));

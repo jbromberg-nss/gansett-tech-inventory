@@ -126,6 +126,10 @@ function hideFinding(findingId, note, days) {
   return serve_('tech', 'hideFinding', function (tech) { return Audit.hide(tech, findingId, note, days); });
 }
 
+function hideForPerson(check, person, note, days) {
+  return serve_('tech', 'hideForPerson', function (tech) { return Audit.hideForPerson(tech, check, person, note, days); });
+}
+
 function unhideFinding(findingId) {
   return serve_('tech', 'unhideFinding', function (tech) { return Audit.unhide(tech, findingId); });
 }
