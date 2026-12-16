@@ -135,3 +135,7 @@ No real student or staff data is ever read by an AI or committed here. The tool 
 | Fake GAdmin, PDQ, Meraki and IIQ data with the district's own flavour (AD domain, Wi-Fi names, OU names) | `real-data/district.json` and `real-data/fixtures/` on the maintainer's computer (gitignored); the preview and the test copy use them when they exist | `fixtures/district.sample.json` and the sample fixtures built from it |
 
 A test (`app/test/district.test.js`, last one) fails if any file git would publish holds a value from `real-data/`, or a pattern listed in `real-data/never-public.txt`.
+
+## License
+
+[MIT](LICENSE). Use it, change it, share it; there is no warranty.
