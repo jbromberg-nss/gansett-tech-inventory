@@ -22,3 +22,6 @@ wayfinder/
 
 # Local agent permissions: never public
 .claude/
+
+# Earlier attempts at this tool and its neighbours, kept for reference (local only)
+old-attempts/

@@ -2,7 +2,7 @@
 
 The district's record of every device and who has it. It lives in one Google Sheet and changes only through the tool's web page. These terms are the shared language of the wayfinder map, the code and the page. Decisions are in [`docs/adr/`](docs/adr/). Every example is synthetic: students are F1 drivers, and staff are F1 team principals and race engineers.
 
-**Seeded 2026-12-09** from the IIQ Sync Project glossary (`U:\Projects\IIQ Sync Project\CONTEXT.md`), the design this replaces. A term marked *(carried over)* keeps that meaning until a ticket changes it. When a term settles or changes, update it here in the same session.
+**Seeded 2026-12-09** from the IIQ Sync Project glossary (`U:\Projects\Gansett-Tech-Inventory\old-attempts\IIQ Sync Project\CONTEXT.md`), the design this replaces. A term marked *(carried over)* keeps that meaning until a ticket changes it. When a term settles or changes, update it here in the same session.
 
 **Name the system on every field** *(carried over)*. Many facts sit in a field in more than one system, so always say which one you mean: "GAdmin Asset ID", "PDQ hostname", "the master record's assigned person".
 
