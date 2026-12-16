@@ -224,7 +224,12 @@
     return w + ' (' + d.school + ')';
   }
   function statusChip(d) { return '<span class="chip ' + roleClass(d) + '" title="' + esc(statusText(d)) + '">' + esc(statusText(d)) + '</span>'; }
-  function personLink(email, name) { return email ? '<a class="link" data-user="' + esc(email) + '">' + esc(name || email) + '</a>' : '<span class="mute">Nobody</span>'; }
+  // A former user (T48) has no user page: their name shows as plain text, "Jane Doe (former)".
+  function personLink(email, name) {
+    if (!email) return '<span class="mute">Nobody</span>';
+    if (/\(former\)$/.test(name || '')) return '<span class="former" title="' + esc(email) + ' left the user list">' + esc(name) + '</span>';
+    return '<a class="link" data-user="' + esc(email) + '">' + esc(name || email) + '</a>';
+  }
   function deviceLink(serial) { return '<a class="link" data-device="' + esc(serial) + '">' + esc(serial) + '</a>'; }
 
   function groupOf(d) {
@@ -519,7 +524,7 @@
       '<dt>School</dt><dd><span class="chip sch">' + esc(r.school) + '</span></dd>' +
       '<dt>Role</dt><dd>' + esc(ROLE_WORDS[r.role] || r.role) + '</dd>' +
       (r.number ? '<dt>Number</dt><dd>' + cp(r.number) + '</dd>' : '') +
-      '<dt>Assigned user</dt><dd>' + (r.person ? personLink(r.person, d.person ? d.person.firstName + ' ' + d.person.lastName : r.person) : '<span class="mute">Nobody</span>') + '</dd>' +
+      '<dt>Assigned user</dt><dd>' + (r.person ? personLink(r.person, d.person ? d.person.firstName + ' ' + d.person.lastName : (d.names && d.names[r.person]) || r.person) : '<span class="mute">Nobody</span>') + '</dd>' +
       '<dt>Room</dt><dd>' + (r.room ? esc(r.room) : d.roomRequired ? '<span class="bad">Needed</span>' : '—') + ' <a class="link" data-edit="room">edit</a>' +
         (d.roomRequired ? ' <span class="mute">A ' + esc(d.roomRequired) + ' needs a room.</span>' : '') + '</dd>' +
       '<dt>MAC</dt><dd>' + esc(r.mac || '—') + ' <a class="link" data-edit="mac" title="For a device no other system reports, so Meraki can be asked">edit</a></dd>' +
@@ -1305,7 +1310,8 @@
         '<h3 style="margin-top:16px">Nightly copies</h3><table><thead><tr><th>Copy</th><th>Last good copy</th><th>State</th><th>Rows</th><th></th></tr></thead><tbody>' +
         s.copies.map(function (c) {
           return '<tr><td>' + esc(c.label) + '</td><td>' + (c.lastGood ? when(c.lastGood) : '<span class="mute">never</span>') + '</td><td class="' + (c.state === 'failed' ? 'bad' : c.stale ? 'warn' : 'ok') + '">' +
-            esc(c.state === 'failed' ? 'failed: ' + (c.error || '') : c.stale && c.state !== 'running' ? 'old' : c.state) + '</td><td class="num">' + esc(c.rows || 0) + '</td><td><button class="btn" data-copy-run="' + esc(c.name) + '">' + (c.state === 'failed' ? 'Try again now' : 'Run now') + '</button></td></tr>';
+            esc(c.state === 'failed' ? 'failed: ' + (c.error || '') : c.stale && c.state !== 'running' ? 'old' : c.state) +
+            (c.formerSkipped ? '<div class="warn" style="font-weight:normal">' + esc(c.formerSkipped) + '</div>' : '') + '</td><td class="num">' + esc(c.rows || 0) + '</td><td><button class="btn" data-copy-run="' + esc(c.name) + '">' + (c.state === 'failed' ? 'Try again now' : 'Run now') + '</button></td></tr>';
         }).join('') + '</tbody></table><p class="help">' + (s.alerts ? 'A failed copy emails ' + s.alerts + ' admin address' + (s.alerts === 1 ? '' : 'es') + ', once a day at most (the ALERT_EMAILS setting).' : 'A failed copy emails no one: the ALERT_EMAILS setting is empty.') + ' Meraki is also asked live when a device page opens.</p>' +
         '<h3>Dell warranties</h3><p class="help">Every Sunday at 3 a.m. the tool asks Dell for each Dell device\'s warranty and saves any changed end date as one logged, undoable change.</p><div class="actions"><button class="btn" data-dell-all="1">Check all warranties now</button></div>' +
         '<h3>Connections</h3><p class="help">One small read from each system checks its key and access. Nothing is changed.</p><div class="actions"><button class="btn" data-test-conn="1">Test connections</button></div>' +
@@ -1424,7 +1430,7 @@
     } else {
       var ex = (S.status && S.status.exports) || { full: 'admins', hashKeyChanged: '' };
       html += '<p class="help">Full files have names and emails; AI-safe files have hashes instead. Each export can download to this computer or be saved in the tech-inventory-exports folder in Drive.</p><div class="actions">' +
-        ['Devices', 'Deleted_Devices', 'People', 'Techs', 'Models'].map(function (t) { return '<button class="btn" data-export-table="' + t + '">' + { Devices: 'Devices (master record)', Deleted_Devices: 'Deleted devices', People: 'Users', Techs: 'Technicians', Models: 'Models' }[t] + '</button>'; }).join('') +
+        ['Devices', 'Deleted_Devices', 'People', 'Former_People', 'Techs', 'Models'].map(function (t) { return '<button class="btn" data-export-table="' + t + '">' + { Devices: 'Devices (master record)', Deleted_Devices: 'Deleted devices', People: 'Users', Former_People: 'Former users', Techs: 'Technicians', Models: 'Models' }[t] + '</button>'; }).join('') +
         '<button class="btn" data-export="1">Log</button></div>' +
         '<h3>Who may export full files (with names)</h3><div class="bar"><label><input type="radio" name="fx" value="admins"' + (ex.full !== 'technicians' ? ' checked' : '') + '> Admins only <span class="mute">(default)</span></label>' +
         '<label><input type="radio" name="fx" value="technicians"' + (ex.full === 'technicians' ? ' checked' : '') + '> All technicians</label></div>' +
@@ -1664,6 +1670,7 @@
           return;
         }
         modal('<h2>Remove ' + num(p.count) + ' Log rows?</h2><p>Every entry before <b>' + esc(p.cutoff) + '</b> (older than ' + p.years + ' years): ' + num(p.count) + ' of the Log\'s ' + num(p.total) + ' rows, the oldest from ' + esc(p.oldest.slice(0, 10)) + '.</p>' +
+          (p.former ? '<p>' + num(p.former) + ' former user' + (p.former === 1 ? '' : 's') + ' (people who left the user list) that no remaining Log row, device or deleted device names ' + (p.former === 1 ? 'goes' : 'go') + ' with them: their names are removed from the Former users list.</p>' : '') +
           '<p>The whole master record is copied first, and nothing is removed if the copy fails. This cannot be undone; the copy and every earlier copy keep these rows. One Log entry says what was removed.</p>' +
           '<div class="actions"><button class="btn danger" id="ok">Copy, then remove ' + num(p.count) + ' rows</button><button class="btn" id="no">Cancel</button></div>', function (m, close) {
           m.querySelector('#no').onclick = close;

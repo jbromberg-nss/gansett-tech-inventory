@@ -260,7 +260,12 @@ var Actions = {
       var target = Plan.gadminTarget(change.after, person);
       var techRow = people[tech.email];
       // A resync changes nothing in the record, so it adds no history line.
-      var lines = change.resync ? [] : [Plan.historyLine(tx.when, Plan.phrase(tx.action, change.fields, people), techRow ? techRow.lastName : tech.email.split('@')[0])];
+      // The history line names a previous owner who has left the user list too (T48).
+      var named = people;
+      if (!change.resync && change.fields.some(function (f) { return f.field === 'person' && ((f.old && !people[f.old]) || (f['new'] && !people[f['new']])); })) {
+        named = Object.assign({}, Views.formerMap(), people);
+      }
+      var lines = change.resync ? [] : [Plan.historyLine(tx.when, Plan.phrase(tx.action, change.fields, named), techRow ? techRow.lastName : tech.email.split('@')[0])];
       target.notes = Plan.notesWithHistory(change.after.notes, lines.concat(Plan.parseHistory(live.notes)));
       var patch = {};
       ['annotatedUser', 'annotatedLocation', 'annotatedAssetId', 'notes'].forEach(function (f) {

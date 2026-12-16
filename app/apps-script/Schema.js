@@ -26,6 +26,10 @@ var Schema = {
     // People, copied each night from GAdmin users and IIQ user records. Nobody types them in.
     People: ['Email', 'First_Name', 'Last_Name', 'Role', 'Second_ID', 'Grade', 'Grade_Source',
       'School', 'School_Source', 'Transition', 'Suspended', 'Org_Unit', 'Last_Login', 'In_Iiq', 'Refreshed'],
+    // People who have left the user list: one row each, written by the nightly People copy at the
+    // moment it stops seeing them, so a name survives in history, owners and Audit (T48). Removed is
+    // the day it was first noticed. No Second_ID: it is only for names. Lookups use People first.
+    Former_People: ['Email', 'First_Name', 'Last_Name', 'Role', 'School', 'Grade', 'Removed'],
     // Who may open the page. Role is "admin" or "tech"; Home_Schools is space-separated.
     Techs: ['Email', 'Role', 'Home_Schools'],
     // Every change, one row per field, grouped by Tx_Id. Never edited or deleted.

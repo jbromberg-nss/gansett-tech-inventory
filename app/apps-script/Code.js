@@ -406,12 +406,14 @@ var Api = {
     };
   },
 
-  deviceView: function (d, peopleByEmail) {
+  deviceView: function (d, peopleByEmail, nameFor) {
     var p = Api.person(peopleByEmail[d.person]);
     var dev = { school: d.school, role: d.role };
     return {
       serial: d.serial, school: d.school, role: d.role, number: d.number, room: d.room,
-      notes: d.notes, warrantyEnd: d.warrantyEnd, person: p,
+      // person: the current user (what the expected values are computed from); ownerName also
+      // names a former user, "Jane Doe (former)" (T48).
+      notes: d.notes, warrantyEnd: d.warrantyEnd, person: p, ownerName: nameFor ? nameFor(d.person) : Views.displayName(peopleByEmail[d.person]),
       // What the tool would write to GAdmin for this record (T08).
       expected: {
         ou: Core.ouFor(dev, p), annotatedUser: Core.annotatedUser(p),
@@ -427,7 +429,8 @@ var Api = {
     var byEmail = {};
     people.forEach(function (p) { byEmail[p.email] = p; });
     var found = Core.findRecords(q, devices, people);
-    var views = found.devices.slice(0, 50).map(function (d) { return Api.deviceView(d, byEmail); });
+    var nameFor = Views.namer(byEmail);
+    var views = found.devices.slice(0, 50).map(function (d) { return Api.deviceView(d, byEmail, nameFor); });
     if (views.length === 1) views[0].live = Api.live(views[0].serial);
     return {
       q: q,

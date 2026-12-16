@@ -26,6 +26,15 @@ const SET = args.includes('--sample') ? { real: false } : fixtures.pick();
 const made = makeApp({ as: AS, fixtures: SET.real ? SET.dir : undefined });
 if (SET.real) made.district(SET.district);
 const app = playNights(runCopies(made), 7);
+// One former user (T48): Google Admin stops listing one F1 student who has a device, and the next nightly People copy
+// moves them to Former_People, so Search, the device page, Audit and the exports show "Zsolt Baumgartner (former)".
+if (!SET.real) {
+  const gadmin = app.ctx.Services.gadmin(), listUsers = gadmin.listUsers;
+  gadmin.listUsers = function (o) { const r = listUsers.call(gadmin, o); r.users = r.users.filter((u) => u.primaryEmail !== 'zbaumgartner34@nssk12.org'); return r; };
+  app.ctx.FakeControl.playDays(1);
+  runCopies(app, ['people']);
+  gadmin.listUsers = listUsers;
+}
 // A sample file in the imports folder (next to the master record), so Management → Import has one to pick.
 app.gas.state.drive.root.getFoldersByName('Docs').next().getFoldersByName('tech-inventory-imports').next()  // made by setupSheet
   .createFile('new-devices-sample.csv', 'Serial,Model,School,Role\n5CDFOLDER1,Dell 3120,NPS,Spare\n5CDFOLDER2,Dell 3120,NHS,Spare', 'text/csv');

@@ -4,8 +4,9 @@
 //
 // Each chunk reads one page from the outside system and upserts it by key, so
 // readers never see a half-empty tab. At the end, rows the run did not see are
-// removed (a device gone from GAdmin), except People: a user who left keeps
-// their row, marked Suspended, because the record may still name them.
+// removed (a device gone from GAdmin). People is different: a person the whole
+// run no longer sees moves to Former_People (name, role, school, grade, the day),
+// because the record and the Log may still name them (T48); a bad read never does that.
 //
 // Status (T37): COPY:<name> in Script Properties holds the last good copy, the
 // state, the row count and an identity-free error.
@@ -203,10 +204,14 @@ var Copies = {
       var page = Services.gadmin().listUsers({ maxResults: 500, pageToken: c.token || undefined });
       var iiq = Copies.iiqByEmail();
       var recs = (page.users || []).map(function (u) { return Copies.personRow(u, iiq[String(u.primaryEmail).toLowerCase()]); });
+      // People's last column is Refreshed, not Copied: the stamp upsert writes (rec.copied) had nowhere to go, so the
+      // column was blank after every run. markFormer needs it: a row not refreshed by the run was not seen.
+      recs.forEach(function (r) { r.refreshed = c.stamp; });
       Store.withLock(function () { Store.upsert('People', 'email', recs, c.stamp); });
       c.rows += recs.length;
       c.token = page.nextPageToken || '';
       c.phase = c.token ? 'pages' : 'done';
+      if (!c.token) Copies.markFormer(c);
       if (!c.token) { // the last page: IIQ students with no Google account
         var known = Views.byKey(Store.read('People'), 'email');
         var only = Object.keys(iiq).filter(function (e) {
@@ -223,6 +228,42 @@ var Copies = {
       }
       return c;
     }
+  },
+
+  // The most of the People tab one night may move to Former_People. Turnover is a few a night, a
+  // graduating class a few dozen; a read that "lost" a quarter of everyone was a bad read.
+  FORMER_MAX_SHARE: 0.25,
+
+  // After a whole People run (T48): a person already in People whom this run did not see has left
+  // the user list. Their row moves to Former_People (the first removal date is kept; an existing
+  // Former row is never duplicated or changed) and leaves People, in one write. Guard: only a run
+  // that finished (it only gets here after the last page, and a failed chunk never does), saw
+  // somebody, and would remove at most FORMER_MAX_SHARE of the people there: otherwise nothing
+  // moves and the copy's status says why. A bad read must never make everyone "former".
+  markFormer: function (c) {
+    var all = Store.read('People');
+    var gone = all.filter(function (p) { return p.refreshed !== c.stamp; });
+    var note = '';
+    if (gone.length) {
+      if (!c.rows) note = 'The user list came back empty, so nobody was marked as former.';
+      else if (gone.length > all.length * Copies.FORMER_MAX_SHARE) {
+        note = gone.length + ' of ' + all.length + ' people were missing from the user list, which looks like a partial read, so nobody was marked as former. They stay in People until a night when fewer are missing.';
+      }
+    }
+    var moved = 0;
+    if (gone.length && !note) {
+      var have = Views.byKey(Store.read('Former_People'), 'email');
+      var day = c.stamp.slice(0, 10);
+      var tx = Store.tx('nightly copy', 'People copy');
+      gone.forEach(function (p) {
+        if (!have[p.email]) tx.append('Former_People', { email: p.email, firstName: p.firstName, lastName: p.lastName, role: p.role, school: p.school, grade: p.grade, removed: day });
+        tx.del('People', p._row);
+        moved++;
+      });
+      Store.withLock(function () { Store.commit(tx); });
+    }
+    Copies.record('people', { former: moved, formerSkipped: note });
+    if (note) Debug.write('warn', 'copies', note);
   },
 
   // One record per serial; a serial read twice in a run (this page or an

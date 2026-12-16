@@ -6,6 +6,8 @@
 // than N years (default 10). It is never automatic and cannot be undone, so it makes a
 // whole-record copy first and does nothing if that copy fails. The yearly and other
 // archive copies still hold the old rows: a retention limit also means deleting those.
+// The same run drops the Former_People rows that nothing keeps any more (T48): a former
+// user's name lives exactly as long as some Log row, device or deleted device names them.
 var LogSize = {
   CELL_LIMIT: 20000000,   // Google's limit for one spreadsheet (doubled from 10 million in Sept 2026)
   AMBER: 0.5,
@@ -55,12 +57,34 @@ var LogSize = {
     return { rows: rows, oldest: oldest };
   },
 
+  EMAIL_: /[a-z0-9._%+'\-]+@[a-z0-9\-]+(?:\.[a-z0-9\-]+)+/g,
+
+  // The Former_People rows (sheet rows with their email) that no remaining thing names, once the
+  // Log rows `dropRows` are gone: not any other Log row (who, person, or an address inside the
+  // text of a field), not a device's owner, not a deleted device's owner or last-known text.
+  formerGone_: function (dropRows) {
+    var former = Views.formerRows();
+    if (!former.length) return [];
+    var drop = {}, seen = {};
+    dropRows.forEach(function (r) { drop[r] = true; });
+    function note(v) { String(v == null ? '' : v).toLowerCase().replace(LogSize.EMAIL_, function (m) { seen[m] = true; return m; }); }
+    Store.findLogRows(['tech', 'person', 'old', 'new'], function (o, row) {
+      if (!drop[row]) { note(o.tech); note(o.person); note(o.old); note(o['new']); }
+      return false;
+    });
+    Store.read('Devices').concat(Store.read('Deleted_Devices')).forEach(function (r) {
+      Object.keys(r).forEach(function (k) { if (k !== '_row') note(r[k]); });
+    });
+    return former.filter(function (f) { return !seen[String(f.email).toLowerCase()]; });
+  },
+
   // What removing would do, written nowhere.
   preview: function (years) {
     var y = LogSize.years_(years);
     var cutoff = LogSize.cutoff_(y);
     var o = LogSize.older_(cutoff);
-    return { years: y, cutoff: cutoff, count: o.rows.length, oldest: o.oldest, total: Store.logCount() };
+    return { years: y, cutoff: cutoff, count: o.rows.length, oldest: o.oldest, total: Store.logCount(),
+      former: o.rows.length ? LogSize.formerGone_(o.rows).length : 0 };
   },
 
   // Copy the whole record first (no copy, no run), then delete the old rows and log it in
@@ -77,12 +101,16 @@ var LogSize = {
     return Store.withLock(function () {
       var rows = LogSize.older_(cutoff).rows; // again, under the lock: the copy took a while
       var tx = Store.tx(tech.email, 'Remove old Log rows');
-      tx.log({ system: 'Setting', field: 'log trim', old: '', 'new': rows.length + ' rows older than ' + cutoff });
+      var forgotten = LogSize.formerGone_(rows);
+      var people = forgotten.length ? ' and ' + forgotten.length + ' former user' + (forgotten.length === 1 ? '' : 's') + ' nothing names any more' : '';
+      tx.log({ system: 'Setting', field: 'log trim', old: '', 'new': rows.length + ' rows older than ' + cutoff + people });
+      forgotten.forEach(function (f) { tx.del('Former_People', f._row); });
       tx.deleteRanges = Core.rowRuns(rows).map(function (r) { return { tab: 'Log', from: r.from, to: r.to }; });
       Store.commit(tx);
       return {
         ok: true, removed: rows.length, years: y, cutoff: cutoff, copy: copy.name, txId: tx.id, left: Store.logCount(),
-        message: 'Removed ' + rows.length + ' Log rows older than ' + cutoff + '. The copy ' + copy.name + ' still holds them.'
+        former: forgotten.length,
+        message: 'Removed ' + rows.length + ' Log rows older than ' + cutoff + people + '. The copy ' + copy.name + ' still holds them.'
       };
     });
   }

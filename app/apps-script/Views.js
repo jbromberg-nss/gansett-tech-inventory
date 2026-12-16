@@ -29,14 +29,14 @@ var Views = {
     var g = Views.byKey(Store.read('GAdmin_Copy'), 'serial');
     var w = Views.byKey(Store.read('PDQ_Copy'), 'serial');
     var byEmail = Views.byKey(people, 'email');
+    var find = Views.finder(byEmail);
     var rows = devices.filter(function (d) { return !school || d.school === school; }).map(function (d) {
-      return Views.listRow(d, byEmail[d.person], g[d.serial], w[d.serial]);
+      return Views.listRow(d, find(d.person), g[d.serial], w[d.serial]);
     });
     // Deleted devices (T47): a group of their own in Search, below the devices in inventory.
     var gone = Store.read('Deleted_Devices').filter(function (a) { return !school || a.school === school; }).map(function (a) {
-      var p = byEmail[a.person];
       return { serial: a.serial, school: a.school, role: a.role, number: a.number, model: Views.deletedModel(a), room: a.room,
-        person: a.person, name: p ? (p.firstName + ' ' + p.lastName).trim() : '',
+        person: a.person, name: Views.displayName(find(a.person)),
         deleted: a.deleted, reason: a.reason, deletedBy: a.deletedBy || '' };
     });
     gone.sort(function (x, y) { return String(y.deleted).localeCompare(String(x.deleted)); });
@@ -64,8 +64,8 @@ var Views = {
     return {
       serial: d.serial, school: d.school, role: d.role, number: d.number, room: d.room, updated: d.updated,
       warrantyEnd: d.warrantyEnd, notes: String(d.notes || '').slice(0, 120), inRepair: !!d.repair, lent: !!d.lent,
-      person: d.person, name: p ? (p.firstName + ' ' + p.lastName).trim() : '', grade: p ? p.grade : '',
-      personRole: p ? p.role : '', personSchool: p ? p.school : '', secondId: p ? p.secondId : '',
+      person: d.person, name: Views.displayName(p), grade: p ? p.grade : '',
+      personRole: p ? p.role : '', personSchool: p ? p.school : '', secondId: p ? p.secondId || '' : '',
       kind: kind, model: (g && g.model) || (w && w.model) || d.model || '',
       ou: g ? g.orgUnit : '', status: g ? g.status : '', hostname: w ? w.hostname : '',
       lastActive: g ? g.lastActive : w ? String(w.lastSeen).slice(0, 10) : '',
@@ -78,6 +78,39 @@ var Views = {
     var o = {};
     rows.forEach(function (r) { o[r[key]] = r; });
     return o;
+  },
+
+  // --- names (T48) -----------------------------------------------------------------------
+  // Everywhere an email becomes a person's name goes through finder(): People first, then
+  // Former_People (a person who left the user list). A copy set up before Former_People existed
+  // simply has no former people yet.
+  formerRows: function () {
+    try { return Store.read('Former_People'); } catch (e) { return []; }
+  },
+  // email -> a plain {firstName, lastName, role, school, grade} for the names in a history line.
+  formerMap: function () {
+    var o = {};
+    Views.formerRows().forEach(function (f) { o[f.email] = { email: f.email, firstName: f.firstName, lastName: f.lastName, role: f.role, school: f.school, grade: f.grade, removed: f.removed, former: true }; });
+    return o;
+  },
+  // find(email) -> the People row, else the Former_People row marked { former: true }, else null.
+  // peopleByEmail: People by email, which most callers already hold. Former_People is read once, when first needed.
+  finder: function (peopleByEmail) {
+    var former = null;
+    return function (email) {
+      if (!email) return null;
+      var p = peopleByEmail[email];
+      if (p) return p;
+      if (former === null) former = Views.formerMap();
+      return former[email] || null;
+    };
+  },
+  plainName: function (p) { return p ? (String(p.firstName || '') + ' ' + String(p.lastName || '')).trim() : ''; },
+  // "Max Chilton", or "Max Chilton (former)" for someone who has left the user list. '' when unknown.
+  displayName: function (p) { return p ? Views.plainName(p) + (p.former ? ' (former)' : '') : ''; },
+  namer: function (peopleByEmail) {
+    var find = Views.finder(peopleByEmail);
+    return function (email) { return Views.displayName(find(email)); };
   },
 
   // One device: the record (or its Deleted_Devices row), what the tool would write to
@@ -94,6 +127,7 @@ var Views = {
     var rec = d || deleted;
     var peopleRows = Store.read('People');
     var byEmail = Views.byKey(peopleRows, 'email');
+    var nameFor = Views.namer(byEmail);
     var person = Actions.person(byEmail[rec.person]);
     var g = Store.read('GAdmin_Copy').filter(function (x) { return x.serial === serial; })[0] || null;
     var w = Store.read('PDQ_Copy').filter(function (x) { return x.serial === serial; })[0] || null;
@@ -112,15 +146,13 @@ var Views = {
       log: Views.logFor({ serial: serial }),
       names: {}
     };
-    if (view.live && view.live.latestUser && byEmail[view.live.latestUser]) {
-      var lu = byEmail[view.live.latestUser];
-      view.names[lu.email] = (lu.firstName + ' ' + lu.lastName).trim();
-    }
+    if (view.live && view.live.latestUser && nameFor(view.live.latestUser)) view.names[view.live.latestUser] = nameFor(view.live.latestUser);
     if (deleted && !deleted.deletedBy) { // a row from before Deleted_By: the Log knows who
       var by = view.log.filter(function (l) { return l.txId === deleted.txId; })[0];
       view.deleted.deletedBy = by ? by.tech : '';
     }
-    Views.addNames(view.names, view.log.concat(view.deleted ? [{ tech: view.deleted.deletedBy }] : []), byEmail);
+    // The owner too, so a former owner shows by name ("Jane Doe (former)") and not by email.
+    Views.addNames(view.names, view.log.concat([{ person: rec.person }], view.deleted ? [{ tech: view.deleted.deletedBy }] : []), nameFor);
     return view;
   },
 
@@ -242,7 +274,7 @@ var Views = {
       log: Views.logFor({ person: email }),
       names: {}
     };
-    Views.addNames(view.names, view.log, byEmail);
+    Views.addNames(view.names, view.log, Views.namer(byEmail));
     return view;
   },
 
@@ -260,11 +292,12 @@ var Views = {
     return rows.reverse().map(Views.clean);
   },
 
-  addNames: function (names, rows, byEmail) {
+  // names: email -> name for the people and technicians the rows mention. nameFor: Views.namer(...).
+  addNames: function (names, rows, nameFor) {
     rows.forEach(function (r) {
       [r.tech, r.person].forEach(function (e) {
-        var p = e && byEmail[e];
-        if (p && !names[e]) names[e] = (p.firstName + ' ' + p.lastName).trim();
+        var n = e && !names[e] && nameFor(e);
+        if (n) names[e] = n;
       });
     });
     return names;
@@ -279,6 +312,7 @@ var Views = {
   logList: function (limit, query) {
     var n = Math.max(1, Math.min(Number(limit) || 2000, 10000));
     var byEmail = Views.byKey(Store.read('People'), 'email');
+    var nameFor = Views.namer(byEmail);
     var words = String(query || '').toLowerCase().split(/\s+/).filter(String);
     var total = Store.logCount();
     var rows, matched = total;
@@ -286,7 +320,7 @@ var Views = {
     else {
       var names = {};
       var nameOf = function (e) {
-        if (!(e in names)) { var p = byEmail[e]; names[e] = p ? (p.firstName + ' ' + p.lastName).trim() : ''; }
+        if (!(e in names)) names[e] = nameFor(e);
         return names[e];
       };
       var hits = Store.findLogRows(['tech', 'action', 'serial', 'person', 'old', 'new'], function (o) {
@@ -296,7 +330,7 @@ var Views = {
       matched = hits.length;
       rows = Store.readLogRows(hits.slice(-n)).reverse().map(Views.clean);
     }
-    return { rows: rows, names: Views.addNames({}, rows, byEmail), total: total, matched: matched };
+    return { rows: rows, names: Views.addNames({}, rows, nameFor), total: total, matched: matched };
   },
 
   // --- hashes, exports and reports ----------------------------------------------
@@ -329,11 +363,17 @@ var Views = {
       add(p.email, 'email', p);
       add(p.secondId, p.role === 'student' ? 'student number' : 'staff ID', p);
     });
+    // Former users too: their names and emails are still in the Log, notes and device owners (T48).
+    Views.formerRows().forEach(function (p) {
+      add((p.firstName + ' ' + p.lastName).trim(), 'name', p);
+      add(p.email, 'email', p);
+    });
     // Technicians' surnames too: the tool writes them into GAdmin notes history.
     var people = Views.byKey(Store.read('People'), 'email');
+    var findTech = Views.finder(people);
     Store.read('Techs').forEach(function (t) {
       add(t.email, 'email', t);
-      if (people[t.email]) add(people[t.email].lastName, 'technician surname', t);
+      if (findTech(t.email)) add(findTech(t.email).lastName, 'technician surname', t);
     });
     return out;
   },
@@ -341,7 +381,7 @@ var Views = {
   // CSV file for the page to download. kind: 'full' or 'ai'.
   exportLog: function (tech, kind, to) {
     Views.checkFull(tech, kind);
-    var people = Views.byKey(Store.read('People'), 'email');
+    var find = Views.finder(Views.byKey(Store.read('People'), 'email'));
     var devices = Views.byKey(Store.read('Devices'), 'serial');
     var g = Views.byKey(Store.read('GAdmin_Copy'), 'serial');
     var w = Views.byKey(Store.read('PDQ_Copy'), 'serial');
@@ -351,8 +391,9 @@ var Views = {
         if (!d) return null;
         return { model: (g[s] && g[s].model) || (w[s] && w[s].model) || d.model, school: d.school, role: d.role, number: d.number };
       },
-      person: function (e) { return people[e] || null; },
-      techName: function (e) { var p = people[e]; return p ? (p.firstName + ' ' + p.lastName).trim() : ''; }
+      // A data file names a former user plainly: a hash of "Jane Doe" has to match the known name.
+      person: function (e) { return find(e); },
+      techName: function (e) { return Views.plainName(find(e)); }
     };
     var table = Plan.logWide(Store.readLogAll(), look, Views.hash);
     return Views.deliver(Views.file('log', kind, table), to);
@@ -362,7 +403,8 @@ var Views = {
   exportTable: function (tech, name, kind, to) {
     Views.checkFull(tech, kind);
     if (name === 'Models') return Views.deliver(Views.file('models', kind, Models.table()), to);
-    var PERSON_COLS = { People: ['Email', 'First_Name', 'Last_Name', 'Second_ID'], Devices: ['Person'], Deleted_Devices: ['Person', 'Deleted_By'], Techs: ['Email'] };
+    var PERSON_COLS = { People: ['Email', 'First_Name', 'Last_Name', 'Second_ID'], Devices: ['Person'], Deleted_Devices: ['Person', 'Deleted_By'], Techs: ['Email'],
+      Former_People: ['Email', 'First_Name', 'Last_Name'] };
     if (!PERSON_COLS[name]) throw Debug.userError('No such table to export.');
     var head = Schema.tabs[name];
     var header = [];
@@ -456,11 +498,11 @@ var Views = {
     var changed = Settings.get('HASH_KEY_CHANGED');
     if (!hits.length && changed) throw Debug.userError('No name, email or number the tool knows has that hash. The hash key was changed on ' + String(changed).slice(0, 10) +
       ', so hashes in files exported before then cannot be looked up.');
-    var people = Views.byKey(Store.read('People'), 'email');
+    var find = Views.finder(Views.byKey(Store.read('People'), 'email'));
     return hits.map(function (k) {
-      var p = people[k.email];
-      return { kind: k.kind, value: k.value, email: k.email, name: p ? (p.firstName + ' ' + p.lastName).trim() : '',
-        secondId: p ? p.secondId : '', school: p ? p.school : '', role: p ? p.role : 'technician' };
+      var p = find(k.email);
+      return { kind: k.kind, value: k.value, email: k.email, name: Views.displayName(p),
+        secondId: p ? p.secondId || '' : '', school: p ? p.school : '', role: p ? p.role : 'technician' };
     });
   },
 

@@ -206,6 +206,29 @@
         });
       });
     }),
+    step('Former users: a device whose owner has left the user list shows "(former)" in Search and on its page, is found by that name, and the owner is not a link (T48)', function () {
+      var home = $('.serial-big').textContent, serial = 'FX2NH8K';
+      $('[data-back]').click();
+      return waitFor('search box', function () { return $('#q'); }).then(function (q) {
+        type(q, 'baumgartner');
+        return waitFor('the former owner in the list', function () { var r = $('#results tr[data-device="' + serial + '"]'); return r && /Zsolt Baumgartner \(former\)/.test(r.textContent) && r; });
+      }).then(function () {
+        type($('#q'), 'former');
+        check($('#results tr[data-device="' + serial + '"]'), 'a search for "former" does not find it');
+        type($('#q'), serial);
+        key($('#q'), 'Enter');
+        return waitFor('that device page', function () { return $('.serial-big') && $('.serial-big').textContent === serial && dd('Assigned user'); });
+      }).then(function (owner) {
+        check(/^Zsolt Baumgartner \(former\)$/.test(owner), 'the page shows the owner as: ' + owner);
+        check(!$$('dt').filter(function (x) { return x.textContent === 'Assigned user'; })[0].nextElementSibling.querySelector('a'), 'the former owner is a link to a page that does not exist');
+        $('[data-back]').click();
+        return waitFor('search box', function () { return $('#q'); });
+      }).then(function (q) {
+        type(q, home);
+        key(q, 'Enter');
+        return waitFor('the first device again', function () { return $('[data-edit=room]') && $('.serial-big').textContent === home; });
+      }).then(function () { return 'Zsolt Baumgartner (former)'; });
+    }),
     step('Room required: Role… → Kiosk on a device with no room asks for one, takes no blank, then saves it with the role (T46)', function () {
       $('[data-edit=room]').click();
       return waitFor('room box', function () { return $('#ev'); }).then(function (box) {
@@ -664,6 +687,7 @@
     step('Management: Exports saves a file in the exports folder instead of downloading', function () {
       $('[data-mgmt=exports]').click();
       return waitFor('table button', function () { return $('[data-export-table=Devices]'); }).then(function (b) {
+        check($('[data-export-table=Former_People]') && /Former users/.test($('[data-export-table=Former_People]').textContent), 'no Former users export button (T48)');
         b.click();
         return waitFor('dialog', function () { return $('.modal input[name=exto][value=drive]') && $('.modal #ai'); });
       }).then(function () {

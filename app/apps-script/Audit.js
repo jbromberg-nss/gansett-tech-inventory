@@ -176,6 +176,7 @@ var Audit = {
     var devices = Store.read('Devices');
     var peopleRows = Store.read('People');
     var byEmail = Views.byKey(peopleRows, 'email');
+    var find = Views.finder(byEmail); // People, then Former_People (T48): names only; the checks below use byEmail
     var g = Views.byKey(Store.read('GAdmin_Copy'), 'serial');
     var deleted = Views.byKey(Store.read('Deleted_Devices'), 'serial');
     var techs = Views.byKey(Store.read('Techs'), 'email');
@@ -210,10 +211,11 @@ var Audit = {
     });
     var out = [];
 
-    function nameOf(email) { var p = byEmail[email]; return p ? (p.firstName + ' ' + p.lastName).trim() : email; }
+    function nameOf(email) { return Views.displayName(find(email)) || email; }
     function who(email) {
-      var p = byEmail[email];
+      var p = find(email);
       if (!p) return email;
+      if (p.former) return nameOf(email);
       return nameOf(email) + (p.role === 'staff' ? ' (' + p.school + ' staff)' : p.grade ? ' (' + Audit.ordinal(p.grade) + ')' : '');
     }
     function add(check, d, text, fixes, extra) {
@@ -321,7 +323,8 @@ var Audit = {
             [{ label: 'Assign to ' + now[0].email, past: 'Assigned', fn: 'assignDevice', args: [d.serial, now[0].email] },
               { label: 'Unassign (it becomes a spare)', past: 'Unassigned', fn: 'unassignDevice', args: [d.serial] }], { other: now[0].email });
         } else {
-          add('noAccount', d, d.serial + ' is assigned to ' + d.person + ', which has no Google account: deleted, or typed wrong.',
+          var left = find(d.person);
+          add('noAccount', d, d.serial + ' is assigned to ' + (left ? who(d.person) + ' (' + d.person + '), who left the user list on ' + left.removed : d.person + ', which has no Google account: deleted, or typed wrong') + '.',
             [{ label: 'Unassign (it becomes a spare)', past: 'Unassigned', fn: 'unassignDevice', args: [d.serial] }]);
         }
       }
@@ -857,7 +860,7 @@ var Audit = {
     var rank = { fix: 0, check: 1, info: 2 };
     out.sort(function (a, b) { return rank[a.level] - rank[b.level] || (a.serial < b.serial ? -1 : 1); });
     var names = {};
-    out.forEach(function (f) { [f.person, f.other].forEach(function (e) { if (e && byEmail[e]) names[e] = nameOf(e); }); });
+    out.forEach(function (f) { [f.person, f.other].forEach(function (e) { if (e && find(e)) names[e] = nameOf(e); }); });
     return { findings: out, flags: flags, names: names };
   },
 
@@ -1078,7 +1081,8 @@ var Audit = {
     var w = Views.byKey(Store.read('PDQ_Copy'), 'serial'), m = Views.byKey(Store.read('Meraki_Copy'), 'serial');
     var people = Views.byKey(Store.read('People'), 'email');
     var usage = Store.read('Usage');
-    function name(e) { var p = people[e]; return p ? (p.firstName + ' ' + p.lastName).trim() : e; }
+    var nameFor = Views.namer(people);
+    function name(e) { return nameFor(e) || e; }
     return serials.map(function (s) {
       var d = rec[s], c = g[s], p = w[s], k = m[s];
       return {
