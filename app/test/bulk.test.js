@@ -73,12 +73,13 @@ test('a batch that looks like the year rollover gets a hint pointing at Rollover
   if (big.length >= 50) assert.match(app.call('previewBulk', 'unassign', '', big.map((d) => d.serial).join(', ')).value.hint, /looks like the summer rollover/);
 });
 
-test('technicians may not run bulk actions; over 300 serials is refused', () => {
+test('technicians may not run bulk actions; a run of over 300 serials is refused (the preview takes any size, T44)', () => {
   const app = makeApp({ as: 'astella@nssk12.org' });
   assert.match(app.call('previewBulk', 'unassign', '', 'FXVM0SD').error, /Only admins/);
   app.as(ADMIN);
   const many = Array.from({ length: 301 }, (_, i) => 'ZZ' + String(i).padStart(4, '0')).join(' ');
-  assert.match(app.call('previewBulk', 'unassign', '', many).value.message, /At most 300/);
+  assert.match(app.call('runBulk', 'unassign', '', many).value.message, /At most 300/);
+  assert.strictEqual(app.call('previewBulk', 'unassign', '', many).value.counts.problem, 301, 'preview takes any size');
 });
 
 test('bulk: write the record to Google Admin (T29 bulk annotate): preview per device, at most 100, no record change', () => {
@@ -98,5 +99,99 @@ test('bulk: write the record to Google Admin (T29 bulk annotate): preview per de
   assert.strictEqual(again.counts.change, 0, JSON.stringify(again.rows));
   assert.match(app.call('runBulk', 'gadmin', '', text).value.message, /Nothing to write/);
   const many = new Array(101).fill(0).map((x, i) => 'SER' + (1000 + i)).join(' ');
-  assert.match(app.call('previewBulk', 'gadmin', '', many).value.message, /At most 100 devices a run for Google Admin writes/);
+  assert.match(app.call('runBulk', 'gadmin', '', many).value.message, /At most 100 devices a run for Google Admin writes/);
+});
+
+// ---- T44: the selection step ------------------------------------------------
+
+const GRADE_KEYS = ['K'].concat(Array.from({ length: 12 }, (_, i) => String(i + 1)), ['T']).map((g) => 'grade:' + g);
+
+function studentTag(app, email) {
+  // Independent of Core: what the People tab says about this student.
+  const p = app.rows('People').find((x) => x.email === email);
+  if (!p || p.role !== 'student') return null;
+  if (p.transition === 'yes') return 'T';
+  const g = String(p.grade).toUpperCase();
+  return g === '0' ? 'K' : /^(K|[1-9]|1[0-2])$/.test(g) ? g : '';
+}
+
+test('selection buttons: each grade K to 12 and Transition, each school, each role within its own school, with counts', () => {
+  const app = makeApp({ as: ADMIN });
+  const g = app.call('selectionGroups').value;
+  const devs = app.rows('Devices');
+  assert.deepStrictEqual(g.grades.map((x) => x.key), GRADE_KEYS);
+  assert.strictEqual(g.grades[GRADE_KEYS.length - 1].label, 'Transition');
+  g.grades.forEach((x) => {
+    const want = devs.filter((d) => d.role === 'assigned' && studentTag(app, d.person) === x.key.slice(6)).length;
+    assert.strictEqual(x.count, want, x.key);
+  });
+  assert.ok(g.grades.find((x) => x.key === 'grade:T').count > 0, 'the fixtures have Transition Academy students');
+  const bySchool = {};
+  devs.filter((d) => d.school).forEach((d) => { bySchool[d.school] = (bySchool[d.school] || 0) + 1; });
+  assert.deepStrictEqual(g.schools.map((x) => [x.key, x.count]).sort(), Object.keys(bySchool).map((s) => ['school:' + s, bySchool[s]]).sort());
+  const byRole = {};
+  devs.filter((d) => d.school).forEach((d) => { const k = d.school + '|' + d.role; byRole[k] = (byRole[k] || 0) + 1; });
+  assert.deepStrictEqual(g.roles.map((x) => [x.key, x.school, x.role, x.count]).sort(),
+    Object.keys(byRole).map((k) => { const [s, r] = k.split('|'); return ['role:' + s + ':' + r, s, r, byRole[k]]; }).sort());
+  assert.ok(!g.roles.some((x) => x.count === 0), 'no button for a role a school has no devices in');
+  const noGrade = devs.filter((d) => d.role === 'assigned' && studentTag(app, d.person) === '').length;
+  assert.strictEqual(g.ungraded, noGrade);
+});
+
+test('a group adds its devices: a grade only devices assigned to students in that grade; a school and a role within it by place', () => {
+  const app = makeApp({ as: ADMIN });
+  const devs = app.rows('Devices');
+  const sel = (key) => app.call('selectionDevices', key).value.serials.slice().sort();
+  const grade8 = devs.filter((d) => d.role === 'assigned' && studentTag(app, d.person) === '8').map((d) => d.serial).sort();
+  assert.ok(grade8.length > 10);
+  assert.deepStrictEqual(sel('grade:8'), grade8);
+  const trans = devs.filter((d) => d.role === 'assigned' && studentTag(app, d.person) === 'T').map((d) => d.serial).sort();
+  assert.deepStrictEqual(sel('grade:T'), trans);
+  assert.ok(!sel('grade:12').some((s) => trans.includes(s)), 'a Transition student is not in grade 12');
+  assert.deepStrictEqual(sel('school:NHS'), devs.filter((d) => d.school === 'NHS').map((d) => d.serial).sort());
+  const spares = devs.filter((d) => d.school === 'NPS' && d.role === 'spare').map((d) => d.serial).sort();
+  assert.ok(spares.length > 0);
+  assert.deepStrictEqual(sel('role:NPS:spare'), spares);
+  assert.ok(!sel('grade:8').some((s) => spares.includes(s)), 'a grade never pulls in spares');
+  const staffDevs = devs.filter((d) => d.role === 'assigned' && app.rows('People').some((p) => p.email === d.person && p.role === 'staff')).map((d) => d.serial);
+  assert.ok(staffDevs.length > 0 && !GRADE_KEYS.some((k) => sel(k).some((s) => staffDevs.includes(s))), 'a grade never pulls in staff devices');
+  assert.match(app.call('selectionDevices', 'grade:99').error, /Unknown group/);
+  assert.match(app.call('selectionDevices', 'role:NPS:toaster').error, /Unknown group/);
+});
+
+test('only admins build a selection', () => {
+  const tech = makeApp({ as: 'astella@nssk12.org' });
+  assert.match(tech.call('selectionGroups').error, /Only admins/);
+  assert.match(tech.call('selectionDevices', 'grade:8').error, /Only admins/);
+});
+
+test('preview covers a selection of any size and says how many go in a run; one run still takes at most 300', () => {
+  const app = makeApp({ as: ADMIN });
+  const nps = app.rows('Devices').filter((d) => d.school === 'NPS' && d.role === 'assigned').map((d) => d.serial);
+  assert.ok(nps.length > 300, 'the fixtures have more than one run of NPS devices');
+  const text = nps.join('\n');
+  const p = app.call('previewBulk', 'room', '201', text).value;
+  assert.ok(p.ok, p.message);
+  assert.strictEqual(p.perRun, 300);
+  assert.strictEqual(p.counts.change, nps.length);
+  assert.strictEqual(app.call('previewBulk', 'gadmin', '', nps.slice(0, 150).join('\n')).value.perRun, 100, 'Google Admin writes go 100 a run');
+  const r = app.call('runBulk', 'room', '201', text).value;
+  assert.strictEqual(r.ok, false);
+  assert.match(r.message, /At most 300/);
+  assert.strictEqual(app.rows('Devices').filter((d) => d.room === '201').length, 0, 'nothing was written');
+});
+
+test('a selection run in parts: each part is its own transaction named "run n of m", with its own Undo', () => {
+  const app = makeApp({ as: ADMIN });
+  const nps = app.rows('Devices').filter((d) => d.school === 'NPS' && d.role === 'assigned').map((d) => d.serial);
+  const r1 = app.call('runBulk', 'room', '201', nps.slice(0, 300).join('\n'), { part: 1, of: 2 }).value;
+  const r2 = app.call('runBulk', 'room', '201', nps.slice(300).join('\n'), { part: 2, of: 2 }).value;
+  assert.ok(r1.ok && r2.ok, r1.message || r2.message);
+  assert.notStrictEqual(r1.txId, r2.txId);
+  const act = (tx) => [...new Set(app.rows('Log').filter((l) => l.txId === tx).map((l) => l.action))];
+  assert.deepStrictEqual(act(r1.txId), ['Bulk: Change room to 201 (run 1 of 2)']);
+  assert.deepStrictEqual(act(r2.txId), ['Bulk: Change room to 201 (run 2 of 2)']);
+  assert.strictEqual(app.rows('Devices').filter((d) => d.room === '201').length, nps.length);
+  assert.ok(app.call('undoTransaction', r2.txId).value.ok);
+  assert.strictEqual(app.rows('Devices').filter((d) => d.room === '201').length, 300, 'only the second part went back');
 });

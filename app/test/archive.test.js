@@ -228,3 +228,17 @@ test('rollover and import are bulk actions too', () => {
   assert.ok(i.ok, i.message);
   assert.match(i.copies[0].name, / before Import$/);
 });
+
+test('a selection run in parts is copied once before its first part and once after its last, not around every part', () => {
+  const app = makeApp({ as: ADMIN });
+  at(app, '2026-12-16T09:00:00');
+  const serials = app.rows('Devices').filter((d) => d.school === 'NPS' && d.role === 'assigned').map((d) => d.serial).slice(0, 9);
+  const kinds = (r) => (r.copies || []).map((c) => c.kind);
+  const run = (list, part, of) => app.call('runBulk', 'room', '301', list.join('\n'), { part: part, of: of }).value;
+  assert.deepStrictEqual(kinds(run(serials.slice(0, 3), 1, 3)), ['before']);
+  assert.deepStrictEqual(kinds(run(serials.slice(3, 6), 2, 3)), []);
+  assert.deepStrictEqual(kinds(run(serials.slice(6), 3, 3)), ['after']);
+  assert.strictEqual(names(folderOf(app, 'tech-inventory-archives')).length, 2);
+  // A run that is not a part of a series still gets both, as before.
+  assert.deepStrictEqual(kinds(app.call('runBulk', 'room', '302', serials[0]).value), ['before', 'after']);
+});

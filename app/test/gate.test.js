@@ -20,6 +20,7 @@ const LEVELS = {
   lookupHash: 'tech', problemReport: 'tech', setExports: 'admin', modelList: 'tech', saveModels: 'admin', changeHashKey: 'admin', archiveState: 'admin', saveArchive: 'admin', previewArchive: 'admin', archiveNow: 'admin',
   auditList: 'tech', resyncDevice: 'tech', resyncDevices: 'tech', triangleSwap: 'tech', hideFinding: 'tech', unhideFinding: 'tech', hideForPerson: 'tech', saveAuditFlags: 'admin', previewAuditFlags: 'admin', districtState: 'admin', previewDistrict: 'admin', saveDistrict: 'admin',
   listTechs: 'admin', saveTech: 'admin', removeTech: 'admin', status: 'admin', testConnections: 'admin', sendForRepair: 'tech', backFromRepair: 'tech', notFixable: 'tech', markSeen: 'tech', auditEvidence: 'tech', checkWarranty: 'tech', checkAllWarranties: 'admin', previewImport: 'admin', previewBulk: 'admin', previewRollover: 'admin', runRollover: 'admin', runBulk: 'admin', importDevices: 'admin', setGAdminWrites: 'admin',
+  selectionGroups: 'admin', selectionDevices: 'admin',
   catchUpGAdmin: 'admin', runCopy: 'admin', exportTable: 'admin', importFiles: 'admin', importFileText: 'admin', jobStatus: 'admin', jobCancel: 'admin',
   setupSheet: 'owner', roleTest: 'owner', installTriggers: 'owner', jobTick: 'trigger', nightly: 'trigger', weeklyWarranty: 'trigger'
 };

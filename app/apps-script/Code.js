@@ -245,13 +245,22 @@ function backFromRepair(serial, opts) {
   return serve_('tech', 'backFromRepair', function (tech) { return Actions.backFromRepair(tech, serial, opts); });
 }
 
+// Management → Bulk actions, step 1 (T44): the buttons, and the devices a button adds.
+function selectionGroups() {
+  return serve_('admin', 'selectionGroups', function () { return Bulk.groups(); });
+}
+
+function selectionDevices(key) {
+  return serve_('admin', 'selectionDevices', function () { return Bulk.devices(key); });
+}
+
 // Management → Bulk actions (T29): preview, then one transaction for the run.
 function previewBulk(action, value, serials) {
   return serve_('admin', 'previewBulk', function () { return Bulk.preview(action, value, serials); });
 }
 
-function runBulk(action, value, serials) {
-  return serve_('admin', 'runBulk', function (tech) { return Bulk.run(tech, action, value, serials); });
+function runBulk(action, value, serials, opts) {
+  return serve_('admin', 'runBulk', function (tech) { return Bulk.run(tech, action, value, serials, opts); });
 }
 
 // Management → Rollover (T29): dry run, then up to 300 devices a run.

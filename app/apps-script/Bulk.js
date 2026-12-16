@@ -16,6 +16,70 @@ var Bulk = {
   },
   GADMIN_MAX: 100, // one Google Admin read and write per device inside the 6-minute limit
 
+  // T44: the selection step. Buttons that add a whole group of devices to the
+  // selection, which the page keeps (it is not saved). Keys: grade:K, grade:1 ..
+  // grade:12, grade:T (Transition Academy, a grade past 12), school:NPS and
+  // role:NPS:spare (a role only within its own school).
+  GRADE_KEYS: ['K', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', 'T'],
+
+  // The grade key a person counts under: only students have one. '' means a
+  // student with no usable grade on record.
+  gradeKeyOf_: function (person) {
+    if (!person || person.role !== 'student') return null;
+    if (person.transition) return 'T';
+    var tag = Core.gradeTag(person);
+    return tag === '' ? '' : tag;
+  },
+
+  // The devices a group stands for, or null for a key that is not a button.
+  groupSerials_: function (ctx, key) {
+    var m = /^(grade|school|role):(.*)$/.exec(String(key || ''));
+    if (!m) return null;
+    var devs = ctx.devices;
+    if (m[1] === 'grade') {
+      if (Bulk.GRADE_KEYS.indexOf(m[2]) < 0) return null;
+      return devs.filter(function (d) { return d.role === 'assigned' && d.person && Bulk.gradeKeyOf_(ctx.people[d.person]) === m[2]; });
+    }
+    if (m[1] === 'school') {
+      if (Core.SCHOOLS.indexOf(m[2]) < 0) return null;
+      return devs.filter(function (d) { return d.school === m[2]; });
+    }
+    var r = /^([A-Z]+):(.+)$/.exec(m[2]);
+    if (!r || Core.SCHOOLS.indexOf(r[1]) < 0 || !Plan.isRole(r[2])) return null;
+    return devs.filter(function (d) { return d.school === r[1] && d.role === r[2]; });
+  },
+
+  groups: function () {
+    var ctx = Actions.context();
+    var grades = Bulk.GRADE_KEYS.map(function (g) {
+      var key = 'grade:' + g;
+      return { key: key, label: g === 'T' ? 'Transition' : g, count: Bulk.groupSerials_(ctx, key).length };
+    });
+    var schools = {}, roles = {}, order = [];
+    ctx.devices.forEach(function (d) {
+      if (!d.school) return;
+      schools[d.school] = (schools[d.school] || 0) + 1;
+      var k = d.school + ':' + d.role;
+      if (!roles[k]) { roles[k] = { key: 'role:' + k, school: d.school, role: d.role, count: 0 }; order.push(k); }
+      roles[k].count++;
+    });
+    var ungraded = ctx.devices.filter(function (d) {
+      return d.role === 'assigned' && d.person && Bulk.gradeKeyOf_(ctx.people[d.person]) === '';
+    }).length;
+    return {
+      grades: grades,
+      schools: Core.SCHOOLS.filter(function (x) { return schools[x]; }).map(function (x) { return { key: 'school:' + x, label: x, count: schools[x] }; }),
+      roles: order.map(function (k) { return roles[k]; }),
+      ungraded: ungraded
+    };
+  },
+
+  devices: function (key) {
+    var list = Bulk.groupSerials_(Actions.context(), key);
+    if (!list) throw Debug.userError('Unknown group.');
+    return { serials: list.map(function (d) { return d.serial; }) };
+  },
+
   serials: function (text) {
     var seen = {};
     return String(text || '').toUpperCase().split(/[\s,;"']+/).filter(function (t) {
@@ -25,7 +89,8 @@ var Bulk = {
     });
   },
 
-  plan: function (ctx, action, value, text) {
+  // many: preview any size (T44); a run itself still takes at most max.
+  plan: function (ctx, action, value, text, many) {
     if (!Bulk.ACTIONS[action]) throw Debug.userError('Pick a bulk action.');
     value = String(value || '').trim();
     if (action === 'school' && Core.SCHOOLS.indexOf(value) < 0) throw Debug.userError('Pick a school.');
@@ -34,7 +99,7 @@ var Bulk = {
     var list = Bulk.serials(text);
     if (!list.length) return { ok: false, message: 'No serials found in what was pasted.' };
     var max = action === 'gadmin' ? Bulk.GADMIN_MAX : Bulk.MAX;
-    if (list.length > max) return { ok: false, message: 'At most ' + max + ' devices a run' + (action === 'gadmin' ? ' for Google Admin writes' : '') + '; this list has ' + list.length + '. Split it.' };
+    if (list.length > max && !many) return { ok: false, message: 'At most ' + max + ' devices a run' + (action === 'gadmin' ? ' for Google Admin writes' : '') + '; this list has ' + list.length + '. Split it.' };
     var gcopy = action === 'gadmin' ? Views.byKey(Store.read('GAdmin_Copy'), 'serial') : {};
     var working = ctx.devices.slice();
     var rows = [], changes = [];
@@ -115,22 +180,30 @@ var Bulk = {
 
   preview: function (action, value, text) {
     var ctx = Actions.context();
-    var p = Bulk.plan(ctx, action, value, text);
-    if (p.ok) p.hint = Bulk.rolloverHint(ctx, action, p.changes);
+    var p = Bulk.plan(ctx, action, value, text, true);
+    if (p.ok) { p.hint = Bulk.rolloverHint(ctx, action, p.changes); p.perRun = Bulk.maxFor(action); }
     delete p.changes;
     return p;
   },
 
-  run: function (tech, action, value, text) {
+  maxFor: function (action) { return action === 'gadmin' ? Bulk.GADMIN_MAX : Bulk.MAX; },
+
+  // opts.part / opts.of: this run is part n of m of one selection (T44). Each
+  // part is its own transaction with its own Undo, named "(run n of m)"; the
+  // copies of the whole record go before the first part and after the last.
+  run: function (tech, action, value, text, opts) {
     if (action === 'gadmin') {
       var p = Bulk.plan(Actions.context(), action, value, text);
       if (!p.ok) return p;
       if (!p.changes.length) return { ok: false, message: 'Nothing to write: Google Admin already matches.' };
       return Actions.resyncMany(tech, p.changes.map(function (c) { return c.serial; }), {});
     }
-    var label = 'Bulk: ' + Bulk.ACTIONS[action] + (action === 'delete' ? '' : value ? ' to ' + value : '');
+    var of = Number(opts && opts.of), part = Number(opts && opts.part);
+    var series = Number.isInteger(of) && Number.isInteger(part) && of > 1 && of <= 1000 && part >= 1 && part <= of;
+    var base = 'Bulk: ' + Bulk.ACTIONS[action] + (action === 'delete' ? '' : value ? ' to ' + value : '');
+    var label = base + (series ? ' (run ' + part + ' of ' + of + ')' : '');
     // A copy of the whole master record before and/or after, as Management → Archive says (T42).
-    return Archive.around(tech, label, function () {
+    return Archive.around(tech, base, function () {
       var p = Bulk.plan(Actions.context(), action, value, text);
       return !!(p.ok && p.changes.length);
     }, function () {
@@ -140,6 +213,6 @@ var Bulk = {
         if (!p.changes.length) return { ok: false, message: 'Nothing to change.' };
         return p.changes;
       });
-    });
+    }, series ? { before: part === 1, after: part === of } : null);
   }
 };

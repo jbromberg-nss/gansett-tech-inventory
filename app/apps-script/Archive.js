@@ -228,11 +228,14 @@ var Archive = {
   // the settings say. hasWork() says whether the batch would change anything (no
   // copy before a no-op); run() does it. A copy that fails is reported on the
   // result as copies: [{ kind, name | error }] and never stops the batch.
-  around: function (tech, label, hasWork, run) {
+  // only: { before, after } narrows which copies this run may make (one part of a
+  // selection run in parts, T44); null means both, as the settings say.
+  around: function (tech, label, hasWork, run, only) {
     var s = Archive.settings(), copies = [];
-    if (s.folder && s.before && hasWork()) copies.push(Archive.batchCopy(tech, 'before', label));
+    var wantBefore = !only || only.before, wantAfter = !only || only.after;
+    if (s.folder && s.before && wantBefore && hasWork()) copies.push(Archive.batchCopy(tech, 'before', label));
     var res = run();
-    if (s.folder && s.after && res && res.ok !== false && res.txId) copies.push(Archive.batchCopy(tech, 'after', label));
+    if (s.folder && s.after && wantAfter && res && res.ok !== false && res.txId) copies.push(Archive.batchCopy(tech, 'after', label));
     if (copies.length && res && typeof res === 'object') res.copies = copies;
     return res;
   },
