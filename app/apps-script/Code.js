@@ -346,6 +346,7 @@ function roleTest() {
 function setupSheet() {
   return serve_('owner', 'setupSheet', function (owner) {
     Store.ensureStructure();
+    Actions.backfillDeletedBy(owner.email);
     Archive.ensureFolders();
     var first = Settings.get('FIRST_ADMIN').trim().toLowerCase();
     if (first && !Store.read('Techs').length) {

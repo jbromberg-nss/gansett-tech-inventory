@@ -328,6 +328,28 @@
     var hay = [d.serial, d.number, d.name, d.person, d.secondId, d.hostname, d.model, d.room, d.ou, statusText(d)].join(' ').toLowerCase();
     return words.every(function (w) { return hay.indexOf(w) >= 0; });
   }
+  // Deleted devices (T47): found by the same words as the rest (serial, number, model, owner's name or email, reason).
+  function matchDeleted(d, words) {
+    var hay = [d.serial, d.number, d.model, d.person, d.name, d.reason].join(' ').toLowerCase();
+    return words.every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function filteredDeleted() {
+    if (!S.list || !S.list.deleted) return [];
+    var words = S.q.toLowerCase().split(/\s+/).filter(String);
+    return words.length ? S.list.deleted.filter(function (d) { return matchDeleted(d, words); }) : [];
+  }
+  function dayOf(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? esc(iso || '') : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+  function deletedGroup(rows) {
+    if (!rows.length) return '';
+    return '<h3 style="margin-top:18px" id="deletedGroup">Deleted (' + rows.length + ')</h3><table><thead><tr><th>Serial</th><th>Was</th><th>Owner</th><th>Model</th><th>Deleted</th><th>Reason</th></tr></thead><tbody>' +
+      rows.slice(0, 100).map(function (d) {
+        return '<tr class="click" data-device="' + esc(d.serial) + '"><td class="num">' + esc(d.serial) + '</td><td>' + esc(d.school + ' ' + (ROLE_WORDS[d.role] || d.role) + (d.number ? ' ' + d.number : '')) +
+          '</td><td>' + esc(d.name || d.person) + '</td><td>' + esc(shortModel(d.model)) + '</td><td class="num">' + dayOf(d.deleted) + '</td><td>' + esc(d.reason) + '</td></tr>';
+      }).join('') + '</tbody></table>' + (rows.length > 100 ? '<p class="mute">Showing the first 100. Type more of the serial.</p>' : '');
+  }
   function matchPeople(q) {
     if (!S.list || q.length < 2) return [];
     var words = q.toLowerCase().split(/\s+/).filter(String);
@@ -384,7 +406,8 @@
       (rows.length > limit ? ', showing the first ' + limit + ' <button class="btn" data-showall="1">Show all</button>' : '') +
       (S.sort.length ? ' <button class="btn" data-clearsort="1">Clear order</button>' : '') +
       (stale ? ' <span class="mute" title="Management → Status">· nightly copy not current</span>' : '') + '</div>';
-    if (!rows.length) return html + '<p class="empty">No device matches.</p>';
+    var gone = deletedGroup(filteredDeleted());
+    if (!rows.length) return html + (gone ? '<p class="empty">No device in inventory matches.</p>' : '<p class="empty">No device matches.</p>') + gone;
     html += '<table><thead><tr>' + cols.map(function (c) {
       var i = -1; S.sort.forEach(function (k, j) { if (k.col === c) i = j; });
       var arrow = i < 0 ? '' : ' <span class="arrow' + (i === S.sort.length - 1 ? '' : ' sub') + '">' + (S.sort[i].dir > 0 ? '▲' : '▼') + '</span>';
@@ -399,7 +422,7 @@
         return '<td>' + esc(d[c]) + '</td>';
       }).join('') + '</tr>';
     });
-    return html + '</tbody></table>';
+    return html + '</tbody></table>' + gone;
   }
 
   // --- device page ---------------------------------------------------------------
@@ -441,7 +464,8 @@
   function fieldVal(field, v, names) {
     if (!v) return '<span class="mute">—</span>';
     if (field === 'person') return personLink(v, names[v]);
-    return esc(String(v).length > 80 ? String(v).slice(0, 80) + '…' : v);
+    var cap = field === 'inventory' ? 600 : 80; // a deletion's date, reason, deleter and last-known text (T47)
+    return esc(String(v).length > cap ? String(v).slice(0, cap) + '…' : v);
   }
   function devicePage() {
     var v = S.view, d = v.data;
@@ -504,7 +528,8 @@
       (r.model ? '<dt>Model</dt><dd>' + esc(r.model) + '</dd>' : '') +
       '<dt>Device notes</dt><dd style="white-space:pre-wrap">' + esc(r.notes || '—') + ' <a class="link" data-edit="notes">edit</a></dd>' +
       '<dt>Updated</dt><dd>' + (r.updated ? when(r.updated) : '<span class="mute">before ’Gansett</span>') + '</dd></dl></div>';
-    var deletedNote = d.deleted ? '<p class="warn">Deleted ' + when(d.deleted.deleted) + ' (' + esc(d.deleted.reason) + '). Undelete puts the record back; it re-enrolls nothing.</p>' : '';
+    var deletedNote = d.deleted ? '<p class="warn">Deleted ' + dayOf(d.deleted.deleted) + (d.deleted.deletedBy ? ' by ' + esc(d.names[d.deleted.deletedBy] || d.deleted.deletedBy) : '') + ' (' + esc(d.deleted.reason) + '). Undelete puts the record back; it re-enrolls nothing.</p>' +
+      (d.deleted.lastKnown ? '<p class="help" id="lastKnown"><b>Last known when it was deleted:</b> ' + esc(d.deleted.lastKnown) + '</p>' : '') : '';
     return back() + '<div class="title"><span class="serial-big" data-copy="' + esc(r.serial) + '">' + esc(r.serial) + '</span>' + statusChip(row) +
       '<span class="mute">' + esc((g && g.model) || (d.live && d.live.model) || r.model || '') + '</span></div>' + deletedNote +
       '<div class="actions" id="actions">' + buttons.join('') + '</div>' +
@@ -1759,6 +1784,7 @@
     if (rows.length === 1) openView('device', rows[0].serial);
     else if (!rows.length && people.length === 1) openView('user', people[0].email);
     else if (people.length === 1 && rows.every(function (d) { return d.person === people[0].email; })) openView('user', people[0].email);
+    else if (!rows.length && !people.length && filteredDeleted().length === 1) openView('device', filteredDeleted()[0].serial);
     else if (!rows.length && !people.length) elsewhere(S.q);
   });
   // A scanned serial at another school, or a deleted one: ask the server before saying no.

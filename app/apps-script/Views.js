@@ -32,15 +32,31 @@ var Views = {
     var rows = devices.filter(function (d) { return !school || d.school === school; }).map(function (d) {
       return Views.listRow(d, byEmail[d.person], g[d.serial], w[d.serial]);
     });
+    // Deleted devices (T47): a group of their own in Search, below the devices in inventory.
+    var gone = Store.read('Deleted_Devices').filter(function (a) { return !school || a.school === school; }).map(function (a) {
+      var p = byEmail[a.person];
+      return { serial: a.serial, school: a.school, role: a.role, number: a.number, model: Views.deletedModel(a), room: a.room,
+        person: a.person, name: p ? (p.firstName + ' ' + p.lastName).trim() : '',
+        deleted: a.deleted, reason: a.reason, deletedBy: a.deletedBy || '' };
+    });
+    gone.sort(function (x, y) { return String(y.deleted).localeCompare(String(x.deleted)); });
     return {
       school: school,
       devices: rows,
+      deleted: gone,
       people: people.map(function (p) {
         return { email: p.email, name: (p.firstName + ' ' + p.lastName).trim(), role: p.role, grade: p.grade,
           school: p.school, secondId: p.secondId, suspended: p.suspended === 'yes', transition: p.transition === 'yes' };
       }),
       copies: Copies.NAMES.map(Copies.status).map(function (s) { return { name: s.name, lastGood: s.lastGood, stale: s.stale }; })
     };
+  },
+
+  // The record has a model only for devices no system reports; for the rest it is in the text saved at deletion.
+  deletedModel: function (a) {
+    if (a.model) return a.model;
+    var m = /(?:^|; )model ([^;|]+?)\s*(?:;|\||$)/.exec(a.lastKnown || '');
+    return m ? m[1] : '';
   },
 
   listRow: function (d, p, g, w) {
@@ -83,7 +99,8 @@ var Views = {
     var w = Store.read('PDQ_Copy').filter(function (x) { return x.serial === serial; })[0] || null;
     var devices = Store.read('Devices');
     var view = {
-      serial: serial, inInventory: !!d, deleted: deleted ? { deleted: deleted.deleted, reason: deleted.reason, txId: deleted.txId } : null,
+      serial: serial, inInventory: !!d,
+      deleted: deleted ? { deleted: deleted.deleted, reason: deleted.reason, txId: deleted.txId, deletedBy: deleted.deletedBy || '', lastKnown: deleted.lastKnown || '' } : null,
       record: Views.clean(rec), person: person,
       expected: Plan.gadminTarget(rec, person),
       gadminCopy: g ? Views.clean(g) : null, pdqCopy: w ? Views.clean(w) : null,
@@ -99,7 +116,11 @@ var Views = {
       var lu = byEmail[view.live.latestUser];
       view.names[lu.email] = (lu.firstName + ' ' + lu.lastName).trim();
     }
-    Views.addNames(view.names, view.log, byEmail);
+    if (deleted && !deleted.deletedBy) { // a row from before Deleted_By: the Log knows who
+      var by = view.log.filter(function (l) { return l.txId === deleted.txId; })[0];
+      view.deleted.deletedBy = by ? by.tech : '';
+    }
+    Views.addNames(view.names, view.log.concat(view.deleted ? [{ tech: view.deleted.deletedBy }] : []), byEmail);
     return view;
   },
 
@@ -341,7 +362,7 @@ var Views = {
   exportTable: function (tech, name, kind, to) {
     Views.checkFull(tech, kind);
     if (name === 'Models') return Views.deliver(Views.file('models', kind, Models.table()), to);
-    var PERSON_COLS = { People: ['Email', 'First_Name', 'Last_Name', 'Second_ID'], Devices: ['Person'], Deleted_Devices: ['Person'], Techs: ['Email'] };
+    var PERSON_COLS = { People: ['Email', 'First_Name', 'Last_Name', 'Second_ID'], Devices: ['Person'], Deleted_Devices: ['Person', 'Deleted_By'], Techs: ['Email'] };
     if (!PERSON_COLS[name]) throw Debug.userError('No such table to export.');
     var head = Schema.tabs[name];
     var header = [];

@@ -17,8 +17,12 @@ var Schema = {
     Devices: ['Serial', 'School', 'Role', 'Number', 'Person', 'Room', 'Model', 'Notes', 'Warranty_End', 'Repair', 'Lent', 'Mac', 'Updated'],
     // Deleted devices, kept with everything known about them. Undelete moves a row back.
     // (Not "Archive": that word is only for copies of the whole master record.)
+    // Deleted_By: the technician's email (rows from before it was added get it from the Log by Tx_Id).
+    // Last_Known: what Google Admin and PDQ last said, as text, saved at the moment of deletion
+    // because the nightly copies drop a deleted device within a day (T47). Both columns are last,
+    // so a copy set up before them only gains header cells (Store.ensureStructure).
     Deleted_Devices: ['Serial', 'School', 'Role', 'Number', 'Person', 'Room', 'Model', 'Notes', 'Warranty_End', 'Repair', 'Lent', 'Mac', 'Updated',
-      'Deleted', 'Reason', 'Tx_Id'],
+      'Deleted', 'Reason', 'Tx_Id', 'Deleted_By', 'Last_Known'],
     // People, copied each night from GAdmin users and IIQ user records. Nobody types them in.
     People: ['Email', 'First_Name', 'Last_Name', 'Role', 'Second_ID', 'Grade', 'Grade_Source',
       'School', 'School_Source', 'Transition', 'Suspended', 'Org_Unit', 'Last_Login', 'In_Iiq', 'Refreshed'],

@@ -152,6 +152,60 @@
         }).then(function () { return 'loaner ' + picked; });
       });
     }),
+    step('Deleted devices: Delete… on a device with an owner, then Search finds it in a Deleted group (serial part, owner name, reason, model, number); Enter opens it; Undelete brings it back (T47)', function () {
+      var home = $('.serial-big').textContent, serial = 'FXEL9AE', owner, model, number;
+      var noteText = function () { return $$('.warn').map(function (x) { return x.textContent; }).join(' '); };
+      $('[data-back]').click();
+      return waitFor('search box', function () { return $('#q'); }).then(function (q) {
+        type(q, serial);
+        key(q, 'Enter');
+        return waitFor('that device page', function () { return $('[data-a=delete]') && $('.serial-big').textContent === serial; });
+      }).then(function () {
+        owner = dd('Assigned user') || ''; model = (($('.title .mute') || {}).textContent || '').trim(); number = dd('Number') || '';
+        check(owner && !/Nobody/.test(owner), 'the device has no owner to look for: ' + owner);
+        $('[data-a=delete]').click();
+        return waitFor('delete box', function () { return $('.modal #why'); });
+      }).then(function (box) {
+        box.value = 'left on the bus';
+        $('.modal #ok').click();
+        return wait(10800).then(function () { return waitFor('deleted note', function () { return /Deleted .* \(lost: left on the bus\)/.test(noteText()) && $('[data-a=undelete]'); }, 10000); });
+      }).then(function () {
+        check(/ by [A-Z]/.test(noteText()), 'who deleted it is not shown: ' + noteText());
+        check($('#lastKnown') && /^Last known when it was deleted: Google Admin: OU /.test($('#lastKnown').textContent), 'no last-known text: ' + (($('#lastKnown') || {}).textContent || ''));
+        $('[data-back]').click();
+        return waitFor('search box', function () { return $('#q'); });
+      }).then(function () {
+        var tries = [serial.slice(1, 8), owner, 'left on the bus', model.split(' ').pop()].concat(/^[A-Z]*-?\d+$/.test(number) ? [number] : []);
+        var found = [];
+        return tries.reduce(function (p, t) {
+          return p.then(function () {
+            type($('#q'), t);
+            check($('#deletedGroup'), 'no Deleted group for "' + t + '"');
+            var tables = $$('#results table');
+            check(tables.length < 2 || (tables[0].compareDocumentPosition($('#deletedGroup')) & 4), 'the Deleted group is not below the devices in inventory');
+            var row = $$('#results tr[data-device="' + serial + '"]').pop();
+            check(row && /\d{4}/.test(row.textContent) && /left on the bus/.test(row.textContent), 'the deleted device is not listed for "' + t + '" with its date and reason');
+            found.push(t);
+          });
+        }, Promise.resolve()).then(function () { return found.length; });
+      }).then(function (n) {
+        type($('#q'), serial);
+        key($('#q'), 'Enter');
+        return waitFor('the deleted device page', function () { return $('[data-a=undelete]'); }).then(function () { return n; });
+      }).then(function (n) {
+        $('[data-a=undelete]').click();
+        return wait(10800).then(function () { return waitFor('back in inventory', function () { return !/Deleted /.test(noteText()) && $('[data-a=delete]'); }, 10000); }).then(function () {
+          var log = ($('.card.log') || {}).textContent || '';
+          check(/deleted \S+ by \S+; reason: lost: left on the bus; last known: Google Admin: /.test(log), 'the Undelete Log entry does not say when, why, by whom and what was last known: ' + log.slice(0, 300));
+          $('[data-back]').click();
+          return waitFor('search box', function () { return $('#q'); }).then(function (q) {
+            type(q, home);
+            key(q, 'Enter');
+            return waitFor('the first device again', function () { return $('[data-edit=room]') && $('.serial-big').textContent === home; });
+          }).then(function () { return n + ' ways to find it'; });
+        });
+      });
+    }),
     step('Room required: Role… → Kiosk on a device with no room asks for one, takes no blank, then saves it with the role (T46)', function () {
       $('[data-edit=room]').click();
       return waitFor('room box', function () { return $('#ev'); }).then(function (box) {

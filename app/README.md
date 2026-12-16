@@ -27,10 +27,10 @@ Screenshot from WSL (Windows Chrome reaches WSL's localhost):
 Click through the page in a browser (unassign with its 10-second undo, cancel, undo from the Log, reassign picker, role change to a numbered role, room edit, Log search (on the server, keeping the caret), hash lookup, Audit: accept a fix, hide and unhide; Management Status, Technicians and Audit flags). Start the preview as an admin first: `--as sdomenicali@nssk12.org`. The results print as PASS/FAIL lines:
 
 ```
-"/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --window-size=1400,1000 --virtual-time-budget=180000 --dump-dom 'http://localhost:8787/?selftest=1' | grep -A22 'pre id="selftest">SELFTEST'
+"/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --window-size=1400,1000 --virtual-time-budget=360000 --dump-dom 'http://localhost:8787/?selftest=1' | grep -A70 'pre id="selftest">SELFTEST'
 ```
 
-`?selftest=1` makes the preview server add `preview/selftest.js`; the Apps Script page never has it. Restart the preview before a second run (it changes the data). The first self-test page load also adds four Log entries from 2012, for the Management → Archive → Remove old Log rows step (T45).
+`?selftest=1` makes the preview server add `preview/selftest.js`; the Apps Script page never has it. Start the server as an admin for the Management steps (`node app/preview/server.js --sample --as sdomenicali@nssk12.org`). Restart the preview before a second run (it changes the data). The first self-test page load also adds four Log entries from 2012, for the Management → Archive → Remove old Log rows step (T45).
 
 The self-test includes Management → Bulk actions' selection step (T44): grade, school and role buttons, ✕, Add serials, a small run, and NPS (over 300 devices) in 2 runs, once with run 2 made to fail and once in full. `?selftest=shot-bulk` runs no checks: it builds a selection and a preview on that tab and stops, for a screenshot (`app/preview/shot-bulk.png`; same Chrome command as above, `--window-size=1400,1500 --virtual-time-budget=20000`). Start the preview with `--sample` to be sure it serves only the committed F1 fixtures.
 

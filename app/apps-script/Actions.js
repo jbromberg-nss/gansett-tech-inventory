@@ -96,6 +96,55 @@ var Actions = {
     });
   },
 
+  // --- deleted devices (T47) ---------------------------------------------------------
+
+  // What Google Admin and PDQ last said about a device, from the nightly copies, as one line of
+  // text. Saved on the Deleted_Devices row at the moment of deletion (the copies drop it within
+  // a day). Empty when neither system listed it.
+  lastKnown: function (serial) {
+    function pairs(list) { return list.filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join('; '); }
+    var g = Store.read('GAdmin_Copy').filter(function (x) { return x.serial === serial; })[0];
+    var w = Store.read('PDQ_Copy').filter(function (x) { return x.serial === serial; })[0];
+    var out = [];
+    if (g) out.push('Google Admin: ' + pairs([['OU', g.orgUnit], ['status', g.status], ['last user', g.latestUser], ['last sync', String(g.lastSync || '').slice(0, 10)],
+      ['MAC', g.wifiMac || g.ethernetMac], ['model', g.model]]));
+    if (w) out.push('PDQ: ' + pairs([['hostname', w.hostname], ['last user', w.lastUser], ['last seen', String(w.lastSeen || '').slice(0, 10)],
+      ['MAC', w.mac], ['model', w.model], ['chassis', w.chassis]]));
+    return out.join(' | ').slice(0, 1000);
+  },
+
+  // The Log entry's old value when a device comes back: when it was deleted, why, by whom,
+  // and what was last known, so a later delete does not lose them.
+  DELETED_AT: /^deleted (\S+) by (\S+); reason: ([\s\S]*?)(?:; last known: ([\s\S]*))?$/,
+  deletedText: function (a) {
+    return 'deleted ' + (a.deleted || '?') + ' by ' + (a.deletedBy || '?') + '; reason: ' + (a.reason || '') +
+      (a.lastKnown ? '; last known: ' + a.lastKnown : '');
+  },
+  parseDeleted: function (text) {
+    var m = Actions.DELETED_AT.exec(String(text || ''));
+    return m ? { deleted: m[1] === '?' ? '' : m[1], deletedBy: m[2] === '?' ? '' : m[2], reason: m[3], lastKnown: m[4] || '' } : null;
+  },
+
+  // A Deleted_Devices row from before Deleted_By existed: who deleted it is in the Log, under
+  // the row's Tx_Id. Run by setupSheet after the column is added; touches only blank cells.
+  backfillDeletedBy: function (techEmail) {
+    var rows = Store.read('Deleted_Devices').filter(function (a) { return !a.deletedBy && a.txId; });
+    if (!rows.length) return 0;
+    var wanted = {};
+    rows.forEach(function (a) { wanted[a.txId] = true; });
+    var by = {};
+    Store.readLogRows(Store.findLogRows(['txId'], function (o) { return wanted[o.txId]; })).forEach(function (r) { by[r.txId] = r.tech; });
+    var tx = Store.tx(techEmail, 'Fill in Deleted_By');
+    var n = 0;
+    rows.forEach(function (a) {
+      if (!by[a.txId]) return;
+      tx.update('Deleted_Devices', a._row, Object.assign({}, a, { deletedBy: by[a.txId] }));
+      n++;
+    });
+    if (n) Store.withLock(function () { Store.commit(tx); });
+    return n;
+  },
+
   // Runs one transaction. plan(ctx) returns a list of changes:
   //   { before: record|null, after: record|null, reason?, deleted? }
   //   before and after   an edit
@@ -122,13 +171,18 @@ var Actions = {
           tx.update('Devices', c.before._row, c.after);
         } else if (!c.after) {
           tx.del('Devices', c.before._row);
-          tx.append('Deleted_Devices', Object.assign(Actions.copy(c.before), { deleted: stamp, reason: c.reason, txId: tx.id }));
+          // A re-delete by Undo carries the original date, deleter and last-known text (c.was).
+          var was = c.was || {};
+          tx.append('Deleted_Devices', Object.assign(Actions.copy(c.before), {
+            deleted: was.deleted || stamp, reason: c.reason, txId: tx.id,
+            deletedBy: was.deletedBy || tech.email, lastKnown: was.lastKnown == null ? (c.lastKnown || '') : was.lastKnown
+          }));
           fields = [{ field: 'inventory', old: 'in', 'new': 'deleted: ' + c.reason }];
         } else {
           c.after.updated = stamp;
           tx.append('Devices', c.after);
           if (c.deleted) tx.del('Deleted_Devices', c.deleted._row);
-          fields = [{ field: 'inventory', old: c.deleted ? 'deleted' : '', 'new': 'in' }].concat(Plan.diff(c.deleted || null, c.after));
+          fields = [{ field: 'inventory', old: c.deleted ? Actions.deletedText(c.deleted) : '', 'new': 'in' }].concat(Plan.diff(c.deleted || null, c.after));
         }
         fields.forEach(function (f) {
           var person = f.field === 'person' ? (f['new'] || f.old) : about;
@@ -499,7 +553,7 @@ var Actions = {
       if (!opts.warrantyOk && d.warrantyEnd && d.warrantyEnd >= today && (kind === 'broken' || kind === 'e-waste')) {
         return { ok: false, warranty: d.warrantyEnd };
       }
-      return [{ before: d, after: null, reason: why.slice(0, 200) }];
+      return [{ before: d, after: null, reason: why.slice(0, 200), lastKnown: Actions.lastKnown(d.serial) }];
     });
   },
 
@@ -738,7 +792,11 @@ var Actions = {
           item.back.forEach(function (b) { rec[b.field] = b.to; });
           out.push({ before: null, after: rec, deleted: a });
         } else if (item.inventory === 'delete') {
-          out.push({ before: cur, after: null, reason: 'other: undo of an add' });
+          // Undoing an Undelete deletes it again as it was: the Log entry of the undelete carries when, why, by whom.
+          var inv = u.txRows.filter(function (r) { return r.serial === item.serial && r.field === 'inventory'; })[0];
+          var was = inv && Actions.parseDeleted(inv.old);
+          if (was) out.push({ before: cur, after: null, reason: was.reason, was: was });
+          else out.push({ before: cur, after: null, reason: 'other: undo of an add' });
         } else if (item.back.length) {
           var after = Actions.copy(cur);
           item.back.forEach(function (b) { after[b.field] = b.to; });
