@@ -245,13 +245,9 @@ function backFromRepair(serial, opts) {
   return serve_('tech', 'backFromRepair', function (tech) { return Actions.backFromRepair(tech, serial, opts); });
 }
 
-// Management → Bulk actions, step 1 (T44): the buttons, and the devices a button adds.
+// Management → Bulk actions, step 1 (T44): the buttons, each with its devices.
 function selectionGroups() {
   return serve_('admin', 'selectionGroups', function () { return Bulk.groups(); });
-}
-
-function selectionDevices(key) {
-  return serve_('admin', 'selectionDevices', function () { return Bulk.devices(key); });
 }
 
 // Management → Bulk actions (T29): preview, then one transaction for the run.

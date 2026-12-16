@@ -138,10 +138,12 @@ test('selection buttons: each grade K to 12 and Transition, each school, each ro
   assert.strictEqual(g.ungraded, noGrade);
 });
 
-test('a group adds its devices: a grade only devices assigned to students in that grade; a school and a role within it by place', () => {
+test('a button carries its devices: a grade only devices assigned to students in that grade; a school and a role within it by place', () => {
   const app = makeApp({ as: ADMIN });
   const devs = app.rows('Devices');
-  const sel = (key) => app.call('selectionDevices', key).value.serials.slice().sort();
+  const g = app.call('selectionGroups').value;
+  const all = [].concat(g.grades, g.schools, g.roles);
+  const sel = (key) => all.find((x) => x.key === key).serials.slice().sort();
   const grade8 = devs.filter((d) => d.role === 'assigned' && studentTag(app, d.person) === '8').map((d) => d.serial).sort();
   assert.ok(grade8.length > 10);
   assert.deepStrictEqual(sel('grade:8'), grade8);
@@ -155,14 +157,12 @@ test('a group adds its devices: a grade only devices assigned to students in tha
   assert.ok(!sel('grade:8').some((s) => spares.includes(s)), 'a grade never pulls in spares');
   const staffDevs = devs.filter((d) => d.role === 'assigned' && app.rows('People').some((p) => p.email === d.person && p.role === 'staff')).map((d) => d.serial);
   assert.ok(staffDevs.length > 0 && !GRADE_KEYS.some((k) => sel(k).some((s) => staffDevs.includes(s))), 'a grade never pulls in staff devices');
-  assert.match(app.call('selectionDevices', 'grade:99').error, /Unknown group/);
-  assert.match(app.call('selectionDevices', 'role:NPS:toaster').error, /Unknown group/);
+  g.grades.concat(g.schools, g.roles).forEach((x) => assert.strictEqual(x.serials.length, x.count, x.key + ': the count is the number of devices'));
 });
 
 test('only admins build a selection', () => {
   const tech = makeApp({ as: 'astella@nssk12.org' });
   assert.match(tech.call('selectionGroups').error, /Only admins/);
-  assert.match(tech.call('selectionDevices', 'grade:8').error, /Only admins/);
 });
 
 test('preview covers a selection of any size and says how many go in a run; one run still takes at most 300', () => {

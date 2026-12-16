@@ -104,6 +104,14 @@
   .fixes { display: flex; flex-wrap: wrap; gap: 6px; }
   .empty { color: var(--mute); padding: 20px 0; }
   .switch { display: inline-flex; gap: 8px; align-items: center; }
+  /* T44: the selection step of Management -> Bulk actions. */
+  h3.step { font-size: 17px; color: var(--ink); margin: 16px 0 8px; }
+  .selrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+  .selrow .lab { color: var(--mute); min-width: 74px; font-size: 14px; }
+  .btn .cnt { opacity: .7; margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .sellist { max-height: 340px; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; padding: 0 12px; margin-bottom: 10px; }
+  .sellist td { padding-top: 4px; padding-bottom: 4px; }
+  .btn.x { padding: 1px 9px; }
   pre.report { white-space: pre-wrap; background: #1a1a1a; border: 1px solid var(--rule); padding: 10px; border-radius: 6px; font-size: 12.5px; }
   @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
 </style>
@@ -142,7 +150,11 @@
   var S = {
     tab: 'search', school: BOOT.tech.homeSchools[0] || 'NPS', group: 'laptops', q: '', list: null, sort: [], showAll: false,
     view: null, log: null, logQ: '', mgmt: 'status', status: null, techs: null, pending: null, busy: false,
-    audit: null, auditQ: '', auditLevel: '', showHidden: false, openList: {}, openEv: {}, ev: {}, flags: null
+    audit: null, auditQ: '', auditLevel: '', showHidden: false, openList: {}, openEv: {}, ev: {}, flags: null,
+    // Management -> Bulk actions (T44). sel is the selection: serials in the order they were added; it is
+    // not saved, it lives here until the bulk action runs. action/value are what the preview was made for;
+    // draft is what is typed in the value box now.
+    bulk: { action: 'unassign', value: '', draft: '', text: '', sel: [], plan: null, groups: null, info: null, members: {}, loadId: 0, rev: 0, note: '', progress: '', running: false }
   };
   if (BOOT.tech.admin && BOOT.tech.homeSchools.length > 1) S.school = BOOT.tech.homeSchools.indexOf('NPS') >= 0 ? 'NPS' : BOOT.tech.homeSchools[0];
 
@@ -287,6 +299,7 @@
     if (S.view) openView(S.view.kind, S.view.key, true);
     if (S.tab === 'log') loadLog();
     if (S.tab === 'audit') loadAudit();
+    if (bulkLive()) loadBulk();
   }
 
   // --- tabs -------------------------------------------------------------------------
@@ -955,6 +968,7 @@
     run('modelList').then(function (m) { S.models = m; if (S.tab === 'management') render(); }, fail('models'));
     run('districtState').then(function (d) { S.district = d; if (S.tab === 'management') render(); }, fail('district settings'));
     loadImportFiles();
+    if (S.mgmt === 'bulk') loadBulk();
   }
   function loadImportFiles() {
     run('importFiles').then(function (f) { S.impFiles = f; if (S.tab === 'management') render(); }, fail('the imports folder'));
@@ -968,6 +982,230 @@
       return '<tr><td>' + esc(f.name) + '</td><td class="num">' + (f.size < 1024 ? f.size + ' B' : Math.round(f.size / 1024) + ' KB') + '</td><td>' + esc(f.updated.slice(0, 16).replace('T', ' ')) + '</td>' +
         '<td><button class="btn" data-imp-file="' + esc(f.id) + '">Preview</button></td></tr>';
     }).join('') + '</tbody></table>' + (F.more ? '<p class="mute">' + F.more + ' older file' + (F.more === 1 ? '' : 's') + ' not listed.</p>' : '') + '<div class="actions"><a class="link" data-imp-refresh="1">Look again</a></div>';
+  }
+  // --- Management → Bulk actions: the selection, then the change (T44) ---------------------------
+  var BULK_PER_RUN = 300; // the preview says the real number (perRun); this is only for the help line
+  var SEL_ROWS = 200;     // rows of the selection list shown at once; the rest are counted
+  // The same rule as Bulk.serials on the server: any separator, a CSV's header words skipped, no repeats.
+  function bulkSerials(text) {
+    var seen = {};
+    return String(text || '').toUpperCase().split(/[\s,;"']+/).filter(function (t) {
+      if (!/^[A-Z0-9-]{4,30}$/.test(t) || /^SERIAL|^SERVICE|^TAG$/.test(t) || seen[t]) return false;
+      seen[t] = true;
+      return true;
+    });
+  }
+  function selSet() { var o = {}; S.bulk.sel.forEach(function (s) { o[s] = true; }); return o; }
+  function bulkLive() { return S.tab === 'management' && S.mgmt === 'bulk'; }
+  // The selection changed, so a preview made before it no longer matches.
+  function bulkChanged() { var B = S.bulk; B.plan = null; B.note = ''; B.rev++; }
+  function bulkBusy() {
+    if (S.bulk.running || (S.pending && /^bulk /.test(S.pending.doing || ''))) { toast('A bulk action is running or about to run. Wait for it, or click its button to cancel.'); return true; }
+    return false;
+  }
+  function drawSelection() { // the buttons and the list, in place (leaves what is typed alone)
+    var a = $('bbuttons'), l = $('bsel');
+    if (!bulkLive()) return;
+    if (a) a.innerHTML = bulkButtonsHtml();
+    if (l) l.innerHTML = bulkSelectionHtml();
+  }
+  function drawBulk() {
+    drawSelection();
+    var c = $('bchange');
+    if (bulkLive() && c) c.innerHTML = bulkChangeHtml();
+  }
+  // Which devices each button stands for arrives with the buttons (selectionGroups), in one call.
+  function bulkMembers(key) { return Promise.resolve(S.bulk.members[key] || []); }
+  function loadBulk() {
+    var B = S.bulk, id = ++B.loadId;
+    B.members = {};
+    run('selectionGroups').then(function (g) {
+      if (B.loadId !== id) return;
+      g.grades.concat(g.schools, g.roles).forEach(function (b) { B.members[b.key] = b.serials; });
+      B.groups = g; drawSelection();
+    }, fail('the selection buttons'));
+    run('searchList', '').then(function (r) { // every school: the list and the export need each selected device's details
+      if (B.loadId !== id) return;
+      var o = {}; r.devices.forEach(function (d) { o[d.serial] = d; });
+      B.info = o; drawSelection();
+    }, fail('the device list'));
+  }
+  function bulkButtonsHtml() {
+    var B = S.bulk, G = B.groups;
+    if (!G) return '<p><span class="shimmer"></span></p>';
+    var have = selSet();
+    var btn = function (b, label) {
+      var m = B.members[b.key], on = !!(m && m.length && m.every(function (s) { return have[s]; }));
+      return '<button class="btn' + (on ? ' on' : '') + '" data-sel-key="' + esc(b.key) + '"' + (b.count ? '' : ' disabled') +
+        ' title="' + (on ? 'All of these are selected. Click to take them out.' : 'Click to add these to the selection.') + '">' + esc(label) + '<span class="cnt">' + b.count + '</span></button>';
+    };
+    var row = function (lab, list, label) { return '<div class="selrow"><span class="lab">' + lab + '</span>' + list.map(function (b) { return btn(b, label(b)); }).join('') + '</div>'; };
+    var html = row('Grade', G.grades, function (b) { return b.label; }) + row('School', G.schools, function (b) { return b.label; }) +
+      '<div class="mute" style="margin:4px 0">Device role, within each school</div>';
+    G.schools.forEach(function (sc) {
+      var roles = G.roles.filter(function (r) { return r.school === sc.label; });
+      if (roles.length) html += row('<span class="chip sch">' + esc(sc.label) + '</span>', roles, function (r) { return ROLE_WORDS[r.role] || r.role; });
+    });
+    if (G.ungraded) html += '<p class="help">' + G.ungraded + (G.ungraded === 1 ? ' device belongs to a student with no grade on record; no grade button selects it.' : ' devices belong to students with no grade on record; no grade button selects them.') + '</p>';
+    return html;
+  }
+  function bulkSelectionHtml() {
+    var B = S.bulk, n = B.sel.length, info = B.info;
+    var html = '<div class="actions" style="align-items:center"><b id="bcount" style="font-size:17px">' + (n ? n + ' device' + (n === 1 ? '' : 's') + ' selected' : 'Nothing selected yet') + '</b>' +
+      '<button class="btn" data-sel-export="1"' + (n ? '' : ' disabled') + '>Export CSV</button><button class="btn" data-sel-clear="1"' + (n ? '' : ' disabled') + '>Clear</button></div>';
+    if (!n) return html;
+    return html + '<div class="sellist"><table><thead><tr><th>Serial</th><th>School</th><th>Device</th><th>Model</th><th></th></tr></thead><tbody>' + B.sel.slice(0, SEL_ROWS).map(function (sn) {
+      var d = info && info[sn];
+      return '<tr><td>' + deviceLink(sn) + '</td><td>' + (d ? '<span class="chip sch">' + esc(d.school) + '</span>' : '') + '</td><td>' +
+        (d ? statusChip(d) : info ? '<span class="bad">Not in the record</span>' : '') + '</td><td class="mute">' + esc(d ? shortModel(d.model) : '') + '</td>' +
+        '<td><button class="btn x" data-sel-rm="' + esc(sn) + '" title="Take ' + esc(sn) + ' out of the selection" aria-label="Take ' + esc(sn) + ' out of the selection">&#10005;</button></td></tr>';
+    }).join('') + '</tbody></table>' + (n > SEL_ROWS ? '<p class="mute">and ' + (n - SEL_ROWS) + ' more (all ' + n + ' are selected)</p>' : '') + '</div>';
+  }
+  function bulkChangeHtml() {
+    var B = S.bulk;
+    var valueBox = B.action === 'school' ? '<select id="bval">' + SCHOOLS.map(function (x) { return '<option' + (x === B.draft ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'
+      : B.action === 'role' ? '<select id="bval">' + Object.keys(ROLE_WORDS).filter(function (k) { return k !== 'assigned'; }).map(function (k) { return '<option value="' + k + '"' + (k === B.draft ? ' selected' : '') + '>' + esc(ROLE_WORDS[k]) + '</option>'; }).join('') + '</select>'
+      : B.action === 'room' ? '<input type="text" id="bval" placeholder="Room" value="' + esc(B.draft) + '">'
+      : B.action === 'delete' ? '<input type="text" id="bval" placeholder="Why (required), e.g. e-waste pickup" value="' + esc(B.draft) + '" style="width:280px">' : '';
+    var html = '<div class="actions"><select id="bact">' + [['unassign', 'Unassign'], ['school', 'Change school'], ['role', 'Change role'], ['room', 'Change room'], ['delete', 'Delete'], ['gadmin', 'Write the record to Google Admin']].map(function (a) {
+        return '<option value="' + a[0] + '"' + (a[0] === B.action ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select> ' + valueBox +
+      ' <button class="btn" data-bulk-preview="1">Preview</button></div>';
+    var BP = B.plan;
+    if (B.note) html += '<p class="bad" id="bnote">' + esc(B.note) + '</p>';
+    if (BP && !BP.ok) html += '<p class="bad">' + esc(BP.message) + '</p>';
+    if (BP && BP.ok) {
+      var c = BP.counts.change, per = BP.perRun || BULK_PER_RUN, runs = Math.ceil(c / per);
+      html += '<p>' + c + ' to change, ' + BP.counts.same + ' already so, ' + BP.counts.problem + ' with a problem.</p>' +
+        (BP.hint ? '<p class="warn">' + esc(BP.hint) + ' <a class="link" data-mgmt="rollover">Open Rollover</a></p>' : '') +
+        (c ? '<div class="actions"><button class="btn ' + (B.action === 'delete' ? 'danger' : 'pri') + '" data-bulk-run="1"' + (B.running ? ' disabled' : '') + '>' +
+          (runs > 1 ? 'Run on ' + c + ' devices in ' + runs + ' runs' : 'Run on ' + c + ' device' + (c === 1 ? '' : 's')) + '</button></div>' +
+          (runs > 1 ? '<p class="help">That is ' + runs + ' runs of up to ' + per + ' devices. Each run is its own Log entry with its own Undo.</p>' : '') : '') +
+        '<div id="bprog" class="mute">' + esc(B.progress) + '</div>' +
+        '<table><thead><tr><th>Serial</th><th></th></tr></thead><tbody>' +
+        BP.rows.map(function (r) { return '<tr><td>' + deviceLink(r.serial) + '</td><td>' + (r.status === 'problem' ? '<span class="bad">' + esc(r.text) + '</span>' : r.status === 'same' ? '<span class="mute">' + esc(r.text) + '</span>' : esc(r.text)) + '</td></tr>'; }).join('') +
+        '</tbody></table>';
+    }
+    return html;
+  }
+  // A button adds its devices to the selection; when all of them are already in, it takes them out.
+  function bulkToggle(key) {
+    var B = S.bulk;
+    if (bulkBusy()) return;
+    bulkMembers(key).then(function (serials) {
+      var have = selSet(), all = serials.length > 0 && serials.every(function (s) { return have[s]; });
+      if (all) { var drop = {}; serials.forEach(function (s) { drop[s] = true; }); B.sel = B.sel.filter(function (s) { return !drop[s]; }); }
+      else serials.forEach(function (s) { if (!have[s]) { have[s] = true; B.sel.push(s); } });
+      bulkChanged(); drawBulk();
+    }, fail('the selection'));
+  }
+  function bulkRemove(serial) {
+    if (bulkBusy()) return;
+    S.bulk.sel = S.bulk.sel.filter(function (s) { return s !== serial; });
+    bulkChanged(); drawBulk();
+  }
+  function bulkClear() {
+    if (bulkBusy()) return;
+    S.bulk.sel = []; bulkChanged(); drawBulk();
+  }
+  function bulkAdd() {
+    var B = S.bulk;
+    if (bulkBusy()) return;
+    var list = bulkSerials($('bser').value);
+    if (!list.length) { toast('No serials found in what was typed.'); return; }
+    var have = selSet(), added = 0;
+    list.forEach(function (s) { if (!have[s]) { have[s] = true; B.sel.push(s); added++; } });
+    var unknown = B.info ? list.filter(function (s) { return !B.info[s]; }) : [];
+    B.text = ''; $('bser').value = '';
+    bulkChanged(); drawBulk();
+    toast('Added ' + added + ' serial' + (added === 1 ? '' : 's') + (list.length > added ? '; ' + (list.length - added) + ' already in the selection' : '') +
+      (unknown.length ? '. Not in the record: ' + unknown.slice(0, 5).join(', ') + (unknown.length > 5 ? ' and ' + (unknown.length - 5) + ' more' : '') + '; Preview will mark them' : '') + '.');
+  }
+  // The selection as a CSV of what the page already holds for each device (no names), downloaded here.
+  function bulkExport() {
+    var B = S.bulk;
+    if (!B.sel.length) return;
+    if (!B.info) { toast('Still loading the device details. Try again in a moment.'); return; }
+    var cell = function (v) {
+      var t = String(v == null ? '' : v);
+      if (/^[=+\-@]/.test(t)) t = "'" + t; // never a formula when opened in a spreadsheet
+      return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    };
+    var rows = [['Serial', 'School', 'Role', 'Number', 'Room', 'Model']].concat(B.sel.map(function (s) { var d = B.info[s] || {}; return [s, d.school, d.role, d.number, d.room, d.model]; }));
+    var now = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    download('gansett-selection-' + now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + '.csv', rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n') + '\r\n');
+    toast(B.sel.length + ' device' + (B.sel.length === 1 ? '' : 's') + ' exported.');
+  }
+  function bulkPreview() {
+    var B = S.bulk;
+    if (bulkBusy()) return;
+    if (!B.sel.length) { toast('Select some devices first: use the buttons, or add serials.'); return; }
+    var rev = B.rev;
+    B.action = $('bact').value; B.value = $('bval') ? $('bval').value : ''; B.draft = B.value; B.note = '';
+    run('previewBulk', B.action, B.value, B.sel.join(' ')).then(function (p) { if (B.rev === rev) { B.plan = p; drawBulk(); } }, fail('preview'));
+  }
+  // Run only what the preview said would change, in consecutive runs of at most perRun (T44).
+  function bulkRun(btn) {
+    var B = S.bulk, P = B.plan;
+    if (btn.classList.contains('pending') || B.running || !P || !P.ok) return;
+    var todo = P.rows.filter(function (r) { return r.status === 'change'; }).map(function (r) { return r.serial; });
+    if (!todo.length) return;
+    var per = P.perRun || BULK_PER_RUN, chunks = [], action = B.action, value = B.value;
+    for (var i = 0; i < todo.length; i += per) chunks.push(todo.slice(i, i + per));
+    var go = function () { act(btn, 'Done', function () { return runBulkParts(B, action, value, chunks); }, 'bulk ' + action); };
+    if (action !== 'delete') go();
+    else confirmBox('Delete ' + todo.length + ' devices?', 'They leave inventory and Google Admin deprovisions each one. Undo puts the records back, but a deprovisioned Chromebook must be re-enrolled.' +
+      (chunks.length > 1 ? ' This runs as ' + chunks.length + ' runs, each with its own Undo.' : ''), 'Delete them').then(function (yes) { if (yes) go(); });
+  }
+  function runBulkParts(B, action, value, chunks) {
+    var M = chunks.length, results = [], i = 0;
+    var say = function (text) {
+      B.progress = text;
+      var e = $('bprog'), b = document.querySelector('[data-bulk-run] .txt');
+      if (e) e.textContent = text;
+      if (b && text) b.textContent = text;
+    };
+    var end = function () { B.running = false; say(''); };
+    B.running = true;
+    if (M === 1) { // one run: the same single call as before, no part numbers
+      return run('runBulk', action, value, chunks[0].join(' ')).then(function (r) {
+        end();
+        if (r && r.ok) { B.sel = []; bulkChanged(); }
+        drawBulk();
+        return r;
+      }, function (e) { end(); drawBulk(); throw e; });
+    }
+    function stopAt(n, why) {
+      var done = {};
+      chunks.slice(0, n - 1).forEach(function (c) { c.forEach(function (s) { done[s] = true; }); });
+      B.sel = B.sel.filter(function (s) { return !done[s]; });
+      bulkChanged();
+      var text = 'Stopped at run ' + n + ' of ' + M + ': ' + String(why || 'no reason given').replace(/\.\s*$/, '') + '. ' +
+        (n === 1 ? 'Nothing was changed.' : n === 2 ? 'Run 1 is done and has its own Undo in the Log; no copy after was made.'
+          : 'Runs 1 to ' + (n - 1) + ' are done and each has its own Undo in the Log; no copy after was made.');
+      B.note = text;
+      end(); drawBulk();
+      return { ok: false, message: text };
+    }
+    function next() {
+      if (i >= M) {
+        var ran = 0, said = [], copies = [];
+        chunks.forEach(function (c) { ran += c.length; });
+        results.forEach(function (r, k) {
+          if (r.message && r.message !== 'Saved.') said.push('Run ' + (k + 1) + ': ' + r.message);
+          copies = copies.concat(r.copies || []);
+        });
+        B.sel = []; bulkChanged(); end(); drawBulk();
+        return { ok: true, message: 'Saved. ' + ran + ' devices in ' + M + ' runs, each with its own Undo in the Log.' + (said.length ? ' ' + said.join(' ') : ''), copies: copies };
+      }
+      var n = i + 1;
+      say('Run ' + n + ' of ' + M + '…');
+      return run('runBulk', action, value, chunks[i].join(' '), { part: n, of: M }).then(function (r) {
+        if (!r || !r.ok) return stopAt(n, r && r.message);
+        results.push(r); i++;
+        return next();
+      }, function (e) { return stopAt(n, (e && e.message) || String(e)); });
+    }
+    return next();
   }
   function mgmtPage() {
     var sub = '<div class="subtabs">' + [['status', 'Status'], ['techs', 'Technicians'], ['import', 'Import'], ['bulk', 'Bulk actions'], ['rollover', 'Rollover'], ['flags', 'Audit flags'], ['models', 'Models'], ['district', 'District'], ['archive', 'Archive'], ['exports', 'Exports']].map(function (t) {
@@ -1013,24 +1251,14 @@
           (P.counts['new'] ? '<div class="actions"><button class="btn pri" data-imp-run="1">Import ' + P.counts['new'] + ' device' + (P.counts['new'] === 1 ? '' : 's') + '</button></div>' : '');
       }
     } else if (S.mgmt === 'bulk') {
-      var B = S.bulk || (S.bulk = { action: 'unassign', value: '', text: '', plan: null });
-      var valueBox = B.action === 'school' ? '<select id="bval">' + SCHOOLS.map(function (x) { return '<option' + (x === B.value ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'
-        : B.action === 'role' ? '<select id="bval">' + Object.keys(ROLE_WORDS).filter(function (k) { return k !== 'assigned'; }).map(function (k) { return '<option value="' + k + '"' + (k === B.value ? ' selected' : '') + '>' + esc(ROLE_WORDS[k]) + '</option>'; }).join('') + '</select>'
-        : B.action === 'room' ? '<input type="text" id="bval" placeholder="Room" value="' + esc(B.value) + '">'
-        : B.action === 'delete' ? '<input type="text" id="bval" placeholder="Why (required), e.g. e-waste pickup" value="' + esc(B.value) + '" style="width:280px">' : '';
-      html += '<p class="help">Paste serials (any separator, or a CSV with a serial column), pick one change, Preview, then Run. The run is one Log entry; its Undo puts every device back.</p>' +
-        '<textarea id="bser" rows="6" style="width:100%;font-family:monospace" placeholder="5CD123ABC, 5CD456DEF ...">' + esc(B.text) + '</textarea>' +
-        '<div class="actions"><select id="bact">' + [['unassign', 'Unassign'], ['school', 'Change school'], ['role', 'Change role'], ['room', 'Change room'], ['delete', 'Delete'], ['gadmin', 'Write the record to Google Admin']].map(function (a) {
-          return '<option value="' + a[0] + '"' + (a[0] === B.action ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select> ' + valueBox +
-        ' <button class="btn" data-bulk-preview="1">Preview</button></div>';
-      var BP = B.plan;
-      if (BP && !BP.ok) html += '<p class="bad">' + esc(BP.message) + '</p>';
-      if (BP && BP.ok) {
-        html += '<p>' + BP.counts.change + ' to change, ' + BP.counts.same + ' already so, ' + BP.counts.problem + ' with a problem.</p>' +
-          (BP.hint ? '<p class="warn">' + esc(BP.hint) + ' <a class="link" data-mgmt="rollover">Open Rollover</a></p>' : '') + '<table><thead><tr><th>Serial</th><th></th></tr></thead><tbody>' +
-          BP.rows.map(function (r) { return '<tr><td>' + deviceLink(r.serial) + '</td><td>' + (r.status === 'problem' ? '<span class="bad">' + esc(r.text) + '</span>' : r.status === 'same' ? '<span class="mute">' + esc(r.text) + '</span>' : esc(r.text)) + '</td></tr>'; }).join('') +
-          '</tbody></table>' + (BP.counts.change ? '<div class="actions"><button class="btn ' + (B.action === 'delete' ? 'danger' : 'pri') + '" data-bulk-run="1">Run on ' + BP.counts.change + ' device' + (BP.counts.change === 1 ? '' : 's') + '</button></div>' : '');
-      }
+      html += '<p class="help">Build a selection with the buttons or by adding serials, pick one change, Preview, then Run. Each run is one Log entry, and its Undo puts every device back. ' +
+        'A selection over ' + BULK_PER_RUN + ' devices runs in several runs, each with its own Undo.</p>' +
+        '<h3 class="step">1. Select the devices</h3><div id="bbuttons">' + bulkButtonsHtml() + '</div>' +
+        '<h3>Add serials</h3><p class="help">Any separator, or a CSV with a serial column.</p>' +
+        '<textarea id="bser" rows="3" style="width:100%;font-family:monospace" placeholder="5CD123ABC, 5CD456DEF ...">' + esc(S.bulk.text) + '</textarea>' +
+        '<div class="actions"><button class="btn" data-sel-add="1">Add serials</button></div>' +
+        '<div id="bsel">' + bulkSelectionHtml() + '</div>' +
+        '<h3 class="step">2. Choose the change</h3><div id="bchange">' + bulkChangeHtml() + '</div>';
     } else if (S.mgmt === 'rollover') {
       var R = S.roll;
       html += '<p class="help">The summer run, for every school at once, after the nightly copy has picked up next year\'s schools from IIQ. A student now at another school takes their device along (its school, OU and location follow), except from schools set to keep their devices (the ROLLOVER_STAY setting), where it stays as a spare. Deactivated accounts lose their devices to spares. Each Run writes up to 300 devices as one Log entry with one Undo.</p>' +
@@ -1180,7 +1408,7 @@
     if ((el = t.closest('[data-export-table]'))) { exportDialog(el.getAttribute('data-export-table')); return; }
     if (t.closest('[data-hash]')) { hashDialog(); return; }
     if (t.closest('[data-report]')) { report('', 'Report a problem from the Log tab'); return; }
-    if ((el = t.closest('[data-mgmt]'))) { S.mgmt = el.getAttribute('data-mgmt'); render(); return; }
+    if ((el = t.closest('[data-mgmt]'))) { S.mgmt = el.getAttribute('data-mgmt'); render(); if (S.mgmt === 'bulk') loadBulk(); return; }
     if ((el = t.closest('[data-writes]'))) {
       if (el.getAttribute('data-writes') === 'on') { run('setGAdminWrites', true).then(function () { toast('Google Admin writes are on.'); loadMgmt(); }, fail('writes on')); return; }
       modal('<h2>Turn Google Admin writes off</h2><p class="help">Technicians keep working: changes go to the master record and the Log, and their Google Admin half waits until writes are on again.</p><input type="text" id="why" placeholder="Why (required)" style="width:100%"><div class="actions"><button class="btn danger" id="ok">Turn writes off</button></div>', function (m, close) {
@@ -1198,24 +1426,13 @@
       }, 'rollover');
       return;
     }
-    if (t.closest('[data-bulk-preview]')) {
-      var Bq = S.bulk;
-      Bq.text = $('bser').value; Bq.action = $('bact').value; Bq.value = $('bval') ? $('bval').value : '';
-      run('previewBulk', Bq.action, Bq.value, Bq.text).then(function (p) { Bq.plan = p; render(); }, fail('preview'));
-      return;
-    }
-    if ((el = t.closest('[data-bulk-run]'))) {
-      if (el.classList.contains('pending')) return;
-      var Br = S.bulk, bbtn = el;
-      var go = function () {
-        act(bbtn, 'Done', function () {
-          return run('runBulk', Br.action, Br.value, Br.text).then(function (r) { if (r && r.ok) { Br.plan = null; Br.text = ''; } return r; });
-        }, 'bulk ' + Br.action);
-      };
-      if (Br.action !== 'delete') go();
-      else confirmBox('Delete ' + Br.plan.counts.change + ' devices?', 'They leave inventory and Google Admin deprovisions each one. Undo puts the records back, but a deprovisioned Chromebook must be re-enrolled.', 'Delete them').then(function (yes) { if (yes) go(); });
-      return;
-    }
+    if ((el = t.closest('[data-sel-key]'))) { bulkToggle(el.getAttribute('data-sel-key')); return; }
+    if ((el = t.closest('[data-sel-rm]'))) { bulkRemove(el.getAttribute('data-sel-rm')); return; }
+    if (t.closest('[data-sel-clear]')) { bulkClear(); return; }
+    if (t.closest('[data-sel-add]')) { bulkAdd(); return; }
+    if (t.closest('[data-sel-export]')) { bulkExport(); return; }
+    if (t.closest('[data-bulk-preview]')) { bulkPreview(); return; }
+    if ((el = t.closest('[data-bulk-run]'))) { bulkRun(el); return; }
     if (t.closest('[data-imp-refresh]')) { S.impFiles = null; render(); loadImportFiles(); return; }
     if ((el = t.closest('[data-imp-file]'))) {
       run('importFileText', el.getAttribute('data-imp-file')).then(function (f) {
@@ -1438,11 +1655,14 @@
   });
   document.addEventListener('input', function (ev) {
     if (ev.target.id === 'q') { S.q = ev.target.value; S.showAll = false; renderResults(); }
+    if (ev.target.id === 'bser') S.bulk.text = ev.target.value;
+    if (ev.target.id === 'bval') S.bulk.draft = ev.target.value;
     if (ev.target.id === 'auditq') { S.auditQ = ev.target.value; var ap = ev.target.selectionStart; render(); var ab = $('auditq'); ab.focus(); ab.setSelectionRange(ap, ap); }
     if (ev.target.id === 'logq') { S.logQ = ev.target.value; var pos = ev.target.selectionStart; render(); var b = $('logq'); b.focus(); b.setSelectionRange(pos, pos); }
   });
   document.addEventListener('change', function (ev) {
-    if (ev.target.id === 'bact') { S.bulk.text = $('bser').value; S.bulk.action = ev.target.value; S.bulk.value = ''; S.bulk.plan = null; render(); }
+    if (ev.target.id === 'bact') { S.bulk.action = ev.target.value; S.bulk.value = ''; S.bulk.draft = ''; bulkChanged(); drawBulk(); }
+    if (ev.target.id === 'bval') S.bulk.draft = ev.target.value;
     if (ev.target.id === 'impfile' && ev.target.files[0]) {
       var fr = new FileReader();
       fr.onload = function () { S.impText = String(fr.result); S.imp = null; render(); };

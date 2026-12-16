@@ -32,6 +32,8 @@ Click through the page in a browser (unassign with its 10-second undo, cancel, u
 
 `?selftest=1` makes the preview server add `preview/selftest.js`; the Apps Script page never has it. Restart the preview before a second run (it changes the data).
 
+The self-test includes Management → Bulk actions' selection step (T44): grade, school and role buttons, ✕, Add serials, a small run, and NPS (over 300 devices) in 2 runs, once with run 2 made to fail and once in full. `?selftest=shot-bulk` runs no checks: it builds a selection and a preview on that tab and stops, for a screenshot (`app/preview/shot-bulk.png`; same Chrome command as above, `--window-size=1400,1500 --virtual-time-budget=20000`). Start the preview with `--sample` to be sure it serves only the committed F1 fixtures.
+
 ## Folders
 
 - `apps-script/`: what goes to Google (`.claspignore` allow-lists it). One shared global scope, so modules are objects (`Core`, `Store`, `Gate`, `Services`, `Jobs`); top-level functions without a trailing `_` are the page's API, and each one passes the gate.

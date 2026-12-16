@@ -49,35 +49,33 @@ var Bulk = {
     return devs.filter(function (d) { return d.school === r[1] && d.role === r[2]; });
   },
 
+  // One read of the record answers every button: its count and its devices (the page
+  // keeps them, so a click never waits on the server).
   groups: function () {
     var ctx = Actions.context();
     var grades = Bulk.GRADE_KEYS.map(function (g) {
       var key = 'grade:' + g;
-      return { key: key, label: g === 'T' ? 'Transition' : g, count: Bulk.groupSerials_(ctx, key).length };
+      var serials = Bulk.groupSerials_(ctx, key).map(function (d) { return d.serial; });
+      return { key: key, label: g === 'T' ? 'Transition' : g, count: serials.length, serials: serials };
     });
     var schools = {}, roles = {}, order = [];
     ctx.devices.forEach(function (d) {
       if (!d.school) return;
-      schools[d.school] = (schools[d.school] || 0) + 1;
+      (schools[d.school] || (schools[d.school] = [])).push(d.serial);
       var k = d.school + ':' + d.role;
-      if (!roles[k]) { roles[k] = { key: 'role:' + k, school: d.school, role: d.role, count: 0 }; order.push(k); }
+      if (!roles[k]) { roles[k] = { key: 'role:' + k, school: d.school, role: d.role, count: 0, serials: [] }; order.push(k); }
       roles[k].count++;
+      roles[k].serials.push(d.serial);
     });
     var ungraded = ctx.devices.filter(function (d) {
       return d.role === 'assigned' && d.person && Bulk.gradeKeyOf_(ctx.people[d.person]) === '';
     }).length;
     return {
       grades: grades,
-      schools: Core.SCHOOLS.filter(function (x) { return schools[x]; }).map(function (x) { return { key: 'school:' + x, label: x, count: schools[x] }; }),
+      schools: Core.SCHOOLS.filter(function (x) { return schools[x]; }).map(function (x) { return { key: 'school:' + x, label: x, count: schools[x].length, serials: schools[x] }; }),
       roles: order.map(function (k) { return roles[k]; }),
       ungraded: ungraded
     };
-  },
-
-  devices: function (key) {
-    var list = Bulk.groupSerials_(Actions.context(), key);
-    if (!list) throw Debug.userError('Unknown group.');
-    return { serials: list.map(function (d) { return d.serial; }) };
   },
 
   serials: function (text) {

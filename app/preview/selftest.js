@@ -36,6 +36,28 @@
     };
   }
   function check(ok, msg) { if (!ok) throw new Error(msg); }
+  function btnCount(b) { return Number(b.querySelector('.cnt').textContent); }
+  function selected() { var m = /^(\d+) devices? selected/.exec(($('#bcount') || {}).textContent || ''); return m ? Number(m[1]) : 0; }
+  // Makes one part of a bulk action fail, as an outage would: the page's own call to runBulk
+  // for run n throws. Returns the function that puts google.script.run back.
+  function breakRunBulkPart(n) {
+    var real = window.google.script.run;
+    window.google.script.run = (function make(ok, fail) {
+      return new Proxy({}, { get: function (_, name) {
+        if (name === 'withSuccessHandler') return function (f) { return make(f, fail); };
+        if (name === 'withFailureHandler') return function (f) { return make(ok, f); };
+        return function () {
+          var args = arguments;
+          if (name === 'runBulk' && args[3] && args[3].part === n) { setTimeout(function () { fail(new Error('Simulated outage')); }, 0); return; }
+          var r = real;
+          if (ok) r = r.withSuccessHandler(ok);
+          if (fail) r = r.withFailureHandler(fail);
+          r[name].apply(r, args);
+        };
+      } });
+    })(null, null);
+    return function () { window.google.script.run = real; };
+  }
 
   var steps = [
     step('search list loads', function () {
@@ -302,21 +324,109 @@
         return wait(10800).then(function () { return waitFor('imported', function () { return !$('[data-imp-run]') && said; }, 10000); });
       }).then(function (said) { return said + '; ' + toasts(); });
     }),
-    step('Management: Bulk actions previews and runs a room change', function () {
+    step('Management: Bulk actions: a grade button selects its devices; a second click takes them out', function () {
       $('[data-mgmt=bulk]').click();
-      return waitFor('bulk box', function () { return $('#bser'); }).then(function (box) {
-        box.value = 'FXVM0SD FXHRBRU';
-        var sel = $('#bact'); sel.value = 'room'; sel.dispatchEvent(new Event('change', { bubbles: true }));
-        return waitFor('room box', function () { return $('#bval'); });
-      }).then(function (v) {
-        v.value = 'B12';
+      return waitFor('grade 5 button with its count', function () { var b = $('[data-sel-key="grade:5"]'); return b && b.querySelector('.cnt') && b; }).then(function (b) {
+        var n = btnCount(b);
+        check(n > 0, 'grade 5 has no devices');
+        b.click();
+        return waitFor('grade 5 selected', function () { return selected() === n; }).then(function () {
+          check($('[data-sel-key="grade:5"]').classList.contains('on'), 'the grade 5 button is not on');
+          check(!$('[data-sel-key="grade:6"]').classList.contains('on'), 'the grade 6 button is on');
+          $('[data-sel-key="grade:5"]').click();
+          return waitFor('empty again', function () { return selected() === 0 && /Nothing selected yet/.test($('#bsel').textContent); });
+        }).then(function () { check(!$('[data-sel-key="grade:5"]').classList.contains('on'), 'the grade 5 button is still on'); return 'grade 5: ' + n + ' devices in, then out'; });
+      });
+    }),
+    step('Management: Bulk actions: a school role button (NPS Spare) selects its devices; ✕ takes one out', function () {
+      return waitFor('NPS spare button', function () { return $('[data-sel-key="role:NPS:spare"]'); }).then(function (b) {
+        check(/Spare/.test(b.textContent), 'the role button says ' + b.textContent);
+        var n = btnCount(b);
+        check(n > 1, 'NPS has ' + n + ' spares');
+        b.click();
+        return waitFor('spares selected', function () { return selected() === n; }).then(function () {
+          check($('[data-sel-key="role:NPS:spare"]').classList.contains('on'), 'the NPS Spare button is not on');
+          check($$('[data-sel-rm]').length === n, 'the list shows ' + $$('[data-sel-rm]').length + ' rows for ' + n);
+          $('[data-sel-rm]').click();
+          return waitFor('one fewer', function () { return selected() === n - 1; });
+        }).then(function () {
+          check(!$('[data-sel-key="role:NPS:spare"]').classList.contains('on'), 'the NPS Spare button is still on with a device out');
+          return 'NPS Spare: ' + n + ', then ' + (n - 1);
+        });
+      });
+    }),
+    step('Management: Bulk actions: Add serials joins the selection (an unknown one is flagged)', function () {
+      var before = selected();
+      type($('#bser'), 'FXVM0SD fxhrbru NOSUCH99');
+      $('[data-sel-add]').click();
+      return waitFor('three added', function () { return selected() === before + 3 && /Added 3 serials/.test(toasts()) && /Not in the record: NOSUCH99/.test(toasts()); }).then(function () {
+        check($('#bser').value === '', 'the box was not emptied');
+        check(/Not in the record/.test($('#bsel').textContent), 'the list does not flag the unknown serial');
+        return toasts();
+      });
+    }),
+    step('Management: Bulk actions: Preview and Run a room change on a small selection (one run, no part numbers)', function () {
+      var n = selected();
+      var sel = $('#bact'); sel.value = 'room'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      return waitFor('room box', function () { return $('#bval'); }).then(function (v) {
+        type(v, 'B12');
         $('[data-bulk-preview]').click();
         return waitFor('run button', function () { return $('[data-bulk-run]'); });
       }).then(function (b) {
         var said = b.textContent;
+        check(said === 'Run on ' + (n - 1) + ' devices', 'the run button says "' + said + '" for ' + n + ' selected, one not in the record');
+        check(/1 with a problem/.test($('#bchange').textContent), 'the unknown serial is not a problem');
         b.click();
-        return wait(10800).then(function () { return waitFor('done', function () { return !$('[data-bulk-run]') && said; }, 10000); });
+        return wait(10800).then(function () { return waitFor('done', function () { return selected() === 0 && !$('[data-bulk-run]') && said; }, 10000); });
       }).then(function (said) { return said + '; ' + toasts(); });
+    }),
+    step('Management: Bulk actions: NPS (over 300 devices) runs in 2 runs; run 2 fails, so the rest stays selected', function () {
+      return waitFor('NPS button', function () { return $('[data-sel-key="school:NPS"]'); }).then(function (b) {
+        var n = btnCount(b);
+        check(n > 300, 'NPS has only ' + n + ' devices');
+        b.click();
+        return waitFor('NPS selected', function () { return selected() === n && $('[data-sel-key="school:NPS"]').classList.contains('on'); }).then(function () {
+          check($$('[data-sel-rm]').length === 200 && /and \d+ more/.test($('#bsel').textContent), 'the list is not capped at 200 rows');
+          type($('#bval'), 'B13');
+          $('[data-bulk-preview]').click();
+          return waitFor('run button', function () { return $('[data-bulk-run]'); });
+        }).then(function (run) {
+          check(run.textContent === 'Run on ' + n + ' devices in 2 runs', 'the run button says "' + run.textContent + '"');
+          var restore = breakRunBulkPart(2);
+          run.click();
+          return wait(10800).then(function () { return waitFor('stopped', function () { return $('#bnote') && /^Stopped at run 2 of 2: Simulated outage\. Run 1 is done and has its own Undo in the Log; no copy after was made\.$/.test($('#bnote').textContent); }, 10000); })
+            .then(function () { restore(); });
+        }).then(function () {
+          check(selected() === n - 300, 'the selection holds ' + selected() + ', expected ' + (n - 300) + ' (the devices of run 1 are out)');
+          return 'stopped at run 2; ' + selected() + ' of ' + n + ' still selected';
+        });
+      });
+    }),
+    step('Management: Bulk actions: add NPS back and run all of it in 2 runs; the selection clears', function () {
+      var n = btnCount($('[data-sel-key="school:NPS"]'));
+      $('[data-sel-key="school:NPS"]').click();
+      return waitFor('all NPS selected', function () { return selected() === n && $('[data-sel-key="school:NPS"]').classList.contains('on'); }).then(function () {
+        type($('#bval'), 'B14');
+        $('[data-bulk-preview]').click();
+        return waitFor('run button', function () { return $('[data-bulk-run]'); });
+      }).then(function (run) {
+        check(run.textContent === 'Run on ' + n + ' devices in 2 runs', 'the run button says "' + run.textContent + '"');
+        run.click();
+        return wait(10800).then(function () { return waitFor('both runs done', function () { return selected() === 0 && !$('[data-bulk-run]') && /Saved\. \d+ devices in 2 runs, each with its own Undo/.test(toasts()) && toasts(); }, 20000); });
+      });
+    }),
+    step('Management: Bulk actions: the Log shows "(run 1 of 2)" and "(run 2 of 2)"', function () {
+      $('[data-tab=log]').click();
+      return waitFor('log box', function () { return $('#logq'); }).then(function (box) {
+        type(box, 'B14');
+        return waitFor('both runs in the Log', function () { // the Log is read again when the tab opens
+          var t = $('main').textContent;
+          return /Bulk: Change room to B14 \(run 1 of 2\)/.test(t) && /Bulk: Change room to B14 \(run 2 of 2\)/.test(t) && $$('main tbody tr').length;
+        }, 15000);
+      }).then(function (n) {
+        $('[data-tab=management]').click(); // back, for the Management steps below
+        return n + ' rows for "B14"';
+      });
     }),
     step('Management: Rollover dry run answers', function () {
       $('[data-mgmt=rollover]').click();
@@ -449,8 +559,35 @@
     })
   ];
 
+  // ?selftest=shot-bulk: no checks, just builds a selection and a preview on Management -> Bulk actions
+  // and stops there, for a screenshot (see app/README.md).
+  var shot = /[?&]selftest=shot-bulk/.test(location.search);
+  var shotSteps = [
+    step('open Bulk actions and build a selection', function () {
+      $('[data-tab=management]').click();
+      return waitFor('Bulk actions tab', function () { return $('[data-mgmt=bulk]'); }).then(function (b) {
+        b.click();
+        return waitFor('buttons', function () { return $('[data-sel-key="grade:6"]') && $('[data-sel-key="role:NPS:spare"]'); });
+      }).then(function () {
+        $('[data-sel-key="grade:6"]').click();
+        return waitFor('grade 6', function () { return selected() > 0; });
+      }).then(function () {
+        $('[data-sel-key="role:NPS:spare"]').click();
+        return waitFor('spares', function () { return $('[data-sel-key="role:NPS:spare"]').classList.contains('on'); });
+      }).then(function () {
+        var sel = $('#bact'); sel.value = 'room'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+        return waitFor('room box', function () { return $('#bval'); });
+      }).then(function (v) {
+        type(v, 'B12');
+        $('[data-bulk-preview]').click();
+        return waitFor('run button', function () { return $('[data-bulk-run]'); });
+      }).then(function () { window.scrollTo(0, 0); });
+    })
+  ];
+
   window.addEventListener('load', function () {
-    steps.reduce(function (p, s) { return p.then(s); }, wait(300)).then(function () {
+    (shot ? shotSteps : steps).reduce(function (p, s) { return p.then(s); }, wait(300)).then(function () {
+      if (shot) return;
       var pre = document.createElement('pre');
       pre.id = 'selftest';
       pre.textContent = 'SELFTEST\n' + out.join('\n') + '\nPAGE ERRORS: ' + (errors.join(' | ') || 'none') + '\nSELFTEST END';
