@@ -66,10 +66,17 @@ var Actions = {
       if (d && String(seen[serial]) !== d.updated) out.push(d.serial);
     });
     if (!out.length) return null;
-    var log = Store.read('Log');
+    // The newest Record entry of each: find the rows from two columns, then read just those.
+    var want = {}, lastRow = {};
+    out.forEach(function (s) { want[s] = true; });
+    Store.findLogRows(['serial', 'system'], function (o, row) {
+      if (o.system === 'Record' && want[o.serial]) lastRow[o.serial] = row;
+      return false;
+    });
+    var bySerial = {};
+    Store.readLogRows(Object.keys(lastRow).map(function (s) { return lastRow[s]; })).forEach(function (r) { bySerial[r.serial] = r; });
     return out.map(function (serial) {
-      var last = null;
-      for (var i = log.length - 1; i >= 0; i--) if (log[i].serial === serial && log[i].system === 'Record') { last = log[i]; break; }
+      var last = bySerial[serial] || null;
       return { serial: serial, by: last ? last.tech : '', when: last ? last.when : '', action: last ? last.action : '' };
     });
   },
@@ -611,12 +618,15 @@ var Actions = {
   // --- undo (T15) -------------------------------------------------------------
 
   undoContext: function (txId, onlySerial) {
-    var log = Store.read('Log');
-    var txRows = log.filter(function (r) { return r.txId === txId; });
-    if (!txRows.length) throw Debug.userError('No transaction ' + String(txId).slice(0, 40) + ' in the Log.');
-    var last = log.length;
-    for (var i = log.length - 1; i >= 0; i--) if (log[i].txId === txId) { last = i; break; }
-    var laterRows = log.slice(last + 1).filter(function (r) { return r.txId !== txId; });
+    var txNums = Store.findLogRows(['txId'], function (o) { return o.txId === txId; });
+    if (!txNums.length) throw Debug.userError('No transaction ' + String(txId).slice(0, 40) + ' in the Log.');
+    var txRows = Store.readLogRows(txNums);
+    // What came after it matters only for the devices it touched, and only their Record rows.
+    var touched = {};
+    txRows.forEach(function (r) { if (r.serial) touched[r.serial] = true; });
+    var laterRows = Store.readLogRows(Store.findLogRows(['serial', 'system'], function (o) {
+      return o.system === 'Record' && touched[o.serial] === true;
+    }, txNums[txNums.length - 1] + 1)).filter(function (r) { return r.txId !== txId; });
     var ctx = Actions.context();
     var current = {};
     var archive = Store.read('Deleted_Devices');
@@ -650,7 +660,8 @@ var Actions = {
     opts = opts || {};
     txId = String(txId);
     var also = (opts.alsoUnassign || []).map(Actions.serial);
-    var first = Store.read('Log').filter(function (r) { return r.txId === txId; })[0];
+    var firstRow = Store.findLogRows(['txId'], function (o) { return o.txId === txId; })[0];
+    var first = firstRow ? Store.readLogRows([firstRow])[0] : null;
     if (!first) throw Debug.userError('No transaction ' + txId.slice(0, 40) + ' in the Log.');
     return Actions.run(tech, 'Undo ' + first.action.replace(/^Undo /, ''), null, function () {
       var u = Actions.undoContext(txId, onlySerial);

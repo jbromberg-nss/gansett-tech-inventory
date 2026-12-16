@@ -140,8 +140,8 @@ function addDevice(record) {
 
 // --- tech: Log ----------------------------------------------------------------
 
-function logList(limit) {
-  return serve_('tech', 'logList', function () { return Views.logList(limit); });
+function logList(limit, query) {
+  return serve_('tech', 'logList', function () { return Views.logList(limit, query); });
 }
 
 function undoPreview(txId, serial) {
@@ -166,6 +166,15 @@ function previewArchive(settings) {
 
 function saveArchive(settings) {
   return serve_('admin', 'saveArchive', function (tech) { return Archive.save(tech, settings); });
+}
+
+// Management -> Archive: remove Log rows older than N years (T43, T45).
+function previewLogTrim(years) {
+  return serve_('admin', 'previewLogTrim', function () { return LogSize.preview(years); });
+}
+
+function runLogTrim(years) {
+  return serve_('admin', 'runLogTrim', function (tech) { return LogSize.run(tech, years); });
 }
 
 function archiveNow() {

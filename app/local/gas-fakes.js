@@ -44,6 +44,16 @@ class FakeSheet {
   getName() { return this.name; }
   getSheetId() { return this.id; }
   getLastRow() { return this.rows.length; }
+  // The grid Google counts against the 20 million cells: a new tab is 1000 x 26 until
+  // columns are deleted; rows grow as rows are appended. maxRowsOverride lets a test
+  // stand in for a very long Log without building it.
+  getMaxRows() { return this.maxRowsOverride || Math.max(1000, this.rows.length); }
+  getMaxColumns() { return this.maxCols === undefined ? 26 : this.maxCols; }
+  deleteColumns(start, n) {
+    if (n >= this.getMaxColumns()) throw new Error('fake Sheets: cannot delete every column');
+    this.maxCols = this.getMaxColumns() - n;
+    this.rows.forEach((r) => r.splice(start - 1, n));
+  }
   width() { return this.rows.reduce((w, r) => Math.max(w, r.length), 0); }
   getDataRange() {
     const w = Math.max(1, this.width());
@@ -106,6 +116,35 @@ function fakeSheetsService(books) {
   };
   return {
     Spreadsheets: {
+      Values: {
+        // values.batchGet: the rows of each range, trailing empty cells and rows
+        // left out as the real API leaves them. Counted so tests can see how many calls a view makes.
+        batchGet(spreadsheetId, args) {
+          const book = books[spreadsheetId];
+          if (!book) throw new Error('fake Sheets: no spreadsheet ' + spreadsheetId);
+          book.batchGets = (book.batchGets || 0) + 1;
+          const ranges = (args && args.ranges) || [];
+          if (ranges.length > 100) throw new Error('fake Sheets: too many ranges in one request');
+          return {
+            spreadsheetId,
+            valueRanges: ranges.map((range) => {
+              const m = /^'?([^'!]+)'?!([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(range);
+              if (!m) throw new Error('fake Sheets: cannot read range ' + range);
+              const sheet = book.getSheetByName(m[1]);
+              if (!sheet) throw new Error('fake Sheets: no sheet ' + m[1]);
+              const col = (L) => L.split('').reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+              const rows = [];
+              for (let r = Number(m[3]); r <= Number(m[5]); r++) {
+                const cells = (sheet.rows[r - 1] || []).slice(col(m[2]) - 1, col(m[4])).map((v) => (v === undefined ? '' : v));
+                while (cells.length && cells[cells.length - 1] === '') cells.pop();
+                rows.push(cells);
+              }
+              while (rows.length && !rows[rows.length - 1].length) rows.pop();
+              return { range, majorDimension: 'ROWS', values: rows };
+            })
+          };
+        }
+      },
       batchUpdate(resource, spreadsheetId) {
         const book = books[spreadsheetId];
         if (!book) throw new Error('fake Sheets: no spreadsheet ' + spreadsheetId);

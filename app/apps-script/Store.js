@@ -23,6 +23,121 @@ var Store = {
     return sh;
   },
 
+  // --- the Log, read by window (T43, T45) --------------------------------------
+  // The Log keeps every school year and grows for good, so nothing reads it whole:
+  // the newest rows by range, one or two columns to find rows, then just those rows.
+  // (Every other tab is small and still comes whole through read().)
+  LOG_BLOCK: 5000,      // rows per getValues call when a stretch of the Log is read
+  LOG_COLUMN_BLOCK: 100000, // rows per call when one column is read
+  LOG_GAP: 200,         // rows between two wanted rows that are still read as one block
+  LOG_RANGES: 100,      // ranges in one values.batchGet request
+
+  logSheet_: function () {
+    var sh = Store.sheet('Log');
+    var head = Schema.tabs.Log;
+    var have = sh.getRange(1, 1, 1, head.length).getValues()[0] || [];
+    if (have.join('|') !== head.join('|')) throw Debug.userError('The Log tab header does not match the schema.');
+    return sh;
+  },
+
+  // How many entries the Log holds.
+  logCount: function () { return Math.max(0, Store.sheet('Log').getLastRow() - 1); },
+
+  // Sheet rows first..last as objects (each with _row), a block at a time.
+  logObjects_: function (sh, first, last) {
+    var out = [];
+    var width = Schema.tabs.Log.length;
+    for (var at = first; at <= last; at += Store.LOG_BLOCK) {
+      var n = Math.min(Store.LOG_BLOCK, last - at + 1);
+      var values = sh.getRange(at, 1, n, width).getValues();
+      for (var i = 0; i < values.length; i++) {
+        var o = Schema.toObject('Log', values[i]);
+        o._row = at + i;
+        out.push(o);
+      }
+    }
+    return out;
+  },
+
+  // The newest n entries, oldest of them first.
+  readLogTail: function (n) {
+    var sh = Store.logSheet_();
+    var last = sh.getLastRow();
+    return Store.logObjects_(sh, Math.max(2, last - Math.max(0, n) + 1), last);
+  },
+
+  // Every entry, in blocks: for a full export, which needs them all.
+  readLogAll: function () {
+    var sh = Store.logSheet_();
+    return Store.logObjects_(sh, 2, sh.getLastRow());
+  },
+
+  // Whole columns (keys as in a row object: 'serial', 'txId', 'new'...) from sheet row
+  // `from` (default 2) on: { first, rows, cols: { key: [values] } }, cols[key][i] being sheet row first + i.
+  readLogColumns: function (keys, from) {
+    var sh = Store.logSheet_();
+    var index = Schema.tabs.Log.map(Schema.key);
+    var first = Math.max(2, from || 2);
+    var last = sh.getLastRow();
+    var out = { first: first, rows: Math.max(0, last - first + 1), cols: {} };
+    keys.forEach(function (k) {
+      var c = index.indexOf(k);
+      if (c < 0) throw new Error('Store: no Log column ' + k);
+      var vals = [];
+      for (var at = first; at <= last; at += Store.LOG_COLUMN_BLOCK) {
+        var n = Math.min(Store.LOG_COLUMN_BLOCK, last - at + 1);
+        var got = sh.getRange(at, c + 1, n, 1).getValues();
+        for (var i = 0; i < got.length; i++) vals.push(String(got[i][0] == null ? '' : got[i][0]));
+      }
+      out.cols[k] = vals;
+    });
+    return out;
+  },
+
+  // The sheet rows whose entry (only `keys` filled in) pred picks, ascending. pred(entry, row)
+  // may also just collect what it needs and return false, as the Audit scans do.
+  findLogRows: function (keys, pred, from) {
+    var c = Store.readLogColumns(keys, from);
+    var hits = [];
+    for (var i = 0; i < c.rows; i++) {
+      var o = {};
+      for (var k = 0; k < keys.length; k++) o[keys[k]] = c.cols[keys[k]][i];
+      if (pred(o, c.first + i)) hits.push(c.first + i);
+    }
+    return hits;
+  },
+
+  // Just these sheet rows (any order) as objects with _row, ascending. Near rows share one
+  // range; the ranges go to Sheets together, a request at a time (values.batchGet).
+  readLogRows: function (rowNumbers) {
+    if (!rowNumbers.length) return [];
+    Store.logSheet_();
+    var want = {};
+    rowNumbers.forEach(function (r) { want[r] = true; });
+    var blocks = Core.logBlocks(rowNumbers, Store.LOG_GAP);
+    var last = String.fromCharCode(64 + Schema.tabs.Log.length);
+    var id = Store.book().getId();
+    var out = [];
+    for (var i = 0; i < blocks.length; i += Store.LOG_RANGES) {
+      var part = blocks.slice(i, i + Store.LOG_RANGES);
+      var res = Sheets.Spreadsheets.Values.batchGet(id, {
+        ranges: part.map(function (b) { return "'Log'!A" + b.first + ':' + last + b.last; }),
+        valueRenderOption: 'UNFORMATTED_VALUE'
+      });
+      (res.valueRanges || []).forEach(function (vr, k) {
+        var rows = vr.values || [];
+        for (var j = 0; j < rows.length; j++) {
+          var n = part[k].first + j;
+          if (!want[n]) continue;
+          var o = Schema.toObject('Log', rows[j]);
+          o._row = n;
+          out.push(o);
+        }
+      });
+    }
+    return out;
+  },
+
   // Rows as objects; each carries _row, its 1-based sheet row, for updates.
   read: function (tab) {
     var values = Store.sheet(tab).getDataRange().getValues();
@@ -92,6 +207,11 @@ var Store = {
       if (d.row < 2) throw new Error('Store: refusing to delete the header row');
       requests.push({ deleteDimension: { range: { sheetId: sheetId(d.tab), dimension: 'ROWS', startIndex: d.row - 1, endIndex: d.row } } });
     });
+    // A run of neighbouring rows as one request (the Log's oldest rows, T45). Highest run first.
+    (change.deleteRanges || []).slice().sort(function (a, b) { return b.from - a.from; }).forEach(function (d) {
+      if (d.from < 2) throw new Error('Store: refusing to delete the header row');
+      requests.push({ deleteDimension: { range: { sheetId: sheetId(d.tab), dimension: 'ROWS', startIndex: d.from - 1, endIndex: d.to } } });
+    });
     var byTab = {};
     (change.appends || []).forEach(function (a) { (byTab[a.tab] = byTab[a.tab] || []).push(rowData(a.tab, a.record)); });
     Object.keys(byTab).forEach(function (tab) {
@@ -151,8 +271,17 @@ var Store = {
           throw Debug.userError('The ' + tab + ' tab header does not match the schema; fix it before setup.');
         }
       }
+      Store.fitColumns_(sh, header.length);
       Store.hardLock(sh);
     });
+  },
+
+  // A new tab has 26 columns. Google counts every cell of the grid against the 20 million
+  // limit, filled or not, so the Log would cost 26 cells a row instead of 11. Keep only
+  // the columns the schema uses.
+  fitColumns_: function (sh, width) {
+    var extra = sh.getMaxColumns() - width;
+    if (extra > 0) sh.deleteColumns(width + 1, extra);
   },
 
   hardLock: function (sheet) {

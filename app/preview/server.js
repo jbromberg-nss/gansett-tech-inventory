@@ -53,10 +53,19 @@ window.google = { script: {
 } };
 </script>`;
 
+// The self-test removes old Log rows (Management > Archive, T45), so the first self-test page load
+// finds four from 2012 at the end of the Log: older than any cutoff, and out of order with the rest.
+let oldLogSeeded = false;
+function seedOldLog() {
+  const row = (i) => ({ tab: 'Log', record: { txId: 'tx-old-' + i, when: '2012-03-0' + i + 'T10:00:00.000Z', tech: AS, action: 'Old test entry', serial: 'FXOLD00' + i, person: '', system: 'Record', field: 'room', old: '', 'new': 'Old room ' + i, result: 'done' } });
+  app.ctx.Store.commit({ appends: [1, 2, 3, 4].map(row) });
+}
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/') {
     const parameter = Object.fromEntries(url.searchParams);
+    if (parameter.selftest && !oldLogSeeded) { oldLogSeeded = true; seedOldLog(); }
     const html = app.ctx.doGet({ parameter }).getContent();
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     // ?selftest=1 adds preview/selftest.js, which clicks through the page and

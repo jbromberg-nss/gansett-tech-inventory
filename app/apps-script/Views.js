@@ -91,7 +91,7 @@ var Views = {
       waiting: Store.read('Waiting').some(function (x) { return x.serial === serial; }),
       nextNumber: Plan.numbered(rec.role) ? Plan.nextFreeNumber(rec.role, rec.school, devices) : '',
       batchWarranty: d && !rec.warrantyEnd ? Import.batchDate(serial, rec.model, devices) : null,
-      log: Views.logFor(function (r) { return r.serial === serial; }),
+      log: Views.logFor({ serial: serial }),
       names: {}
     };
     if (view.live && view.live.latestUser && byEmail[view.live.latestUser]) {
@@ -217,20 +217,25 @@ var Views = {
       person: person, gradeSource: p.gradeSource, schoolSource: p.schoolSource, refreshed: p.refreshed,
       expectedOu: devices.length ? Core.ouFor({ role: 'assigned', school: devices[0].school }, person) : Core.ouFor({ role: 'assigned', school: person.school }, person),
       devices: devices, latestUserOn: signedIn, google: google,
-      log: Views.logFor(function (r) { return r.person === email; }),
+      log: Views.logFor({ person: email }),
       names: {}
     };
     Views.addNames(view.names, view.log, byEmail);
     return view;
   },
 
-  logFor: function (pick, limit) {
-    var rows = Store.read('Log');
-    var out = [];
-    for (var i = rows.length - 1; i >= 0 && out.length < (limit || 300); i--) {
-      if (pick(rows[i])) out.push(Views.clean(rows[i]));
+  // The newest entries, newest first (300 unless limit says otherwise): those of one device
+  // ({ serial }), one person ({ person }), or any (null). Only those rows are read (T45).
+  logFor: function (match, limit) {
+    var n = limit || 300;
+    var rows;
+    if (!match) rows = Store.readLogTail(n);
+    else {
+      var key = match.serial !== undefined ? 'serial' : 'person';
+      var hits = Store.findLogRows([key], function (o) { return o[key] === match[key]; });
+      rows = Store.readLogRows(hits.slice(-n));
     }
-    return out;
+    return rows.reverse().map(Views.clean);
   },
 
   addNames: function (names, rows, byEmail) {
@@ -244,12 +249,32 @@ var Views = {
   },
 
   // The Log tab: newest first, with names for the emails in it. Every school year
-  // stays in the one tab (a laptop's or a person's history is why it is kept).
-  logList: function (limit) {
+  // stays in the one tab (a laptop's or a person's history is why it is kept), so the
+  // search runs here over all of it, not on the newest few thousand rows in the page (T45).
+  // query: words that must all appear in the technician, user, serial, action or an old or
+  // new value (a name finds the person's or technician's email too). Returns the newest
+  // `limit` matches, and how many matched in all.
+  logList: function (limit, query) {
     var n = Math.max(1, Math.min(Number(limit) || 2000, 10000));
     var byEmail = Views.byKey(Store.read('People'), 'email');
-    var rows = Views.logFor(function () { return true; }, n);
-    return { rows: rows, names: Views.addNames({}, rows, byEmail), total: Store.read('Log').length };
+    var words = String(query || '').toLowerCase().split(/\s+/).filter(String);
+    var total = Store.logCount();
+    var rows, matched = total;
+    if (!words.length) rows = Views.logFor(null, n);
+    else {
+      var names = {};
+      var nameOf = function (e) {
+        if (!(e in names)) { var p = byEmail[e]; names[e] = p ? (p.firstName + ' ' + p.lastName).trim() : ''; }
+        return names[e];
+      };
+      var hits = Store.findLogRows(['tech', 'action', 'serial', 'person', 'old', 'new'], function (o) {
+        var hay = [o.tech, nameOf(o.tech), o.person, nameOf(o.person), o.serial, o.action, o.old, o['new']].join(' ').toLowerCase();
+        return words.every(function (w) { return hay.indexOf(w) >= 0; });
+      });
+      matched = hits.length;
+      rows = Store.readLogRows(hits.slice(-n)).reverse().map(Views.clean);
+    }
+    return { rows: rows, names: Views.addNames({}, rows, byEmail), total: total, matched: matched };
   },
 
   // --- hashes, exports and reports ----------------------------------------------
@@ -307,7 +332,7 @@ var Views = {
       person: function (e) { return people[e] || null; },
       techName: function (e) { var p = people[e]; return p ? (p.firstName + ' ' + p.lastName).trim() : ''; }
     };
-    var table = Plan.logWide(Store.read('Log'), look, Views.hash);
+    var table = Plan.logWide(Store.readLogAll(), look, Views.hash);
     return Views.deliver(Views.file('log', kind, table), to);
   },
 
@@ -422,7 +447,7 @@ var Views = {
   problemReport: function (tech, info) {
     info = info || {};
     var scrub = Plan.scrubber(Views.known());
-    var last = Views.logFor(function () { return true; }, 5);
+    var last = Views.logFor(null, 5);
     var lines = [
       '’Gansett Tech Inventory problem report (AI-safe)',
       'Time: ' + now_().toISOString(),
@@ -455,6 +480,7 @@ var Views = {
       services: Settings.servicesMode(),
       runsAs: String(Session.getEffectiveUser().getEmail() || ''),
       district: Views.districtStatus(),
+      log: LogSize.status(),
       jobs: Jobs.running().map(function (j) { return { name: j.name, chunks: j.chunks, started: j.started }; })
     };
   }

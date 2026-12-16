@@ -24,13 +24,13 @@ Screenshot from WSL (Windows Chrome reaches WSL's localhost):
 "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --no-first-run --user-data-dir='C:\Users\jbromberg\AppData\Local\Temp\gti-sk' --window-size=1280,900 --virtual-time-budget=4000 --screenshot='U:\Projects\Gansett-Tech-Inventory\app\preview\shot.png' 'http://localhost:8787/?q=FXVM0SD'
 ```
 
-Click through the page in a browser (unassign with its 10-second undo, cancel, undo from the Log, reassign picker, role change to a numbered role, room edit, Log filter, hash lookup, Audit: accept a fix, hide and unhide; Management Status, Technicians and Audit flags). Start the preview as an admin first: `--as sdomenicali@nssk12.org`. The results print as PASS/FAIL lines:
+Click through the page in a browser (unassign with its 10-second undo, cancel, undo from the Log, reassign picker, role change to a numbered role, room edit, Log search (on the server, keeping the caret), hash lookup, Audit: accept a fix, hide and unhide; Management Status, Technicians and Audit flags). Start the preview as an admin first: `--as sdomenicali@nssk12.org`. The results print as PASS/FAIL lines:
 
 ```
 "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --window-size=1400,1000 --virtual-time-budget=180000 --dump-dom 'http://localhost:8787/?selftest=1' | grep -A22 'pre id="selftest">SELFTEST'
 ```
 
-`?selftest=1` makes the preview server add `preview/selftest.js`; the Apps Script page never has it. Restart the preview before a second run (it changes the data).
+`?selftest=1` makes the preview server add `preview/selftest.js`; the Apps Script page never has it. Restart the preview before a second run (it changes the data). The first self-test page load also adds four Log entries from 2012, for the Management → Archive → Remove old Log rows step (T45).
 
 The self-test includes Management → Bulk actions' selection step (T44): grade, school and role buttons, ✕, Add serials, a small run, and NPS (over 300 devices) in 2 runs, once with run 2 made to fail and once in full. `?selftest=shot-bulk` runs no checks: it builds a selection and a preview on that tab and stops, for a screenshot (`app/preview/shot-bulk.png`; same Chrome command as above, `--window-size=1400,1500 --virtual-time-budget=20000`). Start the preview with `--sample` to be sure it serves only the committed F1 fixtures.
 
@@ -38,7 +38,7 @@ The self-test includes Management → Bulk actions' selection step (T44): grade,
 
 - `apps-script/`: what goes to Google (`.claspignore` allow-lists it). One shared global scope, so modules are objects (`Core`, `Store`, `Gate`, `Services`, `Jobs`); top-level functions without a trailing `_` are the page's API, and each one passes the gate.
   - `Core.js`: pure logic, no Apps Script services.
-  - `Schema.js`, `Store.js`: tabs, locks, one atomic write per action.
+  - `Schema.js`, `Store.js`: tabs (each cut to its own columns, so the Log costs 11 cells a row, not 26), locks, one atomic write per action. The Log grows for good, so nothing reads it whole: `Store.readLogTail`, `readLogColumns`, `findLogRows` and `readLogRows` read the newest rows, one or two columns, or just the rows found (one Sheets `values.batchGet` for scattered rows).
   - `Gate.js`: tech, admin, owner and trigger gates; `serve_` wraps every page call.
   - `Services.js`, `RealServices.js`, `FakeGAdmin.js`, `FakeReadOnly.js`: GAdmin, PDQ, Meraki and IIQ users, real or fake by the `SERVICES` setting. `Services.js` lists every interface method.
   - `FakeStore.js`: where the fakes keep records and changes (memory under node; the fake-data Sheet in the test copy). `FakeControl.js`: steer the fakes: failure rules, the fakes' today, playing days forward.
@@ -53,6 +53,7 @@ The self-test includes Management → Bulk actions' selection step (T44): grade,
   - `Audit.js`: Audit's 54 checks (every register check marked Include in v1, plus swaps and triangle swaps from the `Usage` tab, which the nightly GAdmin copy fills one active day at a time), worked out live from the record, the user list and the nightly copies; each fix is an ordinary action (or `resyncDevice`/`resyncDevices`, which write the record's values to GAdmin); hide and unhide; the checks' on/off, level and N.
   - `Models.js`: Management → Models, each model's auto update end (from GAdmin, or typed for ChromeOS Flex).
   - `Archive.js`: Management → Archive, copies of the whole master record (Drive): scheduled, year-end on Aug 1, and before/after each bulk action. The Log is never moved out of the master record.
+  - `LogSize.js`: how full the master record is (Management → Status shows the Log's rows and the share of Google's 20 million cells, amber from 50%, red from 80%) and Management → Archive's "Remove old Log rows" (years, default 10): preview, a whole-record copy first (no copy, no run), then the old rows go in one write with one Log entry. Admin only, never automatic, no Undo; the copies still hold the rows.
   - `District.js`: Management → District, the values that differ by district (email domain, digits of student numbers and staff IDs), kept in the master record's **District** tab; sample values while it is empty.
   - `Warranty.js`, `FakeDell.js`: Dell warranty end dates (T36), weekly and from Check at Dell.
   - `RoleTest.js`: `roleTest`, the one-time role test on a spare Chromebook (T22), run in the real copy's editor by the tool account.

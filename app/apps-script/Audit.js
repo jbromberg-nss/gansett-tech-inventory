@@ -12,6 +12,8 @@
 // checks, and per-user exceptions.
 
 var Audit = {
+  // The Log columns the checks that look back through it use (T45).
+  LOG_COLS: ['when', 'action', 'serial', 'system', 'field', 'new', 'result'],
   // level: fix | check | info (T09 round 34); n: the check's threshold, if any.
   CHECKS: [
     { id: 'leaver', icon: '@', label: 'Assigned to a deactivated account', level: 'fix' },
@@ -188,11 +190,13 @@ var Audit = {
     var copiesRan = Object.keys(g).length > 0 && Object.keys(pdq).length > 0;
     var inRecord = Views.byKey(devices, 'serial');
     var lastDone = {}, addedOn = {};
-    Store.read('Log').forEach(function (r) {
+    // A scan of the Log reads only the columns it uses, never the whole tab as rows (T45).
+    Store.findLogRows(Audit.LOG_COLS, function (r) {
       if (r.system === 'Record' && (r.action === 'Import' || r.action === 'Add device') && (!addedOn[r.serial] || r.when > addedOn[r.serial].when)) addedOn[r.serial] = r;
-      if (r.system !== 'GAdmin' || r.result !== 'done' || !Actions.COPY_FIELD[r.field] || r.field === 'deprovision') return;
+      if (r.system !== 'GAdmin' || r.result !== 'done' || !Actions.COPY_FIELD[r.field] || r.field === 'deprovision') return false;
       var m = lastDone[r.serial] = lastDone[r.serial] || {};
       if (!m[r.field] || r.when >= m[r.field].when) m[r.field] = r;
+      return false;
     });
     var waitingNow = Views.byKey(Store.read('Waiting'), 'serial');
     var neverWritten = {};
@@ -649,11 +653,12 @@ var Audit = {
     if (on.earlierChange) {
       var waitingS = Views.byKey(Store.read('Waiting'), 'serial');
       var lastW = {};
-      Store.read('Log').forEach(function (r) {
+      Store.findLogRows(Audit.LOG_COLS, function (r) {
         // Notes carry the history line, which a rewrite from the record does not resend.
-        if (r.system !== 'GAdmin' || !Actions.COPY_FIELD[r.field] || r.field === 'notes') return;
+        if (r.system !== 'GAdmin' || !Actions.COPY_FIELD[r.field] || r.field === 'notes') return false;
         var k = r.serial + ' ' + r.field;
         if (!lastW[k] || r.when >= lastW[k].when) lastW[k] = r;
+        return false;
       });
       var notLanded = {};
       Object.keys(lastW).forEach(function (k) {

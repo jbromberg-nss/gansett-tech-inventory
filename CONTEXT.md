@@ -171,7 +171,7 @@ One transaction that changes many devices at once: a Management → Bulk actions
 The list of devices an admin builds in Management → Bulk actions before choosing a bulk action. It starts empty; an admin adds a whole group with one button (each grade K to 12 and Transition Academy, each school, and each device role within its own school) or pastes serials, and removes single devices or a whole group. A grade button selects only the devices assigned to students in that grade, never spares, loaners or staff devices. The list can be exported. It is not saved: it lives on the page until the bulk action runs. _Avoid_: batch, group, cohort
 
 **Log**:
-The single record of every change, one entry per field change, grouped into transactions. Each entry names the tech who made it and the person it was about, and one search box finds either. Entries are never deleted or rewritten.
+The single record of every change, one entry per field change, grouped into transactions. Each entry names the tech who made it and the person it was about, and one search box finds either. Entries are never rewritten. The only way one goes is an admin's "Remove old Log rows" in Management → Archive (rows older than N years, default 10, after a whole-record copy, never automatic, no Undo).
 _Avoid_: History (the IIQ Sync name), audit log (Google's)
 
 **Undo** *(carried over)*: reverses a whole transaction, or one device's part of it. It skips any field changed since, and is a transaction of its own.

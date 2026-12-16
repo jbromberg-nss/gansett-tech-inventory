@@ -149,7 +149,7 @@
 
   var S = {
     tab: 'search', school: BOOT.tech.homeSchools[0] || 'NPS', group: 'laptops', q: '', list: null, sort: [], showAll: false,
-    view: null, log: null, logQ: '', mgmt: 'status', status: null, techs: null, pending: null, busy: false,
+    view: null, log: null, logQ: '', logSeq: 0, logTimer: null, mgmt: 'status', status: null, techs: null, pending: null, busy: false,
     audit: null, auditQ: '', auditLevel: '', showHidden: false, openList: {}, openEv: {}, ev: {}, flags: null,
     // Management -> Bulk actions (T44). sel is the selection: serials in the order they were added; it is
     // not saved, it lives here until the bulk action runs. action/value are what the preview was made for;
@@ -746,22 +746,34 @@
   }
 
   // --- Log ------------------------------------------------------------------------------
-  function loadLog() { return run('logList', 3000).then(function (r) { S.log = r; if (S.tab === 'log') render(); }, fail('loading the Log')); }
+  // The Log tab shows the newest LOG_SHOWN entries that match the search box. The search runs on
+  // the server over every school year (T45), so each keystroke waits 300 ms, and an answer that
+  // is no longer the latest is dropped. The box keeps its focus and caret while the page redraws.
+  var LOG_SHOWN = 1500;
+  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function loadLog() {
+    var seq = ++S.logSeq;
+    var busy = $('logbusy');
+    if (busy) busy.textContent = 'Searching…';
+    return run('logList', LOG_SHOWN, S.logQ).then(function (r) {
+      if (seq !== S.logSeq) return;
+      S.log = r;
+      if (S.tab !== 'log') return;
+      var box = $('logq'), focus = box && document.activeElement === box, pos = box ? box.selectionStart : 0;
+      render();
+      if (focus && $('logq')) { $('logq').focus(); $('logq').setSelectionRange(pos, pos); }
+    }, function (e) { if (seq === S.logSeq) fail('loading the Log')(e); });
+  }
   function logPage() {
     var head = '<div class="title"><h2>Log</h2><button class="btn" data-export="1">Export log to CSV</button><button class="btn" data-hash="1">Look up a hash</button><button class="btn" data-report="1">Report a problem…</button></div>';
     if (!S.log) return head + '<p><span class="shimmer"></span></p>';
     var names = S.log.names;
-    var words = S.logQ.toLowerCase().split(/\s+/).filter(String);
-    var rows = S.log.rows.filter(function (r) {
-      if (!words.length) return true;
-      var hay = [r.tech, names[r.tech], r.person, names[r.person], r.serial, r.action, r.old, r['new']].join(' ').toLowerCase();
-      return words.every(function (w) { return hay.indexOf(w) >= 0; });
-    });
+    var rows = S.log.rows;
     var firstOfTx = {};
     var html = head + '<div class="bar"><input type="search" id="logq" placeholder="Technician, user, serial or number" value="' + esc(S.logQ) + '">' +
-      '<span class="mute">' + rows.length + ' of ' + S.log.total + ' entries</span></div>' +
+      '<span class="mute" id="logcount">' + num(S.log.matched) + ' of ' + num(S.log.total) + ' entries' + (S.log.matched > rows.length ? ' (newest ' + num(rows.length) + ' shown)' : '') + '</span> <span class="mute" id="logbusy"></span></div>' +
       '<table><thead><tr><th>When</th><th>Technician</th><th>Action</th><th>Serial</th><th>User</th><th>System</th><th>Field</th><th>Old → New</th><th>Result</th><th></th></tr></thead><tbody>';
-    rows.slice(0, 1500).forEach(function (r) {
+    rows.forEach(function (r) {
       var first = !firstOfTx[r.txId]; firstOfTx[r.txId] = true;
       html += '<tr><td class="num">' + when(r.when) + '</td><td>' + esc(names[r.tech] || r.tech) + '</td><td>' + esc(r.action) + '</td><td>' + (r.serial ? deviceLink(r.serial) : '') + '</td><td>' +
         (r.person ? personLink(r.person, names[r.person]) : '') + '</td><td>' + esc(r.system) + '</td><td>' + esc(r.field) + '</td><td style="max-width:420px">' +
@@ -1224,7 +1236,9 @@
           '<p>Runs as <b>' + esc(s.runsAs || '?') + '</b>. <span class="mute">This must be the tool account for every tech (T22).</span></p>' +
           (s.district ? (s.district.source === 'tab' ? '<p>District values from the master record\'s <b>' + esc(s.district.tab) + '</b> tab.</p>'
             : '<p class="' + (s.services === 'real' ? 'warn' : 'mute') + '">District values are the samples: the ' + esc(s.district.tab) + ' tab of the master record is empty. Management → District fills it.</p>') +
-            s.district.problems.map(function (p) { return '<p class="warn">' + esc(p) + '</p>'; }).join('') : '') + '</div></div>' +
+            s.district.problems.map(function (p) { return '<p class="warn">' + esc(p) + '</p>'; }).join('') : '') + '</div>' +
+        (s.log ? '<div class="card" id="logsize"><h3>Master record size</h3><p>The Log holds <b>' + num(s.log.rows) + '</b> entries. The whole record uses <b class="' + (s.log.level === 'red' ? 'bad' : s.log.level === 'amber' ? 'warn' : 'ok') + '">' + s.log.pct + '%</b> of Google\'s ' + num(s.log.limit / 1000000) + ' million cells (' + num(s.log.cells) + ').</p>' +
+          (s.log.level === 'ok' ? '<p class="mute">The Log keeps every school year in this record.</p>' : '<p class="' + (s.log.level === 'red' ? 'bad' : 'warn') + '">' + (s.log.level === 'red' ? 'Nearly full.' : 'Half full.') + ' Management → Archive can remove old Log rows.</p>') + '</div>' : '') + '</div>' +
         '<h3 style="margin-top:16px">Nightly copies</h3><table><thead><tr><th>Copy</th><th>Last good copy</th><th>State</th><th>Rows</th><th></th></tr></thead><tbody>' +
         s.copies.map(function (c) {
           return '<tr><td>' + esc(c.label) + '</td><td>' + (c.lastGood ? when(c.lastGood) : '<span class="mute">never</span>') + '</td><td class="' + (c.state === 'failed' ? 'bad' : c.stale ? 'warn' : 'ok') + '">' +
@@ -1333,7 +1347,10 @@
         (ar.error ? '<p class="bad">Last archive problem: ' + esc(ar.error) + '</p>' : '') +
         '<p class="mute">' + (ar.last ? 'Last scheduled copy: ' + esc(ar.last.slice(0, 16).replace('T', ' ')) + '.' : 'No scheduled copy yet.') + '</p>' +
         (ar.copies.length ? '<h3>Copies in ' + esc(ar.folder) + '</h3><ul>' + ar.copies.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '') +
-        (ar.yearCopies.length ? '<h3>Year-end copies</h3><ul>' + ar.yearCopies.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '');
+        (ar.yearCopies.length ? '<h3>Year-end copies</h3><ul>' + ar.yearCopies.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '') +
+        '<h3 id="logtrim">Remove old Log rows</h3>' +
+        '<p class="help">The Log keeps every school year, so a laptop\'s or a person\'s history is always one search away. If the district limits how long it may be kept, remove the oldest rows here. It is never automatic. It copies the whole master record first and stops if that copy fails. It cannot be undone, and every copy already made, the year-end copies too, still holds the rows it had, so a limit on keeping them also means deleting those old copies.</p>' +
+        '<div class="actions">Remove Log rows older than <input type="number" id="lt-years" min="1" max="100" style="width:60px" value="' + esc(S.ltYears || 10) + '"> years <button class="btn" data-lt-preview="1">Preview…</button></div>';
     } else if (S.mgmt === 'techs') {
       if (!S.techs) return html + '<p><span class="shimmer"></span></p>';
       html += '<table><thead><tr><th>Technician</th><th>Role</th><th>Home schools</th><th></th></tr></thead><tbody>' + S.techs.map(function (t) {
@@ -1528,7 +1545,7 @@
       return;
     }
     if (t.closest('[data-flags-discard]')) { render(); toast('Discarded: the saved flags are back.'); return; }
-    if (t.closest('[data-flags-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'Audit flags'; render(); loadLog(); return; }
+    if (t.closest('[data-flags-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'Audit flags'; S.log = null; render(); loadLog(); return; }
     if (t.closest('[data-flags-save]')) { // T14: preview what changes, then save
       var list = S.flags.map(function (f, i) {
         var n = document.querySelector('[data-flag-n="' + i + '"]');
@@ -1555,7 +1572,7 @@
       Object.assign(S.archive, S.archive.defaults, { folder: $('ar-folder').value });
       render(); toast('Defaults shown. Save… to keep them.'); return;
     }
-    if (t.closest('[data-ar-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'Archive settings'; render(); loadLog(); return; }
+    if (t.closest('[data-ar-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'Archive settings'; S.log = null; render(); loadLog(); return; }
     if ((el = t.closest('[data-ar-save]'))) {
       var arv = { daily: $('ar-daily').checked, weekly: $('ar-weekly').checked, monthly: $('ar-monthly').checked, yearly: $('ar-yearly').checked, day: $('ar-day').value, monthDay: $('ar-monthday').value, keep: $('ar-keep').value, before: $('ar-before').checked, after: $('ar-after').checked, batchKeep: $('ar-batchkeep').value, folder: $('ar-folder').value };
       run('previewArchive', arv).then(function (p) { // T14: preview, then save
@@ -1575,6 +1592,33 @@
       }, fail('archive settings'));
       return;
     }
+    if ((el = t.closest('[data-lt-preview]'))) { // T45: preview, then copy and remove
+      var yrs = $('lt-years').value;
+      S.ltYears = yrs;
+      run('previewLogTrim', yrs).then(function (p) {
+        if (!p.count) {
+          modal('<h2>Nothing to remove</h2><p>No Log rows are older than ' + p.years + ' years (before ' + esc(p.cutoff) + ').' + (p.oldest ? ' The oldest entry is from ' + esc(p.oldest.slice(0, 10)) + '.' : '') + '</p><div class="actions"><button class="btn" id="no">OK</button></div>', function (m, close) { m.querySelector('#no').onclick = close; });
+          return;
+        }
+        modal('<h2>Remove ' + num(p.count) + ' Log rows?</h2><p>Every entry before <b>' + esc(p.cutoff) + '</b> (older than ' + p.years + ' years): ' + num(p.count) + ' of the Log\'s ' + num(p.total) + ' rows, the oldest from ' + esc(p.oldest.slice(0, 10)) + '.</p>' +
+          '<p>The whole master record is copied first, and nothing is removed if the copy fails. This cannot be undone; the copy and every earlier copy keep these rows. One Log entry says what was removed.</p>' +
+          '<div class="actions"><button class="btn danger" id="ok">Copy, then remove ' + num(p.count) + ' rows</button><button class="btn" id="no">Cancel</button></div>', function (m, close) {
+          m.querySelector('#no').onclick = close;
+          m.querySelector('#ok').onclick = function () {
+            close();
+            toast('Copying the master record first…');
+            run('runLogTrim', yrs).then(function (r) {
+              S.log = null;
+              toast(r.message);
+              run('archiveState').then(function (a) { S.archive = a; render(); });
+              run('status').then(function (st) { S.status = st; if (S.tab === 'management') render(); });
+              render();
+            }, fail('removing old Log rows'));
+          };
+        });
+      }, fail('old Log rows'));
+      return;
+    }
     if ((el = t.closest('[data-ar-now]'))) {
       if (el.classList.contains('pending')) return;
       el.classList.add('pending');
@@ -1583,7 +1627,7 @@
     }
     if ((el = t.closest('[data-district-default]'))) { var dd = S.district.fields[Number(el.getAttribute('data-district-default'))]; document.querySelector('[data-district="' + el.getAttribute('data-district-default') + '"]').value = dd.sample; return; }
     if (t.closest('[data-district-discard]')) { render(); toast('Discarded: the saved values are back.'); return; }
-    if (t.closest('[data-district-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'District settings'; render(); loadLog(); return; }
+    if (t.closest('[data-district-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'District settings'; S.log = null; render(); loadLog(); return; }
     if (t.closest('[data-district-save]')) { // T14: preview, then save
       var dch = {};
       S.district.fields.forEach(function (f, i) { var v = document.querySelector('[data-district="' + i + '"]').value; if (v !== f.value) dch[f.key] = v; });
@@ -1625,7 +1669,7 @@
       return;
     }
     if (t.closest('[data-models-discard]')) { render(); toast('Discarded: the saved dates are back.'); return; }
-    if (t.closest('[data-models-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'Models'; render(); loadLog(); return; }
+    if (t.closest('[data-models-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'Models'; S.log = null; render(); loadLog(); return; }
     if ((el = t.closest('[data-exports-save]'))) {
       var fx = document.querySelector('input[name=fx]:checked');
       var exNow = (S.status && S.status.exports) || { full: 'admins', techsOnly: 0 };
@@ -1640,7 +1684,7 @@
       });
       return;
     }
-    if (t.closest('[data-exports-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'Full exports'; render(); loadLog(); return;
+    if (t.closest('[data-exports-history]')) { flushPending(); S.tab = 'log'; S.view = null; S.logQ = 'Full exports'; S.log = null; render(); loadLog(); return;
     }
     if ((el = t.closest('[data-hashkey]'))) {
       confirmBox('Change the hash key?', 'Hashes in AI-safe files exported before now can no longer be looked up. This cannot be undone, and the Log records who did it.', 'Change the key').then(function (y) {
@@ -1658,7 +1702,7 @@
     if (ev.target.id === 'bser') S.bulk.text = ev.target.value;
     if (ev.target.id === 'bval') S.bulk.draft = ev.target.value;
     if (ev.target.id === 'auditq') { S.auditQ = ev.target.value; var ap = ev.target.selectionStart; render(); var ab = $('auditq'); ab.focus(); ab.setSelectionRange(ap, ap); }
-    if (ev.target.id === 'logq') { S.logQ = ev.target.value; var pos = ev.target.selectionStart; render(); var b = $('logq'); b.focus(); b.setSelectionRange(pos, pos); }
+    if (ev.target.id === 'logq') { S.logQ = ev.target.value; clearTimeout(S.logTimer); S.logTimer = setTimeout(loadLog, 300); }
   });
   document.addEventListener('change', function (ev) {
     if (ev.target.id === 'bact') { S.bulk.action = ev.target.value; S.bulk.value = ''; S.bulk.draft = ''; bulkChanged(); drawBulk(); }

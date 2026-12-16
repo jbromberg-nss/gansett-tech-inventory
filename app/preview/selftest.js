@@ -165,11 +165,32 @@
         return waitFor('shelf result', function () { var o = $('#shelfOut'); return o && /2 marked seen; not in inventory: NOSUCH1/.test(o.textContent) && o.textContent; });
       }).then(function (t) { var back = $('.modal-back'); if (back) back.remove(); return t; });
     }),
-    step('Log tab lists the changes with Undo buttons', function () {
+    step('Log tab lists the changes with Undo buttons; the search runs on the server and keeps the caret', function () {
       $('[data-tab=log]').click();
-      return waitFor('log rows', function () { return $$('main tbody tr').length >= 4; }).then(function () {
-        type($('#logq'), 'room');
-        return $$('main tbody tr').length + ' rows for "room"';
+      var total;
+      return waitFor('log rows', function () { return $$('main tbody tr').length >= 4 && $('#logcount'); }).then(function (c) {
+        total = /of ([\d,]+) entries/.exec(c.textContent)[1];
+        var box = $('#logq');
+        box.focus();
+        var before = $('#logcount').textContent;
+        box.value = 'edit room';
+        box.setSelectionRange(2, 2);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        // the count changes only when the server's answer for this search arrives
+        return waitFor('the answer for "edit room"', function () { var t = $('#logcount').textContent; return t !== before && /^[\d,]+ of [\d,]+ entries/.test(t) && !/^0 /.test(t) && t.indexOf(' of ' + total) > 0 && $('#logq').value === 'edit room' && $$('main tbody tr').length && t; }, 8000);
+      }).then(function (t) {
+        var match = /^([\d,]+) of /.exec(t)[1];
+        check(match !== total, 'the search did not narrow the Log: ' + t);
+        check(document.activeElement === $('#logq') && $('#logq').selectionStart === 2, 'the search box lost its focus or caret');
+        var other = $('#logq');
+        other.value = 'zzznomatch';
+        other.dispatchEvent(new Event('input', { bubbles: true }));
+        return waitFor('no match', function () { return /^0 of /.test($('#logcount').textContent) && $$('main tbody tr').length === 0 && $('#logcount').textContent; });
+      }).then(function (none) {
+        var again = $('#logq');
+        again.value = 'edit room';
+        again.dispatchEvent(new Event('input', { bubbles: true }));
+        return waitFor('rows again', function () { return $$('main tbody tr').length >= 1; }).then(function () { return $$('main tbody tr').length + ' rows for "edit room"; "zzznomatch" gives ' + none; });
       });
     }),
     step('Look up a hash dialog answers', function () {
@@ -497,6 +518,36 @@
       }).then(function () {
         $('[data-ar-now]').click();
         return waitFor('copy listed', function () { var m = /Inventory \d{4}-\d\d-\d\d \d{4}/.exec($('main').textContent); return m && m[0]; });
+      });
+    }),
+    step('Management: Archive: Remove old Log rows previews 4 rows, copies first, removes them, and the Log says so', function () {
+      $('[data-mgmt=archive]').click();
+      return waitFor('trim section', function () { return $('#lt-years') && $('[data-lt-preview]'); }).then(function () {
+        check($('#lt-years').value === '10', 'the default is ' + $('#lt-years').value + ' years');
+        $('#lt-years').value = '100'; // nothing is that old
+        $('[data-lt-preview]').click();
+        return waitFor('nothing to remove', function () { var m = $('.modal'); return m && /Nothing to remove/.test(m.textContent) && m.querySelector('#no'); });
+      }).then(function (no) {
+        no.click();
+        $('#lt-years').value = '10';
+        $('[data-lt-preview]').click();
+        return waitFor('preview', function () { var m = $('.modal'); return m && /Remove 4 Log rows\?/.test(m.textContent) && /2012-03-01/.test(m.textContent) && /cannot be undone/.test(m.textContent) && m.querySelector('#ok'); });
+      }).then(function (ok) {
+        ok.click();
+        return waitFor('removed', function () { return /Removed 4 Log rows older than/.test(toasts()) && /before Log trim/.test($('main').textContent) && toasts(); }, 15000);
+      }).then(function () {
+        $('[data-tab=log]').click();
+        return waitFor('log box', function () { return $('#logq'); }).then(function (box) {
+          type(box, 'FXOLD00');
+          return waitFor('old rows gone', function () { return /^0 of /.test($('#logcount').textContent); });
+        }).then(function () {
+          type($('#logq'), 'remove old log rows');
+          return waitFor('the trim entry', function () { return /Remove old Log rows/.test($('main').textContent) && /4 rows older than/.test($('main').textContent) && $$('main tbody tr').length; });
+        });
+      }).then(function () {
+        $('[data-tab=management]').click();
+        $('[data-mgmt=status]').click();
+        return waitFor('size card', function () { var c = $('#logsize'); return c && /The Log holds/.test(c.textContent) && /of Google's 20 million cells/.test(c.textContent) && c.textContent.replace(/\s+/g, ' '); });
       });
     }),
     step('Management: Exports saves a file in the exports folder instead of downloading', function () {

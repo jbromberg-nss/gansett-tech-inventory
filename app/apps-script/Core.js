@@ -198,6 +198,34 @@ var Core = (function () {
     return /^FX/i.test(String(serial || '').trim());
   }
 
+  // --- reading a long tab in pieces (T45) ------------------------------------
+
+  // Sheet rows (any order, repeats allowed) -> the blocks to read: rows no more than
+  // `gap` rows apart share a block, so a handful of scattered rows is a handful of
+  // small reads, never the whole tab. [{ first, last }] ascending.
+  function logBlocks(rows, gap) {
+    var sorted = rows.slice().sort(function (a, b) { return a - b; });
+    var blocks = [];
+    sorted.forEach(function (r) {
+      var b = blocks[blocks.length - 1];
+      if (b && r === b.last) return;
+      if (b && r - b.last - 1 <= gap) b.last = r;
+      else blocks.push({ first: r, last: r });
+    });
+    return blocks;
+  }
+
+  // Ascending sheet rows -> runs of neighbours [{ from, to }], for deleting each run in one request.
+  function rowRuns(rows) {
+    var runs = [];
+    rows.forEach(function (r) {
+      var run = runs[runs.length - 1];
+      if (run && r === run.to + 1) run.to = r;
+      else runs.push({ from: r, to: r });
+    });
+    return runs;
+  }
+
   var api = {
     setDomain: function (d) { DOMAIN = String(d); api.DOMAIN = DOMAIN; },
     SCHOOLS: SCHOOLS, DOMAIN: DOMAIN, GRADES: GRADES,
@@ -207,7 +235,7 @@ var Core = (function () {
     gradeTag: gradeTag, gradeOrdinal: gradeOrdinal, ouFor: ouFor,
     annotatedUser: annotatedUser, annotatedLocation: annotatedLocation,
     findRecords: findRecords, personToken: personToken, scrub: scrub, shape: shape,
-    isFixtureSerial: isFixtureSerial
+    isFixtureSerial: isFixtureSerial, logBlocks: logBlocks, rowRuns: rowRuns
   };
   return api;
 })();
