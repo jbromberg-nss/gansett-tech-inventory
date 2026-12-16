@@ -67,7 +67,7 @@ function load(from) {
   });
 
   const techs = staff.filter((s) => s.Tech_Role).map((s) => ({
-    email: s.Username + '@nssk12.org', role: s.Tech_Role, homeSchools: s.Home_School
+    email: bySecondId[s.Staff_ID] ? bySecondId[s.Staff_ID].primaryEmail : s.Username + '@nssk12.org', role: s.Tech_Role, homeSchools: s.Home_School
   }));
 
   const gadminDevices = json('gadmin-chromeos-devices.json');

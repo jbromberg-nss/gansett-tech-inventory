@@ -3,10 +3,16 @@
 // a google.script.run shim. No dependencies.
 //
 //   node app/preview/server.js [--port 8787] [--as astella@nssk12.org] [--sample]
+//   node app/preview/server.js --fixtures <dir> --district <file> --as <email> [--showcase]
 //
 // With real-data/fixtures and real-data/district.json on this computer
 // (gitignored), it serves those, with a District settings sheet holding the
 // district's values; --sample, or no such files, serves the committed sample.
+//
+// --fixtures <dir> serves a folder built by fixtures/generate.js (for example with another email domain, for
+// screenshots); --district names the matching district values file. --showcase adds a few days of made-up
+// activity (notes, a room, a reassignment, three deleted devices) so the Log, device history and
+// Deleted group have something to show. Not for the self-test, which counts on a quiet Log.
 //
 // Then open http://localhost:8787/ (add ?q=FXVM0SD to open one record).
 // State lives in memory and resets when the server restarts.
@@ -20,7 +26,9 @@ const opt = (name, dflt) => { const i = args.indexOf('--' + name); return i >= 0
 const PORT = Number(opt('port', 8787));
 const AS = opt('as', 'astella@nssk12.org'); // Andrea Stella, NPS tech (fixtures/f1-staff.csv)
 
-const SET = args.includes('--sample') ? { real: false } : fixtures.pick();
+const FIXDIR = opt('fixtures', null);
+const SET = FIXDIR ? { real: true, dir: require('path').resolve(FIXDIR), district: JSON.parse(require('fs').readFileSync(require('path').resolve(opt('district')), 'utf8')) }
+  : args.includes('--sample') ? { real: false } : fixtures.pick();
 
 // Seed the nightly copies, then a week of nights so Audit has usage history for swaps.
 const made = makeApp({ as: AS, fixtures: SET.real ? SET.dir : undefined });
@@ -28,9 +36,9 @@ if (SET.real) made.district(SET.district);
 const app = playNights(runCopies(made), 7);
 // One former user (T48): Google Admin stops listing one F1 student who has a device, and the next nightly People copy
 // moves them to Former_People, so Search, the device page, Audit and the exports show "Zsolt Baumgartner (former)".
-if (!SET.real) {
+if (!SET.real || FIXDIR) {
   const gadmin = app.ctx.Services.gadmin(), listUsers = gadmin.listUsers;
-  gadmin.listUsers = function (o) { const r = listUsers.call(gadmin, o); r.users = r.users.filter((u) => u.primaryEmail !== 'zbaumgartner34@nssk12.org'); return r; };
+  gadmin.listUsers = function (o) { const r = listUsers.call(gadmin, o); r.users = r.users.filter((u) => u.primaryEmail !== 'zbaumgartner34@' + (FIXDIR ? SET.district.emailDomain : 'nssk12.org')); return r; };
   app.ctx.FakeControl.playDays(1);
   runCopies(app, ['people']);
   gadmin.listUsers = listUsers;
@@ -70,6 +78,24 @@ function seedOldLog() {
   app.ctx.Store.commit({ appends: [1, 2, 3, 4].map(row) });
 }
 
+// --showcase: a little made-up activity, done through the page's own functions as two technicians.
+if (args.includes('--showcase')) {
+  if (!oldLogSeeded) { oldLogSeeded = true; seedOldLog(); }
+  const domain = SET.district ? SET.district.emailDomain : 'nssk12.org';
+  const call = (as, name, ...a) => { app.as(as); const r = app.call(name, ...a); if ('error' in r) throw new Error(name + ': ' + r.error); return r.value; };
+  const tech = 'astella@' + domain, admin = AS;
+  const nps = call(tech, 'searchList', 'NPS').devices;
+  call(tech, 'setDeviceNotes', 'FXVM0SD', 'Screen protector fitted at the start of term.');
+  call(admin, 'editDevice', 'FXVM0SD', { room: 'Room 204' });
+  call(tech, 'setDeviceNotes', 'FX2NH8K', 'Charger replaced in October.');
+  const spare = nps.filter((d) => d.role === 'spare' && !d.person)[0];
+  if (spare) call(tech, 'assignDevice', spare.serial, 'mchilton33@' + domain);
+  const pro = nps.filter((d) => d.role === 'assigned' && d.model === 'Dell Pro 14 Plus PB14250');
+  call(admin, 'deleteDevice', pro[0].serial, 'broken: dropped, screen and board damaged', { warrantyOk: true });
+  call(admin, 'deleteDevice', pro[1].serial, 'lost: not returned at the end of term', { warrantyOk: true });
+  call(tech, 'deleteDevice', pro[2].serial, 'e-waste: pickup 2026-12', { warrantyOk: true });
+  app.as(admin);
+}
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/') {
@@ -105,5 +131,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log('Preview on http://localhost:' + PORT + '/ as ' + AS + ' (fake services, F1 fixtures, ' + (SET.real ? 'district values from real-data/' : 'sample district values') + '). Ctrl+C stops it.');
+  console.log('Preview on http://localhost:' + PORT + '/ as ' + AS + ' (fake services, F1 fixtures, ' + (FIXDIR ? 'fixtures from ' + FIXDIR : SET.real ? 'district values from real-data/' : 'sample district values') + '). Ctrl+C stops it.');
 });

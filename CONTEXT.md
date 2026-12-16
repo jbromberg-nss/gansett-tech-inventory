@@ -15,7 +15,7 @@ The tool's Google Sheet. It is the only record of which person has which device,
 _Avoid_: database, the spreadsheet (on its own), system of record (IIQ's old role)
 
 **Web page**:
-The Apps Script web app over the master record, and the only way in. It has four tabs: Daily, Audit, Management and Log.
+The Apps Script web app over the master record, and the only way in. It has four tabs: Search, Audit, Management and Log.
 _Avoid_: sidebar, front end, portal
 
 **GAdmin**:

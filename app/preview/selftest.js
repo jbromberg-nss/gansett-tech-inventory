@@ -745,21 +745,26 @@
     })
   ];
 
-  // ?selftest=shot-bulk: no checks, just builds a selection and a preview on Management -> Bulk actions
-  // and stops there, for a screenshot (see app/README.md).
-  var shot = /[?&]selftest=shot-bulk/.test(location.search);
-  var shotSteps = [
-    step('open Bulk actions and build a selection', function () {
-      $('[data-tab=management]').click();
-      return waitFor('Bulk actions tab', function () { return $('[data-mgmt=bulk]'); }).then(function (b) {
-        b.click();
-        return waitFor('buttons', function () { return $('[data-sel-key="grade:6"]') && $('[data-sel-key="role:NPS:spare"]'); });
-      }).then(function () {
-        $('[data-sel-key="grade:6"]').click();
-        return waitFor('grade 6', function () { return selected() > 0; });
+  // ?selftest=shot-<name>: no checks, just puts the page in one state and stops there, for a
+  // screenshot (see app/README.md). Names: bulk, search, audit, log, import, status, exports, archive, device
+  // (device also needs ?q=<serial>).
+  var shot = (/[?&]selftest=shot-([a-z]+)/.exec(location.search) || [])[1];
+  function chooseSchool(v) { var sel = $('#school'); if (sel && sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); } }
+  function openManagement(sub) {
+    $('[data-tab=management]').click();
+    return waitFor(sub + ' button', function () { return $('[data-mgmt=' + sub + ']'); }).then(function (b) { b.click(); });
+  }
+  // README screenshots leave out the cards that show network addresses, access-point names or the tool account.
+  function dropCards(titles) {
+    $$('.card').forEach(function (c) { var h = c.querySelector('h3'); if (h && titles.indexOf(h.textContent) >= 0) c.remove(); });
+  }
+  var SHOTS = {
+    bulk: function () {
+      return openManagement('bulk').then(function () {
+        return waitFor('buttons', function () { return $('[data-sel-key="role:NPS:spare"]'); });
       }).then(function () {
         $('[data-sel-key="role:NPS:spare"]').click();
-        return waitFor('spares', function () { return $('[data-sel-key="role:NPS:spare"]').classList.contains('on'); });
+        return waitFor('spares', function () { return $('[data-sel-key="role:NPS:spare"]').classList.contains('on') && selected() > 0; });
       }).then(function () {
         var sel = $('#bact'); sel.value = 'room'; sel.dispatchEvent(new Event('change', { bubbles: true }));
         return waitFor('room box', function () { return $('#bval'); });
@@ -767,9 +772,50 @@
         type(v, 'B12');
         $('[data-bulk-preview]').click();
         return waitFor('run button', function () { return $('[data-bulk-run]'); });
-      }).then(function () { window.scrollTo(0, 0); });
-    })
-  ];
+      });
+    },
+    search: function () {
+      return waitFor('rows', function () { return $$('#results tbody tr').length; }).then(function () {
+        chooseSchool('NPS');
+        return waitFor('NPS rows', function () { return $$('#results tbody tr').length > 50; });
+      }).then(function () {
+        type($('#q'), 'pro 14');
+        return waitFor('deleted group', function () { return $('#deletedGroup'); });
+      });
+    },
+    audit: function () {
+      $('[data-tab=audit]').click();
+      return waitFor('findings', function () { return $$('[data-fix]').length; }).then(function () { chooseSchool('NPS'); return waitFor('NPS findings', function () { return $$('[data-fix]').length; }); });
+    },
+    log: function () {
+      $('[data-tab=log]').click();
+      return waitFor('log rows', function () { return $$('tbody tr').length > 3; });
+    },
+    import: function () {
+      return openManagement('import').then(function () {
+        return waitFor('file list', function () { return $('[data-imp-file]'); });
+      }).then(function (b) {
+        b.click();
+        return waitFor('import preview', function () { return $('[data-imp-run]'); });
+      });
+    },
+    status: function () {
+      return openManagement('status').then(function () { return waitFor('status', function () { return $('#logsize'); }); }).then(function () { dropCards(['Services']); });
+    },
+    device: function () {
+      return waitFor('device page', function () { return $('.serial-big, h2'); }).then(function () {
+        return waitFor('network card loaded', function () { return $$('.card').some(function (c) { var h = c.querySelector('h3'); return h && h.textContent === 'Network' && !c.querySelector('.shimmer'); }); });
+      }).then(function () { dropCards(['Network']); return wait(600); }).then(function () { dropCards(['Network']); });
+    },
+    exports: function () { return openManagement('exports').then(function () { return waitFor('exports', function () { return $('[data-exports-save]'); }); }); },
+    archive: function () {
+      return openManagement('archive').then(function () { return waitFor('trim box', function () { return $('[data-lt-preview]'); }); }).then(function (b) {
+        b.click();
+        return waitFor('trim preview', function () { return $('.modal'); });
+      });
+    }
+  };
+  var shotSteps = shot && SHOTS[shot] ? [step('screenshot state: ' + shot, function () { return SHOTS[shot]().then(function () { return wait(400); }).then(function () { window.scrollTo(0, 0); }); })] : [];
 
   window.addEventListener('load', function () {
     (shot ? shotSteps : steps).reduce(function (p, s) { return p.then(s); }, wait(300)).then(function () {

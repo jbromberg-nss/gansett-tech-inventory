@@ -32,7 +32,21 @@ Click through the page in a browser (unassign with its 10-second undo, cancel, u
 
 `?selftest=1` makes the preview server add `preview/selftest.js`; the Apps Script page never has it. Start the server as an admin for the Management steps (`node app/preview/server.js --sample --as sdomenicali@nssk12.org`). Restart the preview before a second run (it changes the data). The first self-test page load also adds four Log entries from 2012, for the Management → Archive → Remove old Log rows step (T45).
 
-The self-test includes Management → Bulk actions' selection step (T44): grade, school and role buttons, ✕, Add serials, a small run, and NPS (over 300 devices) in 2 runs, once with run 2 made to fail and once in full. `?selftest=shot-bulk` runs no checks: it builds a selection and a preview on that tab and stops, for a screenshot (`app/preview/shot-bulk.png`; same Chrome command as above, `--window-size=1400,1500 --virtual-time-budget=20000`). Start the preview with `--sample` to be sure it serves only the committed F1 fixtures.
+The self-test includes Management → Bulk actions' selection step (T44): grade, school and role buttons, ✕, Add serials, a small run, and NPS (over 300 devices) in 2 runs, once with run 2 made to fail and once in full. `?selftest=shot-bulk` runs no checks: it builds a selection and a preview on that tab and stops, for a screenshot (`app/preview/shot-bulk.png`; same Chrome command as above, `--window-size=1400,1500 --virtual-time-budget=20000`). The other `shot-` names (`search`, `audit`, `log`, `import`, `status`, `exports`, `archive`, and `device` with `&q=<serial>`) do the same for their page; they are how the screenshots in `docs/screenshots/` were made (see below). Start the preview with `--sample` to be sure it serves only the committed F1 fixtures.
+
+
+### Screenshots for the README
+
+The pictures in [`docs/screenshots/`](../docs/screenshots/) come from this preview and nothing else. Their email addresses end in `example.org`, so first build a fixture set with that domain (it goes in the gitignored `.scratch/`):
+
+```
+mkdir -p .scratch
+node -e "const d=require('./fixtures/district.sample.json'); d.emailDomain='example.org'; require('fs').writeFileSync('.scratch/district-example.json', JSON.stringify(d,null,2))"
+node fixtures/generate.js --district .scratch/district-example.json --out .scratch/fixtures-example
+node app/preview/server.js --port 8791 --fixtures .scratch/fixtures-example --district .scratch/district-example.json --as sdomenicali@example.org --showcase
+```
+
+`--showcase` adds a few made-up edits, an assignment and three deleted devices, so the Log, a device's history and the Deleted group have something to show (leave it off for the self-test, which expects a quiet Log). Then take each picture with `?selftest=shot-<name>` and Chrome's `--force-device-scale-factor=0.8` at a 1600 px wide window, which gives 1280 px pictures. The Network card (access-point names and addresses) and the Services card (the tool account) are removed from the page for the picture.
 
 ## Folders
 
