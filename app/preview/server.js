@@ -28,7 +28,7 @@ if (SET.real) made.district(SET.district);
 const app = playNights(runCopies(made), 7);
 // A sample file in the imports folder (next to the master record), so Management → Import has one to pick.
 app.gas.state.drive.root.getFoldersByName('Docs').next().getFoldersByName('tech-inventory-imports').next()  // made by setupSheet
-  .createFile('new-devices-sample.csv', 'Serial,Model,School,Role\n5CDFOLDER1,Dell 3120,NPS,\n5CDFOLDER2,Dell 3120,NHS,Spare', 'text/csv');
+  .createFile('new-devices-sample.csv', 'Serial,Model,School,Role\n5CDFOLDER1,Dell 3120,NPS,Spare\n5CDFOLDER2,Dell 3120,NHS,Spare', 'text/csv');
 app.gas.state.echo = true; // after the copies, so their log lines stay quiet
 const callable = new Set(publicFunctions(app.ctx).filter((f) => f !== 'doGet'));
 

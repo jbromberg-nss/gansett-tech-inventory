@@ -39,6 +39,8 @@ var Audit = {
     { id: 'noAue', icon: '?', label: 'ChromeOS model with no auto update date', level: 'check' },
     { id: 'pdqUser', icon: 'PC', label: 'PDQ: laptop last used by another staff member', level: 'check' },
     { id: 'pdqMissing', icon: '+W', label: 'In PDQ, not in the record', level: 'fix' },
+    { id: 'spareInPdq', icon: 'SW', label: 'Spare that is not a Chromebook is still in PDQ', level: 'fix' },
+    { id: 'incomplete', icon: '∅', label: 'Device missing a school, a role or a required room', level: 'check' },
     { id: 'pdqName', icon: 'Aa', label: 'Laptop name names someone else', level: 'check' },
     { id: 'pdqSchool', icon: 'S', label: 'Laptop name is for another school', level: 'check' },
     { id: 'offnet', icon: '⌂', label: 'School-day loaner used off the district network', level: 'check', n: 3, nLabel: 'days' },
@@ -332,6 +334,25 @@ var Audit = {
             : ' is in the record, but neither Google Admin nor PDQ has it: a typo in the serial, or a device that is gone.'),
           [{ label: 'Delete (' + (added ? 'not here' : 'gone') + ')', past: 'Deleted', fn: 'deleteDevice', args: [d.serial, 'other: ' + (added ? 'never enrolled after it was added' : 'gone, not in Google Admin or PDQ')] }], { facts: '' });
       }
+      // T46: a spare is not managed in PDQ. A Chromebook (in Google Admin) is out of this check.
+      if (d.role === 'spare' && w && !c) {
+        add('spareInPdq', d, 'Spare ' + d.serial + ' is not a Chromebook, and PDQ still lists it as ' + w.hostname + '. A spare is not managed in PDQ.',
+          [{ label: 'Change role…', past: 'Role changed', fn: 'fillDevice', ask: 'fill', need: ['role', 'room'], noRoles: ['spare', 'assigned'],
+              roomNeeded: !!Core.roomWhy(d, w), args: [d.serial, {}, {}] },
+            { label: 'Remove it from PDQ…', manual: 'PDQ can only be changed in PDQ Connect (’Gansett only reads it). Find ' + d.serial + ' there and delete the device. ' +
+              'This finding goes away after the next nightly PDQ copy no longer lists it.' }]);
+      }
+      // T46: school and role are required; a kiosk, equipment and a desktop need a room.
+      var lacks = [];
+      if (!d.school) lacks.push('school');
+      if (!d.role) lacks.push('role');
+      var roomFor = !Core.cleanRoom(d.room) && Core.roomWhy(d, w);
+      if (roomFor) lacks.push('room (a ' + roomFor + ' needs one)');
+      if (lacks.length) {
+        add('incomplete', d, d.serial + (d.model ? ' (' + d.model + ')' : '') + ' has no ' + lacks.join(', no ') + '.',
+          [{ label: 'Fill in…', past: 'Filled in', fn: 'fillDevice', ask: 'fill', roomNeeded: !!roomFor, noRoles: ['assigned'],
+              need: (!d.school ? ['school'] : []).concat(!d.role ? ['role'] : []).concat(roomFor ? ['room'] : []), args: [d.serial, {}, {}] }]);
+      }
       if (!c) return;
       if (c.status === 'DEPROVISIONED') {
         add('deprovisioned', d, d.serial + ' is deprovisioned in Google Admin but still in inventory as ' + Audit.roleText(d) + '.',
@@ -560,7 +581,7 @@ var Audit = {
         add('merakiUnclaimed', { school: sch }, what + ' (' + m.mac + (m.manufacturer && m.description ? ', ' + m.manufacturer : '') + ') is on the ' + m.network + ' network' +
           (m.ssid ? ' (' + m.ssid + ')' : m.switchport ? ' (switch port ' + m.switchport + ')' : '') + ', last seen ' + String(m.lastSeen).slice(0, 10) +
           ': no device in the record, Google Admin or PDQ has this MAC.',
-          sch ? [{ label: 'Add as equipment…', past: 'Added', fn: 'addDevice', ask: 'serial',
+          sch ? [{ label: 'Add as equipment…', past: 'Added', fn: 'addDevice', ask: 'fill', need: ['serial', 'room'], roomNeeded: true, room: m.description || '',
             args: [{ serial: '', school: sch, role: 'equipment', model: String((m.manufacturer || '') + (m.os ? ' (' + m.os + ')' : '')).trim(), room: m.description || '', mac: m.mac }] }] : [],
           { id: 'merakiUnclaimed:' + m.mac, facts: 'Meraki: first seen ' + String(m.firstSeen).slice(0, 10) + (m.ip ? ', IP ' + m.ip : '') + (m.os ? ', ' + m.os : '') });
       });
@@ -574,7 +595,8 @@ var Audit = {
       var known = Core.SCHOOLS.indexOf(s) >= 0;
       add('pdqMissing', { serial: serial, school: known ? s : '' }, w.hostname + ' (' + serial + ', ' + (w.model || 'Windows') + ') is in PDQ but not in the record' +
         (w.lastUser ? '; last used by ' + w.lastUser : '') + '.',
-        known ? [{ label: 'Add ' + serial + ' as a spare at ' + s, past: 'Added', fn: 'addDevice', args: [{ serial: serial, school: s, role: 'spare', model: w.model }] }] : []);
+        known ? [{ label: 'Add ' + serial + ' as…', past: 'Added', fn: 'addDevice', ask: 'fill', need: ['role', 'room'], noRoles: ['spare', 'assigned'],
+          roomNeeded: Core.isDesktopChassis(w.chassis), args: [{ serial: serial, school: s, model: w.model }] }] : []);
     });
     Object.keys(g).forEach(function (serial) {
       var c = g[serial];

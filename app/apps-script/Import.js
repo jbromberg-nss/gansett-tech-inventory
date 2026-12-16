@@ -4,8 +4,9 @@
 // adds every New row as one transaction, so the Log shows one entry with a
 // count and one Undo removes the whole import.
 //
-// Defaults chosen here (T28 still open; each is one place below): blank role
-// is spare; blank school is a problem; a serial already in the record is
+// Defaults chosen here (T28 still open; each is one place below): school and
+// role are required (a blank one is a problem row, T46); a room is required for
+// a kiosk, equipment and a desktop; a serial already in the record is
 // skipped, not updated; an assigned user's email makes the device theirs; at
 // most 300 rows a run (GAdmin is checked per device inside 6 minutes).
 var Import = {
@@ -127,10 +128,10 @@ var Import = {
     var rows = got.records.map(function (r) {
       var serial = Actions.serial(r.serial || '');
       var school = Core.SCHOOLS.filter(function (s) { return s.toLowerCase() === String(r.school || '').toLowerCase(); })[0] || '';
-      var role = String(r.role || 'spare').toLowerCase().replace(/[^a-z]/g, '');
+      var role = String(r.role || '').toLowerCase().replace(/[^a-z]/g, '');
       var roleKey = Plan.ROLES.filter(function (k) { return k.replace(/[^a-z]/g, '') === role; })[0] || role;
       var email = Actions.email(r.email || '');
-      var out = { line: r.line, serial: serial, school: school, role: roleKey, model: r.model || '', room: r.room || '', email: email,
+      var out = { line: r.line, serial: serial, school: school, role: roleKey, model: r.model || '', room: Core.cleanRoom(r.room), email: email,
         warrantyEnd: r.warrantyEnd || '', mac: Actions.mac(r.mac), status: 'new', problem: '' };
       if (r.mac && !out.mac) { out.status = 'problem'; out.problem = 'The MAC is not 12 hex digits.'; }
       function problem(text) { out.status = 'problem'; out.problem = text; return out; }
@@ -143,7 +144,10 @@ var Import = {
       if (email) {
         if (!ctx.people[email]) return problem('No user ' + email + ' in the user list.');
         out.role = 'assigned';
-      } else if (!Plan.isRole(out.role) || out.role === 'assigned') return problem('Role must be one of the roles, or leave it blank for a spare.');
+      } else if (!role) return problem('Role is required: ' + Plan.ROLES.filter(function (k) { return k !== 'assigned'; }).join(', ') + ' (or an assigned user\'s email).');
+      else if (!Plan.isRole(out.role) || out.role === 'assigned') return problem('Role must be one of ' + Plan.ROLES.filter(function (k) { return k !== 'assigned'; }).join(', ') + '.');
+      var needs = !out.room && (Core.roomWhy({ role: out.role }, null) || Core.roomWhy({ role: out.role }, Actions.pdqRow(ctx, serial)));
+      if (needs) return problem('Room is required: a ' + needs + ' needs one.');
       if (out.warrantyEnd && !/^\d{4}-\d\d-\d\d$/.test(out.warrantyEnd)) {
         var d = new Date(out.warrantyEnd);
         if (isNaN(d.getTime())) return problem('Warranty end is not a date.');
@@ -151,7 +155,7 @@ var Import = {
       }
       if (Plan.numbered(out.role)) {
         out.number = Plan.normaliseNumber(out.role, r.number) || Plan.nextFreeNumber(out.role, school, working);
-        if (working.some(function (o) { return o.school === school && o.number === out.number; })) return problem(out.number + ' is already on another device at ' + school + '.');
+        if (out.number && working.some(function (o) { return o.school === school && o.number === out.number; })) return problem(out.number + ' is already on another device at ' + school + '.');
       } else out.number = '';
       if (!out.warrantyEnd) {
         var b = Import.batchDate(serial, out.model, working);
@@ -182,7 +186,7 @@ var Import = {
         if (!add.length) return { ok: false, message: 'Nothing new to import.' };
         return add.map(function (r) {
           return { before: null, after: {
-            serial: r.serial, school: r.school, role: r.role, number: r.number, person: r.email || '', room: String(r.room).slice(0, 60),
+            serial: r.serial, school: r.school, role: r.role, person: r.email || '', room: r.room,
             model: String(r.model).slice(0, 80), notes: '', warrantyEnd: r.warrantyEnd, mac: r.mac || '', updated: ''
           } };
         });

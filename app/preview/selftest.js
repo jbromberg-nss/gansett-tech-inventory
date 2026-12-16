@@ -152,6 +152,38 @@
         }).then(function () { return 'loaner ' + picked; });
       });
     }),
+    step('Room required: Role… → Kiosk on a device with no room asks for one, takes no blank, then saves it with the role (T46)', function () {
+      $('[data-edit=room]').click();
+      return waitFor('room box', function () { return $('#ev'); }).then(function (box) {
+        box.value = '';
+        $('.modal #ok').click();
+        return waitFor('room cleared', function () { return /^—/.test(dd('Room') || ''); });
+      }).then(function () {
+        $('[data-a=role]').click();
+        return waitFor('role picker', function () { return $('#pq'); });
+      }).then(function (box) {
+        type(box, 'kiosk');
+        key(box, 'Enter');
+        return waitFor('room box', function () { return $('#rm'); });
+      }).then(function (rm) {
+        $('.modal #ok').click();
+        check($('#rm'), 'a blank room was accepted');
+        rm.value = 'Cafe';
+        $('.modal #ok').click();
+        return wait(10800).then(function () { return waitFor('kiosk with its room', function () { return dd('Role') === 'Kiosk' && /^Cafe/.test(dd('Room') || ''); }, 10000); });
+      }).then(function () { return dd('Room'); });
+    }),
+    step('Room required: a kiosk\'s room cannot be blanked', function () {
+      $('[data-edit=room]').click();
+      return waitFor('room box', function () { return $('#ev'); }).then(function (box) {
+        box.value = '  ';
+        $('.modal #ok').click();
+        check(/Type the room/.test(toasts()), 'no refusal: ' + toasts());
+        $('.modal #no').click();
+        check(/^Cafe/.test(dd('Room') || ''), 'room changed: ' + dd('Room'));
+        return 'still Cafe';
+      });
+    }),
     step('Check at Dell answers on the device page', function () {
       $('[data-dell]').click();
       return waitFor('Dell answer', function () { var t = toasts(); return /Dell says|Not a Dell/.test(t) && t; });
@@ -292,12 +324,35 @@
         return $$('button[data-fix]').filter(function (b) { return b.textContent === 'Add as equipment…'; })[0];
       }).then(function (btn) {
         btn.click();
-        return waitFor('serial box', function () { return $('#askv'); });
+        return waitFor('serial and room boxes', function () { return $('#fv-serial') && $('#fv-room'); });
       }).then(function () {
+        check($('#fv-room').value, 'the room should start as Meraki\'s description');
         var back = $('.modal-back');
         if (back) back.parentNode.removeChild(back);
         type($('#auditq'), '');
-        return 'asks for the serial';
+        return 'asks for the serial and the room';
+      });
+    }),
+    step('Audit: a spare that is not a Chromebook but is in PDQ: Remove it from PDQ… explains the manual step; Change role… to a kiosk asks for a room (T46)', function () {
+      type($('#auditq'), 'is not a Chromebook');
+      return waitFor('the finding', function () { return $$('button[data-fix]').filter(function (b) { return b.textContent === 'Remove it from PDQ…'; })[0]; }).then(function (rm) {
+        rm.click();
+        return waitFor('instructions', function () { return /PDQ Connect/.test(($('.modal') || {}).textContent || '') && /no longer lists it/.test($('.modal').textContent); });
+      }).then(function () {
+        $('.modal #no').click();
+        var ch = $$('button[data-fix]').filter(function (b) { return b.textContent === 'Change role…'; })[0];
+        check(ch, 'no Change role… button');
+        ch.click();
+        return waitFor('role box', function () { return $('#fv-role'); });
+      }).then(function (sel) {
+        check(!Array.prototype.some.call(sel.options, function (o) { return o.value === 'spare' || o.value === 'assigned'; }), 'Spare and Assigned should not be offered');
+        sel.value = 'kiosk';
+        $('.modal #ok').click();
+        check($('#fv-room') && /Type the room/.test(toasts()), 'a kiosk with no room was accepted: ' + toasts());
+        var back = $('.modal-back');
+        if (back) back.parentNode.removeChild(back);
+        type($('#auditq'), '');
+        return 'both choices';
       });
     }),
     step('Audit: Hide, then Show hidden and Unhide', function () {
@@ -336,10 +391,12 @@
     step('Management: Import previews a pasted CSV, then imports after 10 s', function () {
       $('[data-mgmt=import]').click();
       return waitFor('import box', function () { return $('#impcsv'); }).then(function (box) {
-        box.value = 'Serial,Model,School,Role\n5CDSELF1,Dell 3120,NPS,\n5CDSELF2,Dell 3120,NPS,Library Loaner\nFXVM0SD,Dell 3100,NPS,';
+        box.value = 'Serial,Model,School,Role,Room\n5CDSELF1,Dell 3120,NPS,Spare,\n5CDSELF2,Dell 3120,NPS,Library Loaner,\nFXVM0SD,Dell 3100,NPS,Spare,\n5CDSELF3,Dell 3120,NPS,,\n5CDSELF4,Dell 3120,NPS,Kiosk,';
         $('[data-imp-preview]').click();
-        return waitFor('preview', function () { return $('[data-imp-run]'); });
+        return waitFor('preview', function () { return /5CDSELF3/.test($('main').textContent) && $('[data-imp-run]'); });
       }).then(function (b) {
+        check(/Role is required/.test($('main').textContent), 'a blank role should be a problem row');
+        check(/Room is required: a kiosk needs one/.test($('main').textContent), 'a kiosk with no room should be a problem row');
         var said = b.textContent;
         b.click();
         return wait(10800).then(function () { return waitFor('imported', function () { return !$('[data-imp-run]') && said; }, 10000); });
@@ -456,9 +513,9 @@
         return waitFor('result', function () { var m = /(\d+) devices? to roll over/.exec($('main').textContent); return m && m[0]; });
       });
     }),
-    step('Management: Audit flags lists the 54 checks', function () {
+    step('Management: Audit flags lists the 56 checks', function () {
       $('[data-mgmt=flags]').click();
-      return waitFor('flags', function () { return $$('[data-flag-on]').length === 54; });
+      return waitFor('flags', function () { return $$('[data-flag-on]').length === 56; });
     }),
     step('Management: Audit flags refuses N of 0, previews turning a check off, saves, then Default puts it back', function () {
       var idleRow = function () { return $$('main tbody tr').filter(function (r) { return r.querySelector('[data-flag-n]') && r.textContent.indexOf('Assigned device idle') >= 0; })[0]; };

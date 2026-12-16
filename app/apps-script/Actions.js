@@ -51,6 +51,21 @@ var Actions = {
     return d;
   },
 
+  // The device's PDQ_Copy row, read once per context (T46: a desktop is a PDQ chassis).
+  pdqRow: function (ctx, serial) {
+    if (!ctx.pdqBySerial) ctx.pdqBySerial = Views.byKey(Store.read('PDQ_Copy'), 'serial');
+    return ctx.pdqBySerial[serial] || null;
+  },
+
+  // Why this device needs a room ('kiosk', 'equipment', 'desktop') or '' (T46).
+  roomWhy: function (ctx, d) {
+    return Core.roomWhy(d, null) || Core.roomWhy(d, Actions.pdqRow(ctx, d.serial));
+  },
+
+  needRoom: function (why) {
+    return { ok: false, needRoom: true, why: why, message: 'Type the room. A ' + why + ' needs one.' };
+  },
+
   copy: function (d) {
     var o = {};
     Object.keys(d).forEach(function (k) { if (k !== '_row') o[k] = d[k]; });
@@ -378,25 +393,67 @@ var Actions = {
     });
   },
 
+  // The role part of a change, shared by Change role and Fill in (T46): `after` is the record
+  // being built. Returns a refusal, or null when `after` now carries the role (and its number).
+  applyRole_: function (ctx, d, after, role, typed) {
+    if (role === 'assigned' && !d.person) return { ok: false, message: 'Assign a user to make it an assigned device.' };
+    after.role = role;
+    if (role !== 'assigned') after.person = '';
+    if (!Plan.numbered(role)) after.number = '';
+    else {
+      var n = Plan.normaliseNumber(role, typed) || Plan.nextFreeNumber(role, after.school, ctx.devices);
+      if (n && !Plan.validNumber(n)) return { ok: false, message: 'A number is letters, digits and dashes, 12 at most.' };
+      var holder = n && ctx.devices.filter(function (o) { return o.serial !== d.serial && o.school === after.school && o.number === n; })[0];
+      if (holder) return { ok: false, taken: { number: n, serial: holder.serial } };
+      after.number = n;
+    }
+    return null;
+  },
+
   // A new role. A role other than "assigned" has no user; a numbered role
-  // gets the typed number or the next free one.
+  // gets the typed number or the next free one. A role (or a desktop) that
+  // needs a room is refused until the record has one: opts.room supplies it (T46).
   setRole: function (tech, serial, role, typed, opts) {
     opts = opts || {};
     role = String(role || '').trim().toLowerCase();
+    if (!role) throw Debug.userError('Pick a role.');
     if (!Plan.isRole(role)) throw Debug.userError('Unknown device role.');
     return Actions.run(tech, 'Change role', opts.seen, function (ctx) {
       var d = Actions.device(ctx, serial);
-      if (role === 'assigned' && !d.person) return { ok: false, message: 'Assign a user to make it an assigned device.' };
-      var after = Object.assign(Actions.copy(d), { role: role });
-      if (role !== 'assigned') after.person = '';
-      if (!Plan.numbered(role)) after.number = '';
-      else {
-        var n = Plan.normaliseNumber(role, typed) || Plan.nextFreeNumber(role, d.school, ctx.devices);
-        if (n && !Plan.validNumber(n)) return { ok: false, message: 'A number is letters, digits and dashes, 12 at most.' };
-        var holder = n && ctx.devices.filter(function (o) { return o.serial !== d.serial && o.school === d.school && o.number === n; })[0];
-        if (holder) return { ok: false, taken: { number: n, serial: holder.serial } };
-        after.number = n;
+      var after = Actions.copy(d);
+      var refused = Actions.applyRole_(ctx, d, after, role, typed);
+      if (refused) return refused;
+      if (Core.cleanRoom(opts.room)) after.room = Core.cleanRoom(opts.room);
+      var why = !after.room && Actions.roomWhy(ctx, after);
+      if (why) return Actions.needRoom(why);
+      return [{ before: d, after: after }];
+    });
+  },
+
+  // Fill in what a device is missing (T46): school, role and room together, one transaction.
+  // Only the fields given are touched; the result must have a school, a role and, where
+  // one is needed, a room.
+  fill: function (tech, serial, fields, opts) {
+    opts = opts || {};
+    fields = fields || {};
+    Object.keys(fields).forEach(function (f) { if (['school', 'role', 'room'].indexOf(f) < 0) throw Debug.userError('That field cannot be filled in here.'); });
+    if ('school' in fields && Core.SCHOOLS.indexOf(String(fields.school)) < 0) throw Debug.userError('Pick a school.');
+    var role = 'role' in fields ? String(fields.role || '').trim().toLowerCase() : null;
+    if (role !== null && !role) throw Debug.userError('Pick a role.');
+    if (role !== null && !Plan.isRole(role)) throw Debug.userError('Unknown device role.');
+    return Actions.run(tech, 'Fill in device', opts.seen, function (ctx) {
+      var d = Actions.device(ctx, serial);
+      var after = Actions.copy(d);
+      if ('school' in fields) after.school = String(fields.school);
+      if (role !== null) {
+        var refused = Actions.applyRole_(ctx, d, after, role, opts.number);
+        if (refused) return refused;
       }
+      if (Core.cleanRoom(fields.room)) after.room = Core.cleanRoom(fields.room);
+      if (!after.school) return { ok: false, message: 'Pick a school.' };
+      if (!after.role) return { ok: false, message: 'Pick a role.' };
+      var why = !after.room && Actions.roomWhy(ctx, after);
+      if (why) return Actions.needRoom(why);
       return [{ before: d, after: after }];
     });
   },
@@ -410,18 +467,21 @@ var Actions = {
       if (String(fields.mac).trim() && !Actions.mac(fields.mac)) throw Debug.userError('A MAC is 12 hex digits, like 00:1a:2b:3c:4d:5e.');
       fields.mac = Actions.mac(fields.mac);
     }
+    if ('school' in fields && Core.SCHOOLS.indexOf(String(fields.school)) < 0) throw Debug.userError('Pick a school.');
     Object.keys(fields || {}).forEach(function (f) {
       if (!(f in allowed)) throw Debug.userError('That field cannot be edited here.');
       if (String(fields[f]).length > allowed[f]) throw Debug.userError('That value is too long.');
     });
-    if (fields.school && Core.SCHOOLS.indexOf(fields.school) < 0) throw Debug.userError('Unknown school.');
     if (fields.warrantyEnd && !/^\d{4}-\d\d-\d\d$/.test(fields.warrantyEnd)) throw Debug.userError('Warranty end is a date like 2027-06-30.');
     var only = Object.keys(fields || {});
     var action = only.length === 1 ? { room: 'Edit room', notes: 'Edit device notes', warrantyEnd: 'Edit warranty end', school: 'Move school', model: 'Edit model', mac: 'Edit MAC' }[only[0]] : 'Edit device';
     return Actions.run(tech, action, opts.seen, function (ctx) {
       var d = Actions.device(ctx, serial);
       var after = Actions.copy(d);
-      only.forEach(function (f) { after[f] = String(fields[f]); });
+      only.forEach(function (f) { after[f] = f === 'room' ? Core.cleanRoom(fields[f]) : String(fields[f]); });
+      // A kiosk, a piece of equipment and a desktop keep a room (T46).
+      var why = 'room' in fields && !after.room && Actions.roomWhy(ctx, after);
+      if (why) return Actions.needRoom(why);
       return [{ before: d, after: after }];
     });
   },
@@ -465,6 +525,7 @@ var Actions = {
     if (Core.SCHOOLS.indexOf(rec.school) < 0) throw Debug.userError('Pick a school.');
     var role = String(rec.role || '').toLowerCase();
     if (!Plan.isRole(role) || role === 'assigned') throw Debug.userError('Pick a role (assign a user afterwards).');
+    var room = Core.cleanRoom(rec.room);
     return Actions.run(tech, 'Add device', null, function (ctx) {
       if (ctx.bySerial[serial]) return { ok: false, message: serial + ' is already in inventory.' };
       if (Store.read('Deleted_Devices').some(function (a) { return a.serial === serial; })) {
@@ -473,8 +534,10 @@ var Actions = {
       var n = Plan.numbered(role) ? (Plan.normaliseNumber(role, rec.number) || Plan.nextFreeNumber(role, rec.school, ctx.devices)) : '';
       var holder = n && ctx.devices.filter(function (o) { return o.school === rec.school && o.number === n; })[0];
       if (holder) return { ok: false, taken: { number: n, serial: holder.serial } };
+      var why = !room && Actions.roomWhy(ctx, { serial: serial, role: role });
+      if (why) return Actions.needRoom(why);
       return [{ before: null, after: {
-        serial: serial, school: rec.school, role: role, number: n, person: '', room: String(rec.room || '').slice(0, 60),
+        serial: serial, school: rec.school, role: role, number: n, person: '', room: room,
         model: String(rec.model || '').slice(0, 80), notes: String(rec.notes || '').slice(0, 5000),
         warrantyEnd: /^\d{4}-\d\d-\d\d$/.test(rec.warrantyEnd || '') ? rec.warrantyEnd : '', mac: Actions.mac(rec.mac), updated: ''
       } }];

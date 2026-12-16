@@ -54,6 +54,7 @@ class FakeSheet {
     this.maxCols = this.getMaxColumns() - n;
     this.rows.forEach((r) => r.splice(start - 1, n));
   }
+  insertColumnsAfter(after, n) { this.maxCols = this.getMaxColumns() + n; }
   width() { return this.rows.reduce((w, r) => Math.max(w, r.length), 0); }
   getDataRange() {
     const w = Math.max(1, this.width());

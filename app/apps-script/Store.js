@@ -266,9 +266,18 @@ var Store = {
         sh.getRange(1, 1, 1, header.length).setValues([header]);
         sh.setFrozenRows(1);
       } else {
-        var have = sh.getRange(1, 1, 1, header.length).getValues()[0];
+        // A tab set up before columns were added at the end of its schema is only as wide as it was.
+        var have = sh.getRange(1, 1, 1, Math.min(header.length, sh.getMaxColumns())).getValues()[0];
         if (have.join('|') !== header.join('|')) {
-          throw Debug.userError('The ' + tab + ' tab header does not match the schema; fix it before setup.');
+          var done = have.length;
+          while (done > 0 && have[done - 1] === '') done--;
+          // The header so far is the schema's first columns: write the new header cells (T46).
+          if (done > 0 && done < header.length && have.slice(0, done).join('|') === header.slice(0, done).join('|')) {
+            if (sh.getMaxColumns() < header.length) sh.insertColumnsAfter(sh.getMaxColumns(), header.length - sh.getMaxColumns());
+            sh.getRange(1, done + 1, 1, header.length - done).setValues([header.slice(done)]);
+          } else {
+            throw Debug.userError('The ' + tab + ' tab header does not match the schema; fix it before setup.');
+          }
         }
       }
       Store.fitColumns_(sh, header.length);

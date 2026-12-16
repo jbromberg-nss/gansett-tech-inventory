@@ -40,7 +40,9 @@ var Schema = {
     Usage: ['Key', 'Serial', 'Date', 'User', 'Minutes'],
     // Local_User: "yes" when the last user signed in to an account on the device itself (HOST\\name).
     // Dupes: how many PDQ (or GAdmin) records carried this serial in the last run, when more than one.
-    PDQ_Copy: ['Serial', 'Hostname', 'Model', 'Last_User', 'Last_Seen', 'Mac', 'Local_User', 'Dupes', 'Copied'],
+    // Chassis: PDQ's chassis text ("Notebook", "Desktop", "Convertible, Docking Station"). A desktop needs
+    // a room (T46). Last column, so a copy set up before it only gains a header cell (Store.ensureStructure).
+    PDQ_Copy: ['Serial', 'Hostname', 'Model', 'Last_User', 'Last_Seen', 'Mac', 'Local_User', 'Dupes', 'Copied', 'Chassis'],
     // Where Meraki last saw each school-day loaner (Copies.steps.merakiLoaners,
     // Audit's off-network check). Last_Seen is blank when Meraki never saw it.
     Meraki_Copy: ['Serial', 'Mac', 'Last_Seen', 'Network', 'Ap', 'Ssid', 'Copied'],

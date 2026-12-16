@@ -124,13 +124,13 @@ These carry over from the IIQ Sync glossary unchanged unless noted. "Every devic
 
 **Asset type**: the kind of hardware (Chromebook, Windows laptop, desktop, Chromebox, display…), which follows from its model.
 
-**Device role**: what a device is for: assigned, library loaner, repair loaner, sub loaner, spare, lab station or kiosk. It is independent of asset type.
+**Device role**: what a device is for: assigned, library loaner, repair loaner, sub loaner, staff loaner, spare, lab station, kiosk, server or equipment. Every device has a school and a role: neither can be left blank when a device is added, imported, edited or changed in bulk (T46). It is independent of asset type.
 
 **Library loaner**, **Repair loaner**, **Borrower**, **Lab station**, **Kiosk**, **Sub loaner**, **Spare**: as in the IIQ Sync glossary.
 
 **Staff laptop**: a Windows laptop for staff. Its school is held in the master record; the school its PDQ hostname starts with is a check.
 
-**Room**: where a device that stays put (a kiosk, a display, a lab station) lives. Optional, kept in the master record only.
+**Room**: where a device that stays put (a kiosk, a display, a lab station) lives. Required for a kiosk, for equipment and for a desktop (a device PDQ reports a desktop chassis for; a laptop value such as Convertible wins), optional for everything else. Typed as free text for now; a list of rooms per school is a later item. Kept in the master record only (T46).
 
 **Device notes**: a tech's free text about a device, kept in the master record and copied to the top of GAdmin notes. _Avoid_: comments
 
@@ -156,7 +156,7 @@ These carry over from the IIQ Sync glossary unchanged unless noted. "Every devic
 
 **Drift** *(carried over)*: any disagreement, for one device or person, between the master record, GAdmin, the apparent user and the loaner/station number.
 
-**Audit**: the run that finds drift and lists it on the Audit tab with suggested fixes. **Finding**: one item it lists. **Suggested fix**: a proposed change, applied only when a tech accepts it, with a key press or a button.
+**Audit**: the run that finds drift and lists it on the Audit tab with suggested fixes. **Finding**: one item it lists. **Suggested fix**: a proposed change, applied only when a tech accepts it, with a key press or a button. **Spare in PDQ** is a finding for a spare that is not a Chromebook (not in Google Admin) and is still listed in PDQ: a spare is not managed in PDQ. The choices are to change its role, or to remove it from PDQ by hand in PDQ Connect (the tool only reads PDQ, so the finding clears after the next nightly PDQ copy no longer lists it). **Incomplete device** is a finding for a device already in the record that lacks a school, a role or a required room (an import from before the rule, or an edit made elsewhere); its fix asks for what is missing (T46).
 
 **Outside change** *(carried over)*: a change made directly in GAdmin to a field the tool writes (OU, Asset ID, annotated user, annotated location, notes), or a Windows device renamed in PDQ, not through the tool. The tool flags it and never reverts it on its own.
 

@@ -207,7 +207,9 @@ test('PDQ: a staff laptop last used by another staff member; a PDQ device not in
   app.ctx.Store.commit({ appends: [{ tab: 'PDQ_Copy', record: { serial: '5CDPDQ01', hostname: 'NHS7440-NEWONE', model: 'Latitude 7440', lastUser: '', lastSeen: '2026-12-08T10:00:00Z', mac: '', copied: 'x' } }] });
   const m = find(app.call('auditList', '').value, 'pdqMissing:5CDPDQ01');
   assert.ok(m && m.school === 'NHS', 'school from the name');
-  assert.deepStrictEqual(m.fixes[0].args[0], { serial: '5CDPDQ01', school: 'NHS', role: 'spare', model: 'Latitude 7440' });
+  // A Windows device in PDQ is never added as a spare (T46): the tech picks its role, and a room where one is needed.
+  assert.deepStrictEqual(m.fixes[0].args[0], { serial: '5CDPDQ01', school: 'NHS', model: 'Latitude 7440' });
+  assert.deepStrictEqual([m.fixes[0].ask, m.fixes[0].fn, m.fixes[0].need, m.fixes[0].roomNeeded], ['fill', 'addDevice', ['role', 'room'], false]);
 });
 
 test('hide for 30 days: hidden now, back after the date', () => {
@@ -395,7 +397,7 @@ test('T31: Meraki clients nobody claims (printer, panel); phones, guests and kno
   const printer = a.findings.find((f) => f.check === 'merakiUnclaimed' && /PRINTER/.test(f.text));
   assert.match(printer.text, /^NPS-LIB-PRINTER \(a0:d3:c1:00:\d\d:01, Hewlett Packard\) is on the NPS network \(switch port 14\), last seen \d{4}-\d\d-\d\d: no device in the record, Google Admin or PDQ has this MAC\.$/);
   const fix = printer.fixes[0];
-  assert.strictEqual(fix.ask, 'serial');
+  assert.strictEqual(fix.ask, 'fill');
   const rec = Object.assign({}, fix.args[0], { serial: 'CN12345678' });
   const r = app.call('addDevice', rec);
   assert.ok(r.value && r.value.ok, JSON.stringify(r));

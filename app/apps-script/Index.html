@@ -496,7 +496,8 @@
       '<dt>Role</dt><dd>' + esc(ROLE_WORDS[r.role] || r.role) + '</dd>' +
       (r.number ? '<dt>Number</dt><dd>' + cp(r.number) + '</dd>' : '') +
       '<dt>Assigned user</dt><dd>' + (r.person ? personLink(r.person, d.person ? d.person.firstName + ' ' + d.person.lastName : r.person) : '<span class="mute">Nobody</span>') + '</dd>' +
-      '<dt>Room</dt><dd>' + esc(r.room || '—') + ' <a class="link" data-edit="room">edit</a></dd>' +
+      '<dt>Room</dt><dd>' + (r.room ? esc(r.room) : d.roomRequired ? '<span class="bad">Needed</span>' : '—') + ' <a class="link" data-edit="room">edit</a>' +
+        (d.roomRequired ? ' <span class="mute">A ' + esc(d.roomRequired) + ' needs a room.</span>' : '') + '</dd>' +
       '<dt>MAC</dt><dd>' + esc(r.mac || '—') + ' <a class="link" data-edit="mac" title="For a device no other system reports, so Meraki can be asked">edit</a></dd>' +
       '<dt>Warranty end</dt><dd>' + esc(r.warrantyEnd || '—') + ' <a class="link" data-edit="warrantyEnd">edit</a> · <a class="link" data-dell="' + esc(r.serial) + '">Check at Dell</a>' +
         (d.batchWarranty ? '<br><span class="mute">Same batch as ' + esc(d.batchWarranty.from) + (d.batchWarranty.n > 1 ? ' and ' + (d.batchWarranty.n - 1) + ' more' : '') + ': ' + esc(d.batchWarranty.date) + '.</span> <a class="link" data-batch-warranty="' + esc(d.batchWarranty.date) + '">Use it</a>' : '') + '</dd>' +
@@ -654,7 +655,10 @@
     if (kind === 'role') return picker('Role for ' + serial, 'A role other than Assigned has no user. Numbered roles get the next free number.',
       Object.keys(ROLE_WORDS).filter(function (k) { return k !== r.role && (k !== 'assigned' || r.person); }).map(function (k) { return { k: k, hay: k }; }),
       function (it) { return esc(ROLE_WORDS[it.k]); }, function (it) {
-        act(btn, 'Now ' + ROLE_WORDS[it.k], function () { return run('setRole', serial, it.k, '', { seen: seen([serial]) }); }, 'role');
+        var why = it.k === 'kiosk' || it.k === 'equipment' ? it.k : d.roomRequired;
+        var go = function (room) { act(btn, 'Now ' + ROLE_WORDS[it.k], function () { return run('setRole', serial, it.k, '', { seen: seen([serial]), room: room || '' }); }, 'role'); };
+        if (!why || r.room) return go('');
+        askRoom('Room for ' + serial, 'A ' + why + ' needs a room before it can be ' + ROLE_WORDS[it.k] + '.', go);
       });
     if (kind === 'delete') return deleteDialog(serial, btn);
     if (kind === 'repair') return repairDialog(r, btn);
@@ -708,6 +712,17 @@
       };
     });
   }
+  // A small box that asks for a room and will not take a blank one (T46).
+  function askRoom(title, text, then) {
+    modal('<h2>' + esc(title) + '</h2><p class="help">' + esc(text) + '</p><input type="text" id="rm" maxlength="60" placeholder="Room" style="width:100%">' +
+      '<div class="actions"><button class="btn pri" id="ok">Continue</button><button class="btn" id="no">Cancel</button></div>', function (m, close) {
+      var box = m.querySelector('#rm'); box.focus();
+      m.querySelector('#no').onclick = close;
+      function go() { if (!box.value.trim()) { box.focus(); return; } var v = box.value.trim(); close(); then(v); }
+      m.querySelector('#ok').onclick = go;
+      box.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    });
+  }
   function editField(field) {
     var r = S.view.data.record, serial = r.serial;
     var label = { room: 'Room', notes: 'Device notes', warrantyEnd: 'Warranty end', mac: 'MAC (for Meraki)' }[field];
@@ -717,6 +732,7 @@
       var box = m.querySelector('#ev'); box.focus();
       m.querySelector('#no').onclick = close;
       m.querySelector('#ok').onclick = function () {
+        if (field === 'room' && S.view.data.roomRequired && !box.value.trim()) { toast('Type the room. A ' + S.view.data.roomRequired + ' needs one.', true); box.focus(); return; }
         var f = {}; f[field] = box.value; close();
         flushPending().then(function () { return run('editDevice', serial, f, { seen: seen([serial]) }); }).then(handle, fail('edit ' + field)).then(refresh);
       };
@@ -920,16 +936,38 @@
   function auditFix(btn) {
     var ij = btn.getAttribute('data-fix').split(':');
     var f = S.audit.findings[Number(ij[0])], x = f.fixes[Number(ij[1])];
-    if (x.ask === 'serial') { // Meraki knows no serial (T31): the tech reads it off the label
-      modal('<h2>Add as equipment</h2><p class="help">Type the serial from its label; Meraki does not know it.</p>' +
-        '<input id="askv" style="width:100%" placeholder="Serial"><div class="actions"><button class="btn pri" id="ok">Add</button><button class="btn" id="no">Cancel</button></div>', function (m, close) {
-        var box = m.querySelector('#askv'); box.focus();
+    if (x.manual) { // a step done outside the tool (T46: remove a spare from PDQ)
+      modal('<h2>' + esc(x.label.replace(/…$/, '')) + '</h2><p>' + esc(x.manual) + '</p>' +
+        '<div class="actions"><button class="btn pri" id="cp">Copy the serial</button><button class="btn" id="no">Close</button></div>', function (m, close) {
+        m.querySelector('#no').onclick = close;
+        m.querySelector('#cp').onclick = function () { try { navigator.clipboard.writeText(f.serial); toast('Copied ' + f.serial + '.'); } catch (e) { toast('Select the serial and copy it.', true); } };
+      });
+      return;
+    }
+    if (x.ask === 'fill') { // type what is missing: a serial, school, role, room (T31, T46)
+      var need = x.need || [];
+      var roles = Object.keys(ROLE_WORDS).filter(function (k) { return (x.noRoles || ['assigned']).indexOf(k) < 0; });
+      var field = function (id, label, html) { return '<div class="bar"><label style="min-width:70px">' + label + '</label>' + html + '</div>'; };
+      modal('<h2>' + esc(x.label.replace(/…$/, '')) + '</h2><p class="help">' + (need.indexOf('room') >= 0 ? 'A kiosk, equipment and a desktop need a room. ' : '') + 'Nothing is written until you press Save.</p>' +
+        (need.indexOf('serial') >= 0 ? field('serial', 'Serial', '<input id="fv-serial" style="flex:1" placeholder="From its label">') : '') +
+        (need.indexOf('school') >= 0 ? field('school', 'School', '<select id="fv-school">' + SCHOOLS.map(function (sc) { return '<option>' + sc + '</option>'; }).join('') + '</select>') : '') +
+        (need.indexOf('role') >= 0 ? field('role', 'Role', '<select id="fv-role">' + roles.map(function (k) { return '<option value="' + esc(k) + '">' + esc(ROLE_WORDS[k]) + '</option>'; }).join('') + '</select>') : '') +
+        (need.indexOf('room') >= 0 ? field('room', 'Room', '<input id="fv-room" maxlength="60" style="flex:1" placeholder="Room" value="' + esc(x.room || '') + '">') : '') +
+        '<div class="actions"><button class="btn pri" id="ok">Save</button><button class="btn" id="no">Cancel</button></div>', function (m, close) {
+        var q = function (id) { return m.querySelector('#fv-' + id); };
+        (q('serial') || q('school') || q('role') || q('room')).focus();
         m.querySelector('#no').onclick = close;
         m.querySelector('#ok').onclick = function () {
-          var v = box.value.trim().toUpperCase();
-          if (!v) return;
+          var v = {};
+          need.forEach(function (k) { if (q(k)) v[k] = q(k).value.trim(); });
+          if (need.indexOf('serial') >= 0) v.serial = String(v.serial || '').toUpperCase();
+          if (need.indexOf('serial') >= 0 && !v.serial) { q('serial').focus(); return; }
+          var roomWhy = x.roomNeeded || (v.role === 'kiosk' || v.role === 'equipment');
+          if (need.indexOf('room') >= 0 && roomWhy && !v.room) { toast('Type the room. A kiosk, equipment or a desktop needs one.', true); q('room').focus(); return; }
+          if (!v.room) delete v.room;
           close();
-          runFix(btn, f, { fn: x.fn, past: x.past, args: [Object.assign({}, x.args[0], { serial: v })], serials: [v] });
+          if (x.fn === 'addDevice') runFix(btn, f, { fn: x.fn, past: x.past, args: [Object.assign({}, x.args[0], v)], serials: [v.serial || x.args[0].serial] });
+          else runFix(btn, f, { fn: x.fn, past: x.past, args: [x.args[0], v, {}], serials: [x.args[0]] });
         };
       });
       return;
@@ -1248,7 +1286,7 @@
         '<h3>Connections</h3><p class="help">One small read from each system checks its key and access. Nothing is changed.</p><div class="actions"><button class="btn" data-test-conn="1">Test connections</button></div>' +
         (S.conn ? '<table><tbody>' + S.conn.results.map(function (r) { return '<tr><td>' + esc(r.system) + '</td><td>' + (r.ok ? 'OK' : 'Failed') + '</td><td>' + esc(r.text) + '</td></tr>'; }).join('') + '</tbody></table><p class="mute">' + (S.conn.mode === 'real' ? 'Real systems.' : 'Test systems (fakes).') + '</p>' : '');
     } else if (S.mgmt === 'import') {
-      html += '<p class="help">Pick a file from the imports folder, or paste a CSV (or pick a file on this computer), with a header row. Needed: Serial and School. Also read: Model, Role (blank = spare), Room, Number, Warranty end (blank: taken from the same batch, the last 3 characters of the serial, when the record has one), and an assigned user\'s Email. Serials already in the record are skipped. One Log entry; its Undo removes the whole import.</p>' +
+      html += '<p class="help">Pick a file from the imports folder, or paste a CSV (or pick a file on this computer), with a header row. Needed: Serial, School and Role (a blank role is a problem; an assigned user\'s Email makes the role Assigned). Room is needed for a kiosk, equipment and a desktop. Also read: Model, Number, Warranty end (blank: taken from the same batch, the last 3 characters of the serial, when the record has one), and an assigned user\'s Email. Serials already in the record are skipped. One Log entry; its Undo removes the whole import.</p>' +
         importFolderHtml() + '<h3>Or paste a CSV</h3>' + (S.impName ? '<p class="mute">Loaded from <b>' + esc(S.impName) + '</b>.</p>' : '') +
         '<textarea id="impcsv" rows="8" style="width:100%;font-family:monospace" placeholder="Serial,Model,School,Role,Room">' + esc(S.impText || '') + '</textarea>' +
         '<div class="actions"><input type="file" id="impfile" accept=".csv,.tsv,.txt"><button class="btn" data-imp-preview="1">Preview</button></div>';

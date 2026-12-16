@@ -84,6 +84,10 @@ function editDevice(serial, fields, opts) {
   return serve_('tech', 'editDevice', function (tech) { return Actions.edit(tech, serial, fields, opts); });
 }
 
+function fillDevice(serial, fields, opts) {
+  return serve_('tech', 'fillDevice', function (tech) { return Actions.fill(tech, serial, fields, opts); });
+}
+
 function setDeviceNotes(serial, notes, opts) {
   return serve_('tech', 'setDeviceNotes', function (tech) {
     var r = Actions.edit(tech, serial, { notes: String(notes == null ? '' : notes) }, opts);

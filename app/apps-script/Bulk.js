@@ -124,10 +124,15 @@ var Bulk = {
         after.role = value;
         after.person = '';
         after.number = Plan.numbered(value) ? Plan.nextFreeNumber(value, d.school, working) : '';
+        // A kiosk, equipment or a desktop keeps a room (T46): give it one first (Change room).
+        var needs = !after.room && Actions.roomWhy(ctx, after);
+        if (needs) { row.status = 'problem'; row.text = 'Give it a room first: a ' + needs + ' needs one.'; return; }
         row.text = d.role + ' → ' + value + (d.person ? '; user removed' : '') + (after.number ? '; number ' + after.number : '');
       } else if (action === 'room') {
         if (d.room === value.slice(0, 60)) { row.status = 'same'; row.text = 'Already room ' + value + '.'; return; }
         after.room = value.slice(0, 60);
+        var must = !after.room && Actions.roomWhy(ctx, d);
+        if (must) { row.status = 'problem'; row.text = 'A ' + must + ' needs a room: it cannot be blank.'; return; }
         row.text = 'Room ' + (d.room || '—') + ' → ' + (after.room || '—');
       } else if (action === 'gadmin') {
         // T29 "bulk annotate": no record change; the record's fields go to Google Admin.

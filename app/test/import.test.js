@@ -7,13 +7,14 @@ const { makeApp } = require('../local/app');
 const ADMIN = 'sdomenicali@nssk12.org';
 const CSV = [
   'Service Tag,Model,School,Role,Room,Warranty End,Email,Cost',
-  '5CDNEW1,Dell 3120,NPS,,101,2029-08-31,,250',
+  '5CDNEW1,Dell 3120,NPS,spare,101,2029-08-31,,250',
   '"5CDNEW2","Dell 3120, 2-in-1",nps,Library Loaner,,8/31/2029,,250',
   '5CDNEW3,Dell 3120,NPS,,,,ppiastri99@nssk12.org,250',
   'FXVM0SD,Dell 3100,NPS,,,,,0',
   '5CDNEW1,Dell 3120,NPS,,,,,0',
   '5CDNEW4,Dell 3120,Mars,,,,,0',
-  '5CDNEW5,Dell 3120,NHS,,,,nobody@nssk12.org,0'
+  '5CDNEW5,Dell 3120,NHS,,,,nobody@nssk12.org,0',
+  '5CDNEW6,Dell 3120,NPS,,,,,0'
 ].join('\r\n');
 
 test('preview: new, already, problems; aliases for headers; numbers given out', () => {
@@ -31,6 +32,7 @@ test('preview: new, already, problems; aliases for headers; numbers given out', 
   assert.match(by(6).problem, /Also on line 2/);
   assert.match(by(7).problem, /School must be one of/);
   assert.match(by(8).problem, /No user nobody@nssk12.org/);
+  assert.match(by(9).problem, /^Role is required: spare, library loaner/, 'a blank role is a problem, no longer a spare (T46)');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(p.unknown)), ['Cost']);
 });
 
@@ -65,14 +67,14 @@ test('a file without a serial or school column, or over 300 rows, is refused who
 test('a blank warranty end comes from the same batch (last 3 characters, same model), in the file or the record (T08)', () => {
   const app = makeApp({ as: ADMIN });
   const csv = [
-    'Serial,Model,School,Warranty end',
-    'AAA1XYZ,Dell 3120,NPS,2029-06-30',
-    'BBB2XYZ,Dell 3120,NPS,',       // same batch as line 2: offered
-    'CCC3XYZ,Dell 3189,NPS,',       // same tail, other model: not offered
-    'DDD4QQQ,Dell 3120,NPS,',       // no batch
-    'EEE5RRR,Dell 3120,NPS,2030-01-31',
-    'FFF6RRR,Dell 3120,NPS,2030-02-28',
-    'GGG7RRR,Dell 3120,NPS,'        // the batch disagrees: not offered
+    'Serial,Model,School,Role,Warranty end',
+    'AAA1XYZ,Dell 3120,NPS,spare,2029-06-30',
+    'BBB2XYZ,Dell 3120,NPS,spare,',       // same batch as line 2: offered
+    'CCC3XYZ,Dell 3189,NPS,spare,',       // same tail, other model: not offered
+    'DDD4QQQ,Dell 3120,NPS,spare,',       // no batch
+    'EEE5RRR,Dell 3120,NPS,spare,2030-01-31',
+    'FFF6RRR,Dell 3120,NPS,spare,2030-02-28',
+    'GGG7RRR,Dell 3120,NPS,spare,'        // the batch disagrees: not offered
   ].join('\n');
   const p = app.call('previewImport', csv).value;
   const by = (s) => p.rows.find((r) => r.serial === s);
@@ -86,12 +88,12 @@ test('a blank warranty end comes from the same batch (last 3 characters, same mo
   assert.strictEqual(app.rows('Devices').find((d) => d.serial === 'BBB2XYZ').warrantyEnd, '2029-06-30');
 
   // Later, one more of the batch from the record, by file or on its page.
-  const p2 = app.call('previewImport', 'Serial,Model,School\nHHH8XYZ,Dell 3120,NPS').value;
+  const p2 = app.call('previewImport', 'Serial,Model,School,Role\nHHH8XYZ,Dell 3120,NPS,spare').value;
   assert.strictEqual(p2.rows[0].warrantyEnd, '2029-06-30');
   const page = app.call('devicePage', 'DDD4QQQ').value;
   assert.strictEqual(page.batchWarranty, null);
   app.call('editDevice', 'DDD4QQQ', { warrantyEnd: '' });
-  assert.ok(app.call('importDevices', 'Serial,Model,School\nZZZ9QQQ,Dell 3120,NPS').value.ok);
+  assert.ok(app.call('importDevices', 'Serial,Model,School,Role\nZZZ9QQQ,Dell 3120,NPS,spare').value.ok);
   app.call('editDevice', 'ZZZ9QQQ', { warrantyEnd: '2031-03-31' });
   const offer = app.call('devicePage', 'DDD4QQQ').value.batchWarranty;
   assert.deepStrictEqual(offer, { date: '2031-03-31', from: 'ZZZ9QQQ', n: 1 });

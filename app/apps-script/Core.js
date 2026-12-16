@@ -226,6 +226,32 @@ var Core = (function () {
     return runs;
   }
 
+  // --- required fields (T46) ----------------------------------------------------
+
+  // School and role are required on every device. A room is required for a kiosk,
+  // a piece of equipment and a desktop. A desktop is a device PDQ reports a desktop
+  // chassis for (PDQ's chassis text can join values: "Convertible, Docking Station");
+  // a laptop value wins, so a docking convertible is not a desktop.
+  var ROOM_ROLES = ['kiosk', 'equipment'];
+  var DESKTOP_CHASSIS = ['desktop', 'tower', 'minitower', 'smallformfactor', 'spacesaving', 'allinone', 'minipc',
+    'lunchbox', 'micro', 'compactpc', 'sealedcasepc', 'lowprofiledesktop', 'pizzabox'];
+  var LAPTOP_CHASSIS = ['notebook', 'laptop', 'convertible', 'portable', 'handheld', 'tablet', 'detachable', 'subnotebook'];
+
+  function isDesktopChassis(text) {
+    var keys = String(text || '').split(/[,;\/]/).map(function (p) { return p.toLowerCase().replace(/[^a-z]/g, ''); }).filter(Boolean);
+    return keys.some(function (k) { return DESKTOP_CHASSIS.indexOf(k) >= 0; }) && !keys.some(function (k) { return LAPTOP_CHASSIS.indexOf(k) >= 0; });
+  }
+
+  // Why this device needs a room: 'kiosk', 'equipment', 'desktop', or '' when it does not.
+  // device: { role }   pdqRow: the device's PDQ_Copy row, or null.
+  function roomWhy(device, pdqRow) {
+    if (device && ROOM_ROLES.indexOf(device.role) >= 0) return device.role;
+    return pdqRow && isDesktopChassis(pdqRow.chassis) ? 'desktop' : '';
+  }
+
+  // A room as typed: trimmed, 60 characters at most; only spaces is blank.
+  function cleanRoom(room) { return String(room == null ? '' : room).trim().slice(0, 60); }
+
   var api = {
     setDomain: function (d) { DOMAIN = String(d); api.DOMAIN = DOMAIN; },
     SCHOOLS: SCHOOLS, DOMAIN: DOMAIN, GRADES: GRADES,
@@ -235,7 +261,8 @@ var Core = (function () {
     gradeTag: gradeTag, gradeOrdinal: gradeOrdinal, ouFor: ouFor,
     annotatedUser: annotatedUser, annotatedLocation: annotatedLocation,
     findRecords: findRecords, personToken: personToken, scrub: scrub, shape: shape,
-    isFixtureSerial: isFixtureSerial, logBlocks: logBlocks, rowRuns: rowRuns
+    isFixtureSerial: isFixtureSerial, logBlocks: logBlocks, rowRuns: rowRuns,
+    ROOM_ROLES: ROOM_ROLES, isDesktopChassis: isDesktopChassis, roomWhy: roomWhy, roomRequired: function (d, w) { return !!roomWhy(d, w); }, cleanRoom: cleanRoom
   };
   return api;
 })();

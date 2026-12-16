@@ -15,7 +15,7 @@ const LEVELS = {
   doGet: 'page',
   lookup: 'tech', searchList: 'tech', devicePage: 'tech', personPage: 'tech', network: 'tech',
   assignDevice: 'tech', unassignDevice: 'tech', swapDevices: 'tech', swapOut: 'tech', setNumber: 'tech',
-  setRole: 'tech', editDevice: 'tech', setDeviceNotes: 'tech', deleteDevice: 'tech', undeleteDevice: 'tech',
+  setRole: 'tech', fillDevice: 'tech', editDevice: 'tech', setDeviceNotes: 'tech', deleteDevice: 'tech', undeleteDevice: 'tech',
   addDevice: 'tech', logList: 'tech', undoPreview: 'tech', undoTransaction: 'tech', exportLog: 'tech',
   lookupHash: 'tech', problemReport: 'tech', setExports: 'admin', modelList: 'tech', saveModels: 'admin', changeHashKey: 'admin', archiveState: 'admin', saveArchive: 'admin', previewArchive: 'admin', archiveNow: 'admin',
   auditList: 'tech', resyncDevice: 'tech', resyncDevices: 'tech', triangleSwap: 'tech', hideFinding: 'tech', unhideFinding: 'tech', hideForPerson: 'tech', saveAuditFlags: 'admin', previewAuditFlags: 'admin', districtState: 'admin', previewDistrict: 'admin', saveDistrict: 'admin',

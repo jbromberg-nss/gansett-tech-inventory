@@ -89,6 +89,7 @@ var Views = {
       gadminCopy: g ? Views.clean(g) : null, pdqCopy: w ? Views.clean(w) : null,
       live: Views.live(serial),
       waiting: Store.read('Waiting').some(function (x) { return x.serial === serial; }),
+      roomRequired: Core.roomWhy(rec, w),
       nextNumber: Plan.numbered(rec.role) ? Plan.nextFreeNumber(rec.role, rec.school, devices) : '',
       batchWarranty: d && !rec.warrantyEnd ? Import.batchDate(serial, rec.model, devices) : null,
       log: Views.logFor({ serial: serial }),

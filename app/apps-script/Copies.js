@@ -135,7 +135,8 @@ var Copies = {
           serial: String(d.serialNumber || '').toUpperCase(), hostname: d.name || '', model: d.model || '',
           lastUser: String(d.lastUser || d.currentUser || '').replace(/^.*\\/, '').toLowerCase(),
           lastSeen: d.lastSeenAt || '', mac: String(d.macAddress || '').toLowerCase(),
-          localUser: Copies.isLocalUser(d.lastUser || d.currentUser, d.name) ? 'yes' : ''
+          localUser: Copies.isLocalUser(d.lastUser || d.currentUser, d.name) ? 'yes' : '',
+          chassis: [].concat(d.chassis || []).join(', ')
         };
       }).filter(function (r) { return r.serial; });
       recs = Copies.markDupes('PDQ_Copy', recs, c.stamp);

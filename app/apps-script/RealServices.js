@@ -169,7 +169,7 @@ var RealServices = (function () {
       var a = item.attributes || item;
       return { id: item.id, name: a.name, hostname: a.hostname, serialNumber: a.serialNumber, model: a.model,
         currentUser: a.currentUser || null, lastUser: a.lastUser || null, lastSeenAt: a.lastCheckinTime || a.lastSeenAt || '',
-        macAddress: a.macAddress || '' };
+        macAddress: a.macAddress || '', chassis: [].concat(a.chassis || []).join(', ') };
     }
     function after(links) {
       var m = links && links.next && /[?&]page(?:%5B|\[)after(?:%5D|\])=([^&]+)/.exec(links.next);
