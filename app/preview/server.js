@@ -11,7 +11,7 @@
 //
 // --fixtures <dir> serves a folder built by fixtures/generate.js (for example with another email domain, for
 // screenshots); --district names the matching district values file. --showcase adds a few days of made-up
-// activity (notes, a room, a reassignment, three deleted devices) so the Log, device history and
+// activity (notes, a room, a reassignment, three deleted devices, a kiosk edited by hand in Google Admin) so the Log, device history and
 // Deleted group have something to show. Not for the self-test, which counts on a quiet Log.
 //
 // Then open http://localhost:8787/ (add ?q=FXVM0SD to open one record).
@@ -94,6 +94,12 @@ if (args.includes('--showcase')) {
   call(admin, 'deleteDevice', pro[0].serial, 'broken: dropped, screen and board damaged', { warrantyOk: true });
   call(admin, 'deleteDevice', pro[1].serial, 'lost: not returned at the end of term', { warrantyOk: true });
   call(tech, 'deleteDevice', pro[2].serial, 'e-waste: pickup 2026-12', { warrantyOk: true });
+  // One kiosk changed by hand in Google Admin (OU, location, Asset ID) and with no room, so its device page
+  // shows "differs" beside those fields and "Needed" for the room.
+  const kiosk = nps.filter((d) => d.role === 'kiosk' && d.kind === 'ChromeOS' && !d.room && d.model === 'ASUS Chromebox 5')[0];
+  const fake = app.ctx.fakeData_(), g = fake.get('gadminDevices', kiosk.serial);
+  Object.assign(g, { orgUnitPath: '/NPS/Students/Displays', annotatedLocation: 'Library cart', annotatedAssetId: 'K9' });
+  fake.put('gadminDevices', kiosk.serial, g);
   app.as(admin);
 }
 const server = http.createServer((req, res) => {

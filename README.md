@@ -20,6 +20,10 @@ Every picture is the real page running on that made-up data.
 
 ![Device page whose assigned user shows as "Zsolt Baumgartner (former)"](docs/screenshots/device-page-former-user.png)
 
+**Gaps and mismatches.** A kiosk with no room shows "Needed", and Google Admin fields that do not match the record show "differs". The Audit tab lists every finding, and its box finds them by serial.
+
+![Device page for a kiosk: the Room row says Needed, and Google Admin's location and Asset ID rows are marked differs](docs/screenshots/device-page-flags.png)
+
 **Audit.** Findings with a suggested fix: a missing assignment, a triangle swap, a replaced lab station, a spare that PDQ still lists.
 
 ![Audit tab listing five findings, each with a suggested fix button and Hide buttons](docs/screenshots/audit-findings-and-fixes.png)
@@ -49,6 +53,7 @@ Every picture is the real page running on that made-up data.
 ### Finding devices
 - **Search** by serial (or part of one), user name or email, student number, loaner or station number (`L7`, `S12`) or PDQ hostname. Narrow by school and by Laptops, Desktops, Kiosks or Equipment.
 - **Device page**: the master record, what Google Admin says now, that device's Log, and, when Meraki is connected, the access point or switch port it was last seen on and its current internal IP.
+- Search rows show the device's status (role) and the columns for its group; they carry no Audit marker. The device page marks a missing room as **Needed** and any Google Admin field that does not match the record as **differs**. Every finding for a device, person or serial is on the Audit tab, whose box takes a name, email, serial, number or words.
 - **User page**: a person's devices, with assign another, swap out and unassign.
 - **Shelf check**: scan a shelf of serials; each device in inventory gets a "seen" entry in the Log and nothing else changes.
 - Deleted devices show in their own group, and a search for a former user's name finds their devices.
