@@ -784,6 +784,9 @@
       });
     },
     audit: function () {
+      // The grey detail line under a finding is cut with "…" at 640 px, which makes the table about 1640 px
+      // wide; a shorter cut (the page's own behaviour, full text on hover) brings it to about 1300 px.
+      var st = document.createElement('style'); st.textContent = '.facts { max-width: 280px; }'; document.head.appendChild(st);
       $('[data-tab=audit]').click();
       return waitFor('findings', function () { return $$('[data-fix]').length; }).then(function () { chooseSchool('NPS'); return waitFor('NPS findings', function () { return $$('[data-fix]').length; }); });
     },
