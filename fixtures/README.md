@@ -27,7 +27,7 @@ The preview and the test copy use `real-data/fixtures` when it exists; the tests
 
 ## Generated files (don't edit; run `node fixtures/generate.js`)
 
-The generator is deterministic and has no dependencies: the same lists give byte-identical files. Its "today" is **2026-12-09**; usage runs from 2026-10-26 to 2026-12-08 (school days skip weekends, Nov 11 and Nov 26–27). Each file holds records in the real API's shape, one per line. Paging, envelopes, errors and state changes are the fakes' job ([T11](../wayfinder/gti-v1/tickets/T11-fake-services.md)).
+The generator is deterministic and has no dependencies: the same lists give byte-identical files. Its "today" is **2026-12-09**; usage runs from 2026-10-26 to 2026-12-08 (school days skip weekends, Nov 11 and Nov 26–27). Each file holds records in the real API's shape, one per line. Paging, envelopes, errors and state changes are the fakes' job (T11).
 
 | File | What it is | Shape |
 |---|---|---|

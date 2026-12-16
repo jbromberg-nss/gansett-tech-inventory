@@ -5,7 +5,7 @@ date: 2026-12-09
 
 # The master record holds each device's school and role; GAdmin gets copies
 
-The master record holds every device's school, device role, loaner/station number, assigned person and notes, for every kind of device. The tool writes five GAdmin fields from them: the OU, the Asset ID, the annotated user, the annotated location and the notes. A hand change to any of the five in GAdmin is an outside change, flagged for a tech to settle, not a new fact the record takes on its own. jbromberg chose this on 2026-12-09 in [T08](../../wayfinder/gti-v1/tickets/T08-master-record-contents.md).
+The master record holds every device's school, device role, loaner/station number, assigned person and notes, for every kind of device. The tool writes five GAdmin fields from them: the OU, the Asset ID, the annotated user, the annotated location and the notes. A hand change to any of the five in GAdmin is an outside change, flagged for a tech to settle, not a new fact the record takes on its own. jbromberg chose this on 2026-12-09 in T08.
 
 This reverses the IIQ Sync design's ADR-0003 (`U:\Projects\IIQ Sync Project\docs\adr\0003-device-state-from-ou-and-loaner-station-number.md`), where the GAdmin OU was a Chromebook's real state.
 

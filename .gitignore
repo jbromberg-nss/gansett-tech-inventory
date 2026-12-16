@@ -16,3 +16,6 @@ node_modules/
 .scratch/
 *.log
 share/
+
+# The wayfinder map and tickets stay on Jake's computer only (decided 2026-12-16)
+wayfinder/

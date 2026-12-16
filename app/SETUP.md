@@ -45,7 +45,7 @@ To refresh the code later, Claude runs: `node app/test-copy/build.js && cd app/b
 
 ## The real copy
 
-Before this, the district gives the tool account and its GAdmin role ([T21](../wayfinder/gti-v1/tickets/T21-ask-district-tool-account.md)). The real GAdmin, PDQ, Meraki, IIQ and Dell calls are written (`RealServices.js`) but have never run against a real system: step 6 (the role test, [T22](../wayfinder/gti-v1/tickets/T22-role-test-on-a-spare.md)) and step 8 (Test connections) are their first real calls. The day-one import waits on [T19](../wayfinder/gti-v1/tickets/T19-day-one-and-iiq-cutover.md).
+Before this, the district gives the tool account and its GAdmin role (T21). The real GAdmin, PDQ, Meraki, IIQ and Dell calls are written (`RealServices.js`) but have never run against a real system: step 6 (the role test, T22) and step 8 (Test connections) are their first real calls. The day-one import waits on T19.
 
 1. **Check who `clasp` is on WSL.** `! clasp show-authorized-user` must name Claude's test account. If it names you or the tool account, run `! clasp logout`. Claude's account is never added to this Sheet or script.
 2. **Sign in to Google as the tool account** (in a separate browser profile, so your own account stays out of it). Everything below must be done as the tool account: timed jobs run as whoever creates them, and whoever owns the script can make it do anything the tool account's role allows (T01, T06).
