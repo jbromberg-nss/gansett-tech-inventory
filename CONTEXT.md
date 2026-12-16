@@ -140,7 +140,7 @@ These carry over from the IIQ Sync glossary unchanged unless noted. "Every devic
 
 **Deleted devices**: the tab `Deleted_Devices` of the master record, where a deleted device's record is kept with everything known about it. Undelete puts a record back in inventory; it re-enrolls nothing. _Avoid_: "the archive", "device archive" (an archive is a copy of the whole master record, below)
 
-**Archive**: an unedited copy of the whole master record (every tab, and the Log with all its school years), saved in the `tech-inventory-archives` Drive folder. Made on a schedule an admin ticks in Management → Archive (daily, weekly, monthly), once a year on Aug 1 (named for the school year that ended, e.g. `Inventory 2025-26`, never deleted by the tool), and before and/or after each **batch action** (both on by default). The Log is not archived on its own: it stays in the master record for good. _Avoid_: using the word for deleted devices, or for the Log
+**Archive**: an unedited copy of the whole master record (every tab, and the Log with all its school years), saved in the `tech-inventory-archives` Drive folder. Made on a schedule an admin ticks in Management → Archive (daily, weekly, monthly), once a year on Aug 1 (named for the school year that ended, e.g. `Inventory 2025-26`, never deleted by the tool), and before and/or after each **bulk action** (both on by default). The Log is not archived on its own: it stays in the master record for good. _Avoid_: using the word for deleted devices, or for the Log
 
 **PDQ hostname**: a Windows device's name, at most 15 characters, in a convention that differs by school: `<SCHOOL><MODEL>-<SURNAME>` at NES and NPS (`NPS7440-WOLFF`, synthetic), `<SCHOOL><MODEL>-<I><SURNAME>` at NHS (`NHS7440-TWOLFF`), `CO-<SURNAME><MODEL>` at Central Office. The surname, often cut short, helps confirm the assigned person's last name; it never decides it on its own (jbromberg, 2026-12-09).
 
@@ -162,7 +162,13 @@ These carry over from the IIQ Sync glossary unchanged unless noted. "Every devic
 
 **Transaction**:
 One action a tech took on the web page: a reassignment, a swap fix, a set of OU moves, a number move, an undo. Its changes are undone together. jbromberg's word; the IIQ Sync design called it a batch.
-_Avoid_: batch, job, bulk action
+_Avoid_: batch, job. (A transaction over many selected devices is a **bulk action**, below.)
+
+**Bulk action**:
+One transaction that changes many devices at once: a Management → Bulk actions run (Unassign, Change school, Change role, Change room, Delete, Write the record to Google Admin), a Rollover, or an Import. It is previewed first, logged as one transaction with one Undo, and by default copied around: an archive of the whole master record before it and after it (a no-op, a failed run and Write-to-Google-Admin make none). Admins only. _Avoid_: batch action (a warranty **batch** is the laptops bought together)
+
+**Selection**:
+The list of devices an admin builds in Management → Bulk actions before choosing a bulk action. It starts empty; an admin adds a whole group with one button (each grade K to 12 and Transition Academy, each school, and each device role within its own school) or pastes serials, and removes single devices or a whole group. A grade button selects only the devices assigned to students in that grade, never spares, loaners or staff devices. The list can be exported. It is not saved: it lives on the page until the bulk action runs. _Avoid_: batch, group, cohort
 
 **Log**:
 The single record of every change, one entry per field change, grouped into transactions. Each entry names the tech who made it and the person it was about, and one search box finds either. Entries are never deleted or rewritten.

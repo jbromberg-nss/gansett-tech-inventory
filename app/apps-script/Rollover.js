@@ -53,7 +53,7 @@ var Rollover = {
   },
 
   run: function (tech) {
-    // Each run is a batch action: a copy of the whole master record before and/or after (T42).
+    // Each run is a bulk action: a copy of the whole master record before and/or after (T42).
     var res = Archive.around(tech, 'Rollover', function () { return Rollover.plan(Actions.context()).changes.length > 0; }, function () {
       return Actions.run(tech, 'Rollover', null, function (ctx) {
         var p = Rollover.plan(ctx);

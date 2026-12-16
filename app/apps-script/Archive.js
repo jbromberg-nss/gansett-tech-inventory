@@ -11,7 +11,7 @@
 //    Also by Archive now.
 //  - Year-end, if "yearly" is ticked: on Aug 1 (up to Aug 14 if a night was missed),
 //    the school year that just ended. "Inventory 2025-26". Never trashed.
-//  - Around a batch action (bulk, rollover, import), a copy before it and/or
+//  - Around a bulk action (bulk, rollover, import), a copy before it and/or
 //    after it: "Inventory YYYY-MM-DD HHMM before Bulk: Delete". The newest M kept.
 //    A failed copy never stops the batch; the page is told it was not made.
 //
@@ -50,7 +50,7 @@ var Archive = {
     };
     var out = {
       daily: !!s.daily, weekly: !!s.weekly, monthly: !!s.monthly, yearly: !!s.yearly, day: day, monthDay: String(Number(monthDay)),
-      keep: whole(s.keep, 365, 'Copies kept'), before: !!s.before, after: !!s.after, batchKeep: whole(s.batchKeep, 365, 'Batch copies kept'),
+      keep: whole(s.keep, 365, 'Copies kept'), before: !!s.before, after: !!s.after, batchKeep: whole(s.batchKeep, 365, 'Bulk copies kept'),
       folder: String(s.folder || '').trim().replace(/[\/\\]/g, ' ').replace(/\s+/g, ' ').slice(0, 80)
     };
     var any = out.daily || out.weekly || out.monthly || out.yearly || out.before || out.after;
@@ -68,9 +68,9 @@ var Archive = {
     return {
       'Copies on a schedule': when.length ? when.join(', ') : 'none',
       'Scheduled copies kept': s.keep ? 'the newest ' + s.keep : 'all',
-      'Copy before a batch action': s.before ? 'yes' : 'no',
-      'Copy after a batch action': s.after ? 'yes' : 'no',
-      'Batch copies kept': s.batchKeep ? 'the newest ' + s.batchKeep : 'all',
+      'Copy before a bulk action': s.before ? 'yes' : 'no',
+      'Copy after a bulk action': s.after ? 'yes' : 'no',
+      'Bulk copies kept': s.batchKeep ? 'the newest ' + s.batchKeep : 'all',
       'Folder': s.folder || '(none)'
     };
   },
@@ -224,7 +224,7 @@ var Archive = {
     return { ok: true, name: name, folder: s.folder };
   },
 
-  // A batch action (bulk, rollover, import): a copy before it and/or after it, as
+  // A bulk action (bulk, rollover, import): a copy before it and/or after it, as
   // the settings say. hasWork() says whether the batch would change anything (no
   // copy before a no-op); run() does it. A copy that fails is reported on the
   // result as copies: [{ kind, name | error }] and never stops the batch.

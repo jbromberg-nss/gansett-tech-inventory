@@ -170,7 +170,7 @@ var Import = {
 
   run: function (tech, text) {
     var news = function (p) { return p.rows.filter(function (r) { return r.status === 'new'; }); };
-    // A batch action: a copy of the whole master record before and/or after (T42).
+    // A bulk action: a copy of the whole master record before and/or after (T42).
     return Archive.around(tech, 'Import', function () {
       var p = Import.plan(text, Actions.context());
       return !!(p.ok && news(p).length);

@@ -1,6 +1,6 @@
 // Management → Archive (T14 round 37, T09, T42): an archive is a copy of the WHOLE
 // master record (every tab, the Log with all its years). Scheduled copies (daily,
-// weekly, monthly), a year-end copy on Aug 1, and copies around a batch action.
+// weekly, monthly), a year-end copy on Aug 1, and copies around a bulk action.
 'use strict';
 
 const assert = require('assert');
@@ -117,7 +117,7 @@ test('settings (T14): nonsense is refused whole; a preview names what goes to th
   app.call('saveArchive', Object.assign({}, OFF, { weekly: true, day: 'Mon', keep: 0, batchKeep: 0, before: true, folder: 'Inventory archive' }));
   const before = JSON.stringify(plain(app.call('archiveState').value));
   [[{ keep: -1 }, /Copies kept is a whole number from 0/], [{ keep: 'lots' }, /Copies kept/], [{ keep: 400 }, /to 365/],
-    [{ batchKeep: 366 }, /Batch copies kept/], [{ day: 'Funday' }, /Sun to Sat/], [{ monthDay: 31 }, /1 to 28/]].forEach(([s, re]) => {
+    [{ batchKeep: 366 }, /Bulk copies kept/], [{ day: 'Funday' }, /Sun to Sat/], [{ monthDay: 31 }, /1 to 28/]].forEach(([s, re]) => {
     assert.match(app.call('saveArchive', s).error, re, JSON.stringify(s));
     assert.match(app.call('previewArchive', s).error, re);
   });
@@ -137,12 +137,12 @@ test('settings (T14): nonsense is refused whole; a preview names what goes to th
 
   app.call('saveArchive', { keep: 1, before: false });
   const rows = app.rows('Log').filter((r) => r.action === 'Archive settings').slice(-2);
-  assert.deepStrictEqual(rows.map((r) => r['new']), ['Scheduled copies kept: the newest 1', 'Copy before a batch action: no']);
+  assert.deepStrictEqual(rows.map((r) => r['new']), ['Scheduled copies kept: the newest 1', 'Copy before a bulk action: no']);
   assert.strictEqual(new Set(rows.map((r) => r.txId)).size, 1, 'one transaction');
   assert.strictEqual(plain(app.call('previewArchive', { keep: 1 }).value.changes).length, 0, 'nothing to change');
 });
 
-test('a batch action is copied before and after; the oldest batch copies go to the trash; no copy for a no-op', () => {
+test('a bulk action is copied before and after; the oldest bulk copies go to the trash; no copy for a no-op', () => {
   const app = makeApp({ as: ADMIN });
   app.call('saveArchive', { batchKeep: 3 });
   at(app, '2026-12-15T10:00:00');
@@ -166,7 +166,7 @@ test('a batch action is copied before and after; the oldest batch copies go to t
   assert.strictEqual(again.ok, false);
   assert.strictEqual(again.copies, undefined);
   assert.strictEqual(names(f).length, 2);
-  // Only the newest 3 batch copies stay.
+  // Only the newest 3 bulk copies stay.
   at(app, '2026-12-15T11:00:00');
   const more = app.rows('Devices').filter((d) => d.school === 'NPS' && d.role === 'assigned' && d.person)[0];
   assert.ok(app.call('runBulk', 'room', '999', more.serial).value.ok);
@@ -175,7 +175,25 @@ test('a batch action is copied before and after; the oldest batch copies go to t
   assert.strictEqual(app.call('archiveState').value.copies.length, 3);
 });
 
-test('batch copies follow the two settings; a copy that fails never stops the batch', () => {
+test('a bulk Delete is copied before and after: the copy before still has the devices, the copy after has them in Deleted_Devices', () => {
+  const app = makeApp({ as: ADMIN });
+  at(app, '2026-12-15T12:00:00');
+  const spares = app.rows('Devices').filter((d) => d.role === 'spare').slice(0, 2);
+  const text = spares.map((d) => d.serial).join(', ');
+  const r = app.call('runBulk', 'delete', 'e-waste pickup', text).value;
+  assert.ok(r.ok, r.message);
+  assert.deepStrictEqual(plain(r.copies.map((c) => [c.kind, c.name])), [
+    ['before', 'Inventory 2026-12-15 1200 before Bulk: Delete'], ['after', 'Inventory 2026-12-15 1200 after Bulk: Delete']]);
+  const has = (book, tab, serial) => book.tab(tab).some((row, i) => i > 0 && row[0] === serial);
+  const before = bookNamed(app, 'Inventory 2026-12-15 1200 before Bulk: Delete');
+  const after = bookNamed(app, 'Inventory 2026-12-15 1200 after Bulk: Delete');
+  spares.forEach((s) => {
+    assert.ok(has(before, 'Devices', s.serial) && !has(before, 'Deleted_Devices', s.serial), 'the copy before still has it in inventory');
+    assert.ok(!has(after, 'Devices', s.serial) && has(after, 'Deleted_Devices', s.serial), 'the copy after has it in Deleted_Devices');
+  });
+});
+
+test('bulk copies follow the two settings; a copy that fails never stops the batch', () => {
   const app = makeApp({ as: ADMIN });
   at(app, '2026-12-15T10:00:00');
   const [a, b, c] = app.rows('Devices').filter((d) => d.school === 'NPS' && d.role === 'assigned' && d.person);
@@ -195,7 +213,7 @@ test('batch copies follow the two settings; a copy that fails never stops the ba
   assert.strictEqual((app.call('runBulk', 'gadmin', '', a.serial).value || {}).copies, undefined);
 });
 
-test('rollover and import are batch actions too', () => {
+test('rollover and import are bulk actions too', () => {
   const app = makeApp({ as: ADMIN });
   at(app, '2026-12-15T10:00:00');
   const people = Object.fromEntries(app.rows('People').map((p) => [p.email, p]));

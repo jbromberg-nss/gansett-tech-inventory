@@ -258,7 +258,7 @@
     if (p.btn && p.cancel) p.btn.removeEventListener('click', p.cancel, true);
     return p.fn().then(function (res) { handle(res); }, fail(p.doing)).then(refresh);
   }
-  // "Copy before: Inventory …" or "The copy after was not made (…)", for batch runs (T42).
+  // "Copy before: Inventory …" or "The copy after was not made (…)", for bulk runs (T42).
   function copyNote(r) {
     return (r.copies || []).map(function (c) {
       return c.error ? ' The copy ' + c.kind + ' it was not made (' + c.error + ').' : ' Copy ' + c.kind + ': ' + c.name + '.';
@@ -1096,7 +1096,7 @@
           '<div><label>' + chk('ar-yearly', ar.yearly) + ' Every Aug 1</label> <span class="mute">a copy of the school year that just ended, named <b>Inventory 2025-26</b>; never deleted</span></div>' +
           '<div class="mute">Scheduled copies run with the nightly copies, as <b>Inventory YYYY-MM-DD HHMM</b>.</div></td></tr>' +
         '<tr><td>Keep</td><td>the newest <input type="number" id="ar-keep" min="0" style="width:60px" value="' + esc(ar.keep) + '"> scheduled copies <span class="mute">(0 keeps them all; older ones go to the Drive trash)</span></td></tr>' +
-        '<tr><td>Around a batch action</td><td>' +
+        '<tr><td>Around a bulk action</td><td>' +
           '<div><label>' + chk('ar-before', ar.before) + ' Copy before it</label> <span class="mute">(bulk actions, rollover, import)</span></div>' +
           '<div><label>' + chk('ar-after', ar.after) + ' Copy after it</label></div>' +
           '<div>keep the newest <input type="number" id="ar-batchkeep" min="0" style="width:60px" value="' + esc(ar.batchKeep) + '"> of these <span class="mute">(0 keeps them all)</span></div></td></tr>' +
@@ -1345,7 +1345,7 @@
         if (!p.changes.length) { toast('Nothing changed.'); return; }
         var bin = p.trashCopies.length || p.trashBatch.length ? '<h3>Goes to the Drive trash</h3>' +
           (p.trashCopies.length ? '<div>At the next scheduled copy: ' + esc(p.trashCopies.join(', ')) + '</div>' : '') +
-          (p.trashBatch.length ? '<div>At the next batch copy: ' + esc(p.trashBatch.join(', ')) + '</div>' : '') : '';
+          (p.trashBatch.length ? '<div>At the next bulk copy: ' + esc(p.trashBatch.join(', ')) + '</div>' : '') : '';
         modal('<h2>Save ' + p.changes.length + ' archive setting' + (p.changes.length === 1 ? '' : 's') + '?</h2>' +
           p.changes.map(function (c) { return '<div><b>' + esc(c.field) + '</b>: <span class="mute">' + esc(c.old) + '</span> → ' + esc(c['new']) + '</div>'; }).join('') + bin +
           '<p class="mute">Saving is one Log entry.</p><div class="actions"><button class="btn pri" id="ok">Save</button><button class="btn" id="no">Cancel</button></div>', function (m, close) {
