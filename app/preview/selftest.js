@@ -63,6 +63,45 @@
     step('search list loads', function () {
       return waitFor('rows', function () { return $$('#results tbody tr').length; }).then(function (n) { return n + ' rows'; });
     }),
+    step('Search marks: once the Audit has loaded, rows carry small squares in the Audit\'s own colours; hover names the finding; school-wide lists mark nothing', function () {
+      var sel = $('#school');
+      if (sel && sel.value !== 'NPS') { sel.value = 'NPS'; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      return waitFor('NPS rows', function () { return $$('#results tbody tr').length > 50; }).then(function () {
+        return waitFor('marks', function () { return $$('#results .lvl.mk').length; }, 20000);
+      }).then(function () {
+        var all = $$('#results .lvl.mk');
+        ['fix', 'check', 'info'].forEach(function (l) { check($$('#results .lvl-' + l + '.mk').length, 'no ' + l + ' mark on any row'); });
+        check(!all.some(function (m) { return /^Annotated fields never written/.test(m.title); }), 'a school-wide list marked a row');
+        var rows = $$('#results tbody tr').filter(function (r) { return r.querySelector('.lvl.mk'); }).length;
+        type($('#q'), 'FXHRBRU');
+        var mk = $$('#results tbody tr .lvl.mk');
+        check($$('#results tbody tr').length === 1 && mk.length === 1, 'FXHRBRU: expected one row with one mark, got ' + $$('#results tbody tr').length + ' rows, ' + mk.length + ' marks');
+        check(mk[0].classList.contains('lvl-fix') && mk[0].textContent === 'OU', 'wrong glyph or colour: ' + mk[0].className + ' ' + mk[0].textContent);
+        check(/^Wrong class-year OU: FXHRBRU .*the class-year OU is NPS\/Students\/2034\. \(click to see it in the Audit\)$/.test(mk[0].title), 'tooltip: ' + mk[0].title);
+        type($('#q'), 'FX8JMV8');
+        var two = $$('#results tbody tr .lvl.mk').map(function (m) { return m.textContent + ':' + m.className.replace(/.*lvl-(\w+).*/, '$1'); });
+        check(two.join(' ') === 'SW:fix Aa:check', 'FX8JMV8 marks: ' + two.join(' '));
+        type($('#q'), '');
+        return all.length + ' marks on ' + rows + ' rows; FXHRBRU: OU fix; FX8JMV8: ' + two.join(', ');
+      });
+    }),
+    step('Search marks: clicking one opens the Audit searched for that device, and nothing else', function () {
+      type($('#q'), 'FX8JMV8');
+      var mk = $('#results tbody tr .lvl.mk');
+      check(mk, 'no mark on FX8JMV8');
+      mk.click();
+      return waitFor('the Audit on that device', function () { return $('#auditq') && $('#auditq').value === 'FX8JMV8' && $$('main tbody tr').length && $('main tbody .lvl'); }).then(function () {
+        check(!$('[data-a=unassign]'), 'the click also opened the device page');
+        var rows = $$('main tbody tr');
+        check(rows.length === 2 && rows.every(function (r) { return r.textContent.indexOf('FX8JMV8') >= 0; }), 'expected the 2 findings of FX8JMV8, got ' + rows.length);
+        type($('#auditq'), '');
+        $('[data-tab=search]').click();
+        return waitFor('Search again', function () { return $('#q') && $('#q').value === 'FX8JMV8' && $$('#results tbody tr').length; });
+      }).then(function () {
+        type($('#q'), '');
+        return waitFor('the whole list', function () { return $$('#results tbody tr').length > 50; });
+      }).then(function () { return 'Audit filtered to FX8JMV8: 2 findings'; });
+    }),
     step('NPS list, type a name, Enter opens the device', function () {
       var sel = $('#school');
       if (sel && sel.value !== 'NPS') { sel.value = 'NPS'; sel.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -619,6 +658,46 @@
         });
       });
     }),
+    step('Search marks: a check turned off in Management leaves no mark on the row; turning it back on brings the mark back', function () {
+      var label = 'Spare that is not a Chromebook is still in PDQ';
+      var flagRow = function () { return $$('main tbody tr').filter(function (r) { return r.querySelector('[data-flag-on]') && r.textContent.indexOf(label) >= 0; })[0]; };
+      var saveFlags = function () {
+        $$('.toast').forEach(function (t) { t.remove(); });
+        $('[data-flags-save]').click();
+        return waitFor('preview', function () { var m = $('.modal'); return m && m.querySelector('#ok'); }).then(function (ok) {
+          ok.click();
+          return waitFor('saved', function () { return /Audit flags saved/.test(toasts()); });
+        });
+      };
+      var titlesOn = function (serial) { // the Search tab (every group, nothing typed), then one serial, once the Audit's list is back
+        $('[data-tab=search]').click();
+        $('[data-group=all]').click();
+        type($('#q'), '');
+        return waitFor('rows', function () { return $$('#results tbody tr').length > 50; }).then(function () {
+          return waitFor('marks', function () { return $$('#results .lvl.mk').length; }, 20000);
+        }).then(function () {
+          type($('#q'), serial);
+          var t = $$('#results tbody tr .lvl.mk').map(function (m) { return m.title; });
+          type($('#q'), '');
+          return t;
+        });
+      };
+      var openFlags = function () {
+        $('[data-tab=management]').click();
+        return waitFor('flags table', function () { return flagRow(); });
+      };
+      flagRow().querySelector('[data-flag-on]').checked = false;
+      return saveFlags().then(function () { return titlesOn('FX8JMV8'); }).then(function (t) {
+        check(t.length === 1 && /^Laptop still has its factory name:/.test(t[0]), 'with the check off, FX8JMV8 should keep only its factory-name mark: ' + t.join(' | '));
+        return openFlags();
+      }).then(function (row) {
+        row.querySelector('[data-flag-default]').click();
+        return saveFlags();
+      }).then(function () { return titlesOn('FX8JMV8'); }).then(function (t) {
+        check(t.length === 2 && t[0].indexOf(label) === 0, 'with the check back on, FX8JMV8 should have both marks: ' + t.join(' | '));
+        return openFlags();
+      }).then(function () { return 'off: 1 mark; on again: 2 marks'; });
+    }),
     step('Management: Models types a month for the Flex model with no Google date', function () {
       $('[data-mgmt=models]').click();
       return waitFor('models', function () { return $('input[data-model]'); }).then(function () {
@@ -781,6 +860,18 @@
       }).then(function () {
         type($('#q'), 'pro 14');
         return waitFor('deleted group', function () { return $('#deletedGroup'); });
+      }).then(function () { return waitFor('marks', function () { return $('#results .lvl.mk'); }, 20000); });
+    },
+    // Search with the Audit's marks on several rows: the class cart --showcase puts in Room 204.
+    searchflags: function () {
+      return waitFor('rows', function () { return $$('#results tbody tr').length; }).then(function () {
+        chooseSchool('NPS');
+        return waitFor('NPS rows', function () { return $$('#results tbody tr').length > 50; });
+      }).then(function () {
+        return waitFor('marks', function () { return $('#results .lvl.mk'); }, 20000);
+      }).then(function () {
+        type($('#q'), 'room 204');
+        return waitFor('the cart', function () { var n = $$('#results tbody tr').length; return n > 5 && n < 20; });
       });
     },
     audit: function () {

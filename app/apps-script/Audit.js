@@ -861,7 +861,34 @@ var Audit = {
     out.sort(function (a, b) { return rank[a.level] - rank[b.level] || (a.serial < b.serial ? -1 : 1); });
     var names = {};
     out.forEach(function (f) { [f.person, f.other].forEach(function (e) { if (e && find(e)) names[e] = nameOf(e); }); });
-    return { findings: out, flags: flags, names: names };
+    return { findings: out, flags: flags, names: names, marks: Audit.marks(out) };
+  },
+
+  // Checks that are one list for a whole school or model, not a problem with each device in it:
+  // a mark on every row would bury the rows that really have something wrong.
+  NO_ROW_MARK: { annotate: true, aue: true, noAue: true },
+
+  // Which findings mark which device row on Search. Pure: findings in, { serial: [finding id, ...] } out.
+  // A finding belongs to every device it names (devices), or to its own serial. One per check per
+  // device, worst level first, then in the order the findings came. Hidden findings (for good, for
+  // 30 days, or for a person) mark nothing; checks turned off never made a finding, so they mark nothing.
+  marks: function (findings) {
+    var rank = { fix: 0, check: 1, info: 2 }, by = {}, seen = {};
+    (findings || []).forEach(function (f) {
+      if (f.hidden || Audit.NO_ROW_MARK[f.check]) return;
+      (f.devices && f.devices.length ? f.devices : f.serial ? [f.serial] : []).forEach(function (s) {
+        if (seen[s + ' ' + f.check]) return;
+        seen[s + ' ' + f.check] = true;
+        (by[s] = by[s] || []).push(f);
+      });
+    });
+    var out = {};
+    Object.keys(by).forEach(function (s) {
+      out[s] = by[s].map(function (f, i) { return { f: f, i: i }; })
+        .sort(function (a, b) { return (rank[a.f.level] - rank[b.f.level]) || (a.i - b.i); })
+        .map(function (x) { return x.f.id; });
+    });
+    return out;
   },
 
   // Apparent user per device: the person signed in last on at least n of its

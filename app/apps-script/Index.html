@@ -91,6 +91,10 @@
   .subtabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .lvl { display: inline-block; min-width: 30px; text-align: center; font-weight: 700; font-size: 12px; border-radius: 5px; padding: 2px 6px; }
   .lvl-fix { background: #6a2420; color: #ffd9d6; } .lvl-check { background: #5a3d12; color: #ffdcae; } .lvl-info { background: #2b3550; color: #cdd9ff; }
+  /* Search rows: the Audit's own badge, one small square per open finding. */
+  .marks { white-space: nowrap; margin-left: 2px; }
+  .lvl.mk { min-width: 26px; height: 26px; line-height: 26px; padding: 0 3px; font-size: 11px; letter-spacing: -.02em; margin-left: 4px; vertical-align: middle; cursor: pointer; }
+  .lvl.mk:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
   tr.hid td { opacity: .55; }
   td[data-ev] { cursor: pointer; }
   /* T30 default: line 2 stays one line, cut with "…"; hover shows all of it, double-click copies it. */
@@ -149,7 +153,7 @@
 
   var S = {
     tab: 'search', school: BOOT.tech.homeSchools[0] || 'NPS', group: 'laptops', q: '', list: null, sort: [], showAll: false,
-    view: null, log: null, logQ: '', logSeq: 0, logTimer: null, mgmt: 'status', status: null, techs: null, pending: null, busy: false,
+    view: null, auditIx: null, auditLoading: '', log: null, logQ: '', logSeq: 0, logTimer: null, mgmt: 'status', status: null, techs: null, pending: null, busy: false,
     audit: null, auditQ: '', auditLevel: '', showHidden: false, openList: {}, openEv: {}, ev: {}, flags: null,
     // Management -> Bulk actions (T44). sel is the selection: serials in the order they were added; it is
     // not saved, it lives here until the bulk action runs. action/value are what the preview was made for;
@@ -303,7 +307,7 @@
     loadList();
     if (S.view) openView(S.view.kind, S.view.key, true);
     if (S.tab === 'log') loadLog();
-    if (S.tab === 'audit') loadAudit();
+    if (S.tab === 'audit') loadAudit(); else if (S.tab === 'search') loadAudit(true);
     if (bulkLive()) loadBulk();
   }
 
@@ -327,7 +331,7 @@
   // --- Search -----------------------------------------------------------------------
   function loadList() {
     var school = S.school === 'All' ? '' : S.school;
-    return run('searchList', school).then(function (r) { S.list = r; if (S.tab === 'search' && !S.view) renderResults(); else if (!S.view) render(); }, fail('loading the device list'));
+    return run('searchList', school).then(function (r) { S.list = r; if (S.tab === 'search' && !S.view) renderResults(); else if (!S.view) render(); loadMarks(); }, fail('loading the device list'));
   }
   function matchDevice(d, words) {
     var hay = [d.serial, d.number, d.name, d.person, d.secondId, d.hostname, d.model, d.room, d.ou, statusText(d)].join(' ').toLowerCase();
@@ -421,7 +425,7 @@
     rows.slice(0, limit).forEach(function (d) {
       html += '<tr class="click" data-device="' + esc(d.serial) + '">' + cols.map(function (c) {
         if (c === 'serial') return '<td class="num">' + esc(d.serial) + '</td>';
-        if (c === 'status') return '<td>' + statusChip(d) + '</td>';
+        if (c === 'status') return '<td>' + statusChip(d) + rowMarks(d.serial) + '</td>';
         if (c === 'model') return '<td>' + esc(shortModel(d.model)) + '</td>';
         if (c === 'lastActive') return '<td class="num">' + esc(d.lastActive) + (d.lastActiveFrom === 'PDQ' ? ' <span class="mute">PDQ</span>' : '') + '</td>';
         return '<td>' + esc(d[c]) + '</td>';
@@ -898,9 +902,36 @@
   }
 
   // --- Audit (first slice) ----------------------------------------------------------------
-  function loadAudit() {
+  function loadAudit(quiet) {
     var school = S.school === 'All' ? '' : S.school;
-    return run('auditList', school).then(function (a) { S.audit = a; if (S.tab === 'audit') render(); }, fail('loading Audit'));
+    return run('auditList', school).then(function (a) {
+      if ((S.school === 'All' ? '' : S.school) !== school) return; // another school was picked while it loaded
+      S.audit = a; S.auditIx = null;
+      if (S.tab === 'audit') render(); else if (S.tab === 'search' && !S.view) renderResults();
+    }, quiet ? function () {} : fail('loading Audit'));
+  }
+  // Search's marks come from the Audit's own list, loaded once in the background (a failure here stays quiet:
+  // the Audit tab says it). Until it arrives the rows show no marks.
+  function loadMarks() {
+    var key = S.school; // a load for another school does not count
+    if (S.audit || S.auditLoading === key) return;
+    S.auditLoading = key;
+    loadAudit(true).then(function () { if (S.auditLoading === key) S.auditLoading = ''; });
+  }
+  // One small square per open finding about a device, in the Audit's own colour and glyph for its level; hover for the
+  // finding, click for the Audit on that device. The server (Audit.marks) says which findings belong to which device.
+  function rowMarks(serial) {
+    var a = S.audit, ids = a && a.marks && a.marks[serial];
+    if (!ids || !ids.length) return '';
+    if (!S.auditIx) {
+      S.auditIx = { byId: {}, label: {} };
+      a.findings.forEach(function (f) { S.auditIx.byId[f.id] = f; });
+      (a.flags || []).forEach(function (f) { S.auditIx.label[f.id] = f.label; });
+    }
+    return '<span class="marks">' + ids.map(function (id) {
+      var f = S.auditIx.byId[id];
+      return f ? '<span class="lvl lvl-' + f.level + ' mk" role="button" data-aico="' + esc(serial) + '" title="' + esc((S.auditIx.label[f.check] || f.check) + ': ' + f.text + ' (click to see it in the Audit)') + '">' + esc(f.icon) + '</span>' : '';
+    }).join('') + '</span>';
   }
   function auditPage() {
     var schoolPick = BOOT.tech.admin || BOOT.tech.homeSchools.length > 1
@@ -1465,7 +1496,11 @@
       if (S.tab === 'log') loadLog();
       if (S.tab === 'audit') loadAudit();
       if (S.tab === 'management') loadMgmt();
-      if (S.tab === 'search' && !S.list) loadList();
+      if (S.tab === 'search') { if (!S.list) loadList(); else loadMarks(); }
+      return;
+    }
+    if ((el = t.closest('[data-aico]'))) { // a mark on a Search row: the Audit, searched for that device
+      flushPending(); S.tab = 'audit'; S.view = null; S.auditQ = el.getAttribute('data-aico'); S.auditLevel = ''; S.showHidden = false; render(); loadAudit();
       return;
     }
     if ((el = t.closest('[data-device]'))) { openView('device', el.getAttribute('data-device')); return; }

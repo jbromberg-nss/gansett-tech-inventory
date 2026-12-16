@@ -8,9 +8,13 @@ It is built and tested only on made-up data: F1 drivers as students, F1 team pri
 
 Every picture is the real page running on that made-up data.
 
-**Search.** One box finds a device by serial, user, student number, loaner or station number, or hostname. Deleted devices sit in their own group below.
+**Search.** One box finds a device by serial, user, student number, loaner or station number, or hostname. Deleted devices sit in their own group below. A small square on a row is an open Audit finding about that device.
 
-![Search for "pro 14" showing two devices in inventory and a Deleted (3) group with owner, date and reason](docs/screenshots/search-with-deleted-devices.png)
+![Search for "pro 14" showing two devices in inventory, each with Audit marks, and a Deleted (3) group with owner, date and reason](docs/screenshots/search-with-deleted-devices.png)
+
+**Audit marks.** Each square is one open finding, in the Audit's own glyph and colour: red for Fix, amber for Check, blue for Info. Hover for the finding, click to open it in the Audit.
+
+![Search for "room 204" listing eleven Chromebooks, eight of them with red, amber or blue squares such as OU, a swap arrow, @, and 30 days idle](docs/screenshots/search-with-audit-flags.png)
 
 **A device.** The record beside what Google Admin says now, and that device's own history with an Undo on each change.
 
@@ -53,7 +57,8 @@ Every picture is the real page running on that made-up data.
 ### Finding devices
 - **Search** by serial (or part of one), user name or email, student number, loaner or station number (`L7`, `S12`) or PDQ hostname. Narrow by school and by Laptops, Desktops, Kiosks or Equipment.
 - **Device page**: the master record, what Google Admin says now, that device's Log, and, when Meraki is connected, the access point or switch port it was last seen on and its current internal IP.
-- Search rows show the device's status (role) and the columns for its group; they carry no Audit marker. The device page marks a missing room as **Needed** and any Google Admin field that does not match the record as **differs**. Every finding for a device, person or serial is on the Audit tab, whose box takes a name, email, serial, number or words.
+- **Audit marks on Search**: each result row shows a small square for every open Audit finding about that device, with the Audit's own glyph and colour for its level (red Fix, amber Check, blue Info). Hover for the finding; click to open the Audit searched for that device. A check an admin turned off, a hidden finding (for good, for 30 days or for one person) and the school-wide lists (annotate, past auto update, a model with no date) mark nothing. The marks load in the background after the results, so they appear a moment later.
+- The device page marks a missing room as **Needed** and any Google Admin field that does not match the record as **differs**. Every finding for a device, person or serial is on the Audit tab, whose box takes a name, email, serial, number or words.
 - **User page**: a person's devices, with assign another, swap out and unassign.
 - **Shelf check**: scan a shelf of serials; each device in inventory gets a "seen" entry in the Log and nothing else changes.
 - Deleted devices show in their own group, and a search for a former user's name finds their devices.
@@ -109,8 +114,8 @@ Every picture is the real page running on that made-up data.
 
 - The rules are **pure functions** on plain data, with no Apps Script services, no I/O and no clock, in `Core` and `Plan` (tests load them into an empty context to prove it). The other modules under [`app/apps-script/`](app/apps-script/) (Audit, Bulk, Import, Rollover, Archive and the rest) and thin services do the reading and writing.
 - It is built and tested only against **fakes** of Google Admin, PDQ, Meraki, IIQ and Dell, and the synthetic [`fixtures/`](fixtures/) ([why](docs/adr/0003-built-and-tested-against-fakes.md)).
-- `node app/test/run.js` runs **281 checks across 26 files**. It needs no npm packages.
-- A **browser self-test** clicks through the real page in headless Chrome against a local preview server that serves the real `Index.html` on the fakes: **48 steps**, from search and undo to Audit fixes, bulk runs and Management.
+- `node app/test/run.js` runs **287 checks across 27 files**. It needs no npm packages.
+- A **browser self-test** clicks through the real page in headless Chrome against a local preview server that serves the real `Index.html` on the fakes: **51 steps**, from search and undo to Audit fixes, bulk runs and Management.
 
 ## Set up and run
 

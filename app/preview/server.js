@@ -11,7 +11,7 @@
 //
 // --fixtures <dir> serves a folder built by fixtures/generate.js (for example with another email domain, for
 // screenshots); --district names the matching district values file. --showcase adds a few days of made-up
-// activity (notes, a room, a reassignment, three deleted devices, a kiosk edited by hand in Google Admin) so the Log, device history and
+// activity (notes, a room, a reassignment, three deleted devices, a kiosk edited by hand in Google Admin, a class cart in Room 204) so the Log, device history and
 // Deleted group have something to show. Not for the self-test, which counts on a quiet Log.
 //
 // Then open http://localhost:8787/ (add ?q=FXVM0SD to open one record).
@@ -100,6 +100,19 @@ if (args.includes('--showcase')) {
   const fake = app.ctx.fakeData_(), g = fake.get('gadminDevices', kiosk.serial);
   Object.assign(g, { orgUnitPath: '/NPS/Students/Displays', annotatedLocation: 'Library cart', annotatedAssetId: 'K9' });
   fake.put('gadminDevices', kiosk.serial, g);
+  // A class cart: laptops whose Audit findings differ (one device per kind of finding), plus a few with none, all set to
+  // Room 204 straight in the record (so the Log keeps its few showcase entries). A Search for "room 204" then shows
+  // several rows with different Audit marks.
+  const audit = call(tech, 'auditList', 'NPS');
+  const finding = Object.fromEntries(audit.findings.map((f) => [f.id, f]));
+  const laptop = Object.fromEntries(nps.filter((d) => d.role === 'assigned' && d.kind === 'ChromeOS').map((d) => [d.serial, d]));
+  const kinds = new Set(), cart = [];
+  Object.keys(audit.marks).filter((s) => laptop[s]).forEach((s) => {
+    const k = finding[audit.marks[s][0]].check;
+    if (!kinds.has(k)) { kinds.add(k); cart.push(s); }
+  });
+  nps.filter((d) => laptop[d.serial] && !audit.marks[d.serial] && !d.room).slice(0, 3).forEach((d) => cart.push(d.serial));
+  app.ctx.Store.commit({ updates: app.ctx.Store.read('Devices').filter((r) => cart.includes(r.serial)).map((r) => ({ tab: 'Devices', row: r._row, record: Object.assign({}, r, { room: 'Room 204' }) })) });
   app.as(admin);
 }
 const server = http.createServer((req, res) => {
