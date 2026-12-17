@@ -318,7 +318,7 @@
     step('Log tab lists the changes with Undo buttons; the search runs on the server and keeps the caret', function () {
       $('[data-tab=log]').click();
       var total;
-      return waitFor('log rows', function () { return $$('main tbody tr').length >= 4 && $('#logcount'); }).then(function (c) {
+      return waitFor('log rows', function () { return $$('main tr.tx').length >= 4 && $('#logcount'); }).then(function (c) {
         total = /of ([\d,]+) entries/.exec(c.textContent)[1];
         var box = $('#logq');
         box.focus();
@@ -327,7 +327,7 @@
         box.setSelectionRange(2, 2);
         box.dispatchEvent(new Event('input', { bubbles: true }));
         // the count changes only when the server's answer for this search arrives
-        return waitFor('the answer for "edit room"', function () { var t = $('#logcount').textContent; return t !== before && /^[\d,]+ of [\d,]+ entries/.test(t) && !/^0 /.test(t) && t.indexOf(' of ' + total) > 0 && $('#logq').value === 'edit room' && $$('main tbody tr').length && t; }, 8000);
+        return waitFor('the answer for "edit room"', function () { var t = $('#logcount').textContent; return t !== before && /^[\d,]+ of [\d,]+ entries/.test(t) && !/^0 /.test(t) && t.indexOf(' of ' + total) > 0 && $('#logq').value === 'edit room' && $$('main tr.tx').length && t; }, 8000);
       }).then(function (t) {
         var match = /^([\d,]+) of /.exec(t)[1];
         check(match !== total, 'the search did not narrow the Log: ' + t);
@@ -335,12 +335,24 @@
         var other = $('#logq');
         other.value = 'zzznomatch';
         other.dispatchEvent(new Event('input', { bubbles: true }));
-        return waitFor('no match', function () { return /^0 of /.test($('#logcount').textContent) && $$('main tbody tr').length === 0 && $('#logcount').textContent; });
+        return waitFor('no match', function () { return /^0 of /.test($('#logcount').textContent) && $$('main tr.tx').length === 0 && /No entries match/.test($('main tbody').textContent) && $('#logcount').textContent; });
       }).then(function (none) {
         var again = $('#logq');
         again.value = 'edit room';
         again.dispatchEvent(new Event('input', { bubbles: true }));
-        return waitFor('rows again', function () { return $$('main tbody tr').length >= 1; }).then(function () { return $$('main tbody tr').length + ' rows for "edit room"; "zzznomatch" gives ' + none; });
+        return waitFor('rows again', function () { return $$('main tr.tx').length >= 1; }).then(function () { return $$('main tr.tx').length + ' rows for "edit room"; "zzznomatch" gives ' + none; });
+      });
+    }),
+    step('Log: one row per change (When, Technician, Action, Fields, Undo); a click opens its fields', function () {
+      var heads = $$('main table.gt > thead th').map(function (th) { return th.textContent.replace(/[⠿▲▼]/g, '').trim(); }).join(', ');
+      check(heads === 'When, Technician, Action, Fields, Undo', 'columns: ' + heads);
+      var row = $('main tr.tx');
+      check(/^Edited room on /.test(row.children[2].textContent), 'action: ' + row.children[2].textContent);
+      row.children[2].click();
+      return waitFor('fields', function () { var d = $('main tr.det'); return d && /Device.*User.*Field.*Old → new.*Result/.test(d.querySelector('thead').textContent) && /Room/.test(d.textContent) && d; }).then(function (d) {
+        var t = d.querySelector('tbody tr').textContent.slice(0, 80);
+        $('main tr.tx').children[2].click();
+        return waitFor('closed', function () { return !$('main tr.det'); }).then(function () { return t; });
       });
     }),
     step('Look up a hash dialog answers', function () {
@@ -357,13 +369,35 @@
         return $$('main tbody tr').length + ' findings; first ' + $('main tbody .lvl').getAttribute('title');
       });
     }),
-    step('Audit: accept "Move to NPS/Students/2034" for FXHRBRU; after 10 s the finding is gone', function () {
+    step('Audit: the demo\'s columns; the Type filter keeps only Check, and Clear order and filters puts them back', function () {
+      var heads = $$('main table.gt > thead th').map(function (th) { return th.textContent.replace(/[⠿▲▼]/g, '').trim(); }).join(', ');
+      check(heads === 'Type, Finding, Devices, Details, Suggested fix, Hide', 'columns: ' + heads);
+      var all = $$('main table.gt tr.tx').length;
+      $('main table.gt [data-gf=type]').click();
+      return waitFor('filter menu', function () { return $$('[data-gpop] [data-gonly]').length; }).then(function () {
+        var opts = $$('[data-gpop] label').map(function (l) { return l.textContent; }).join(' | ');
+        var only = $$('[data-gpop] label').filter(function (l) { return /^Check/.test(l.textContent); })[0];
+        check(only, 'no Check in the menu: ' + opts);
+        only.querySelector('[data-gonly]').click();
+        return waitFor('only Check', function () { var r = $$('main table.gt tr.tx'); return r.length && r.length < all && r.every(function (x) { return x.querySelector('.tag').textContent === 'Check'; }) && r.length; });
+      }).then(function (n) {
+        document.body.click();
+        $('[data-greset]').click();
+        return waitFor('all again', function () { return $$('main table.gt tr.tx').length === all && !$('[data-greset]'); }).then(function () { return n + ' Check of ' + all; });
+      });
+    }),
+    step('Audit: accept "Move to NPS/Students/2034" for FXHRBRU; after 7 s the finding is gone', function () {
       type($('#auditq'), 'FXHRBRU');
       return waitFor('the ou finding', function () {
         return $$('[data-fix]').filter(function (b) { return /^Move to NPS\/Students\/2034$/.test(b.textContent); })[0];
       }).then(function (b) {
         b.click();
-        return wait(10800);
+        return wait(50).then(function () {
+          check(/Click to undo/.test(b.textContent), 'no undo text');
+          type($('#auditq'), 'FXHRBRU'); // a redraw keeps the fix waiting, red
+          check($('.btn.pending[data-fix]'), 'the redraw lost the pending fix');
+          return wait(7800);
+        });
       }).then(function () {
         return waitFor('finding gone', function () {
           return !$$('[data-fix]').some(function (b) { return /^Move to/.test(b.textContent); }) && $('#auditq');
@@ -383,22 +417,26 @@
       }).then(function (b) {
         var text = b.closest('tr').textContent.slice(0, 100);
         b.click();
-        return wait(10800).then(function () {
+        return wait(7800).then(function () {
           return waitFor('triangle gone', function () {
             return !$$('[data-fix]').some(function (x) { return x.textContent === 'Triangle swap in the record'; }) && $('#auditq');
           }, 10000);
         }).then(function () {
           var t = text + ' … ' + toasts();
           type($('#auditq'), 'FXXHMEV');
-          return waitFor('back to the swap', function () { return $('td[data-ev]'); }).then(function () { return t; });
+          return waitFor('back to the swap', function () { return $('tr[data-af]'); }).then(function () { return t; });
         });
       });
     }),
-    step('Audit: For this person… asks why, hides that check for the person, and Unhide brings it back', function () {
+    step('Audit: Details opens the row; Hide for this person… asks why, hides that check for the person, and Unhide in Hidden brings it back', function () {
       var prior = $('#auditq').value, label;
-      type($('#auditq'), '');
-      return waitFor('a person finding', function () { return $('[data-hide-person]'); }).then(function (btn) {
-        label = btn.closest('tr').querySelector('td:nth-child(2)').firstChild.textContent.slice(0, 60);
+      type($('#auditq'), 'FXEVCMB');
+      return waitFor('a person finding', function () { return $('tr[data-af^="leaver:"] [data-det]'); }).then(function (det) {
+        label = det.closest('tr').children[1].textContent.slice(0, 60);
+        det.click();
+        return waitFor('details', function () { return $('tr.det [data-hide-person]'); });
+      }).then(function (btn) {
+        check($('[data-det][aria-expanded=true]').textContent === 'Hide details', 'Details did not turn into Hide details');
         btn.click();
         return waitFor('dialog', function () { var m = $('.modal'); return m && /Hide for this person\?/.test(m.textContent) && m.querySelector('#ok'); });
       }).then(function (ok) {
@@ -407,20 +445,22 @@
       }).then(function () {
         type($('#hp-note'), 'Selftest exception');
         $('.modal #ok').click();
-        return waitFor('hidden', function () { return /Hidden for /.test(toasts()) && $('[data-showhidden]'); });
-      }).then(function (show) {
-        show.click();
-        return waitFor('shown hidden', function () {
-          return $$('main tbody tr.hid').filter(function (r) { return /Hidden for this person on every device.*Selftest exception/.test(r.textContent); })[0];
+        return waitFor('hidden', function () { return /Hidden for /.test(toasts()) && $('details.hid'); });
+      }).then(function (hid) {
+        check(!hid.open, 'the Hidden section should start closed');
+        hid.open = true;
+        return waitFor('in Hidden', function () {
+          return $$('details.hid tr.tx').filter(function (r) { return /Hidden for this person on every device.*Selftest exception/.test(r.textContent); })[0];
         });
       }).then(function (row) {
         row.querySelector('[data-unhide]').click();
-        return waitFor('back', function () { return !$$('main tbody tr.hid').some(function (r) { return /Selftest exception/.test(r.textContent); }) && $('#auditq'); });
-      }).then(function () { var sh = $('[data-showhidden]'); if (sh && /Hide the hidden/.test(sh.textContent)) sh.click(); type($('#auditq'), prior); return label; });
+        return waitFor('back', function () { return /Back in the list/.test(toasts()) && !$$('details.hid tr').some(function (r) { return /Selftest exception/.test(r.textContent); }) && $('#auditq'); });
+      }).then(function () { type($('#auditq'), prior); return label; });
     }),
     step('Audit: clicking a finding opens its evidence (copies and recent use)', function () {
-      $('td[data-ev]').click();
-      return waitFor('evidence', function () { var e = $('tr.ev'); return e && /Google Admin|PDQ/.test(e.textContent) && /Recent use/.test(e.textContent) && e.textContent.slice(0, 90); });
+      var row = $$('main tr[data-af]').filter(function (r) { var n = r.nextElementSibling; return !(n && n.classList.contains('det')); })[0];
+      row.children[1].click();
+      return waitFor('evidence', function () { var e = $('tr.det'); return e && /Google Admin|PDQ/.test(e.textContent) && /Recent use/.test(e.textContent) && e.textContent.slice(0, 90); });
     }),
     step('Audit: a student with no device; Assign… opens the device picker with spares first', function () {
       type($('#auditq'), 'no assigned device');
@@ -473,18 +513,18 @@
         return 'both choices';
       });
     }),
-    step('Audit: Hide, then Show hidden and Unhide', function () {
+    step('Audit: Hide moves the finding to Hidden at the bottom; Unhide brings it back', function () {
       type($('#auditq'), 'FXN51LR');
-      return waitFor('idle finding', function () { return $('[data-hide]'); }).then(function (b) {
+      var id;
+      return waitFor('idle finding', function () { return $('tr[data-af] [data-hide]:not([data-days])'); }).then(function (b) {
+        id = b.closest('tr').getAttribute('data-af');
         b.click();
-        return waitFor('hidden', function () { return $('[data-showhidden]'); });
-      }).then(function (sh) {
-        sh.click();
-        return waitFor('unhide', function () { return $('[data-unhide]'); });
-      }).then(function (u) {
-        u.click();
-        return waitFor('back', function () { return $('[data-hide]') && !$('[data-unhide]'); });
-      });
+        return waitFor('hidden', function () { return /listed under Hidden/.test(toasts()) && $('details.hid tr[data-af="' + id + '"]') && !$('table[data-gt-id=audit] tr[data-af="' + id + '"]'); });
+      }).then(function () {
+        $('details.hid').open = true;
+        $('details.hid tr[data-af="' + id + '"] [data-unhide]').click();
+        return waitFor('back', function () { return $('table[data-gt-id=audit] tr[data-af="' + id + '"]') && !$('details.hid tr[data-af="' + id + '"]'); });
+      }).then(function () { return id; });
     }),
     step('Management: Status shows writes and the five copies', function () {
       var tab = $('[data-tab=management]');

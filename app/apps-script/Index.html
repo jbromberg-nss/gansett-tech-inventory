@@ -95,18 +95,71 @@
   .marks { white-space: nowrap; margin-left: 2px; }
   .lvl.mk { min-width: 26px; height: 26px; line-height: 24px; padding: 0 3px; font-size: 11px; letter-spacing: -.02em; margin-left: 4px; vertical-align: middle; cursor: pointer; }
   .lvl.mk:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
-  tr.hid td { opacity: .55; }
-  td[data-ev] { cursor: pointer; }
   /* T30 default: line 2 stays one line, cut with "…"; hover shows all of it, double-click copies it. */
-  .facts { font-size: 12px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 640px; }
+  .facts { font-size: 12.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 640px; }
+  .gt .facts { width: 0; min-width: 100%; } /* in a table it takes the cell's width and never widens the column */
   .facts:hover { white-space: normal; overflow: visible; }
-  .audit-t td { padding-top: 4px; padding-bottom: 4px; }
-  tr.ev td { background: var(--bg2, #f6f7f9); font-size: 12px; }
-  .ev dl { display: grid; grid-template-columns: 90px 1fr; gap: 2px 10px; margin: 4px 0 10px; }
+  .ev dl { display: grid; grid-template-columns: 110px 1fr; gap: 2px 10px; margin: 4px 0 10px; font-size: 13.5px; }
   .ev dt { color: var(--mute); }
-  .strip span { display: inline-block; margin: 0 6px 2px 0; padding: 1px 6px; border: 1px solid #ddd; border-radius: 3px; }
-  .fixes { display: flex; flex-wrap: wrap; gap: 6px; }
+  dd.strip { display: flex; flex-wrap: wrap; }
+  .strip span { display: inline-block; margin: 0 6px 2px 0; padding: 1px 6px; border: 1px solid var(--rule); border-radius: 3px; }
   .empty { color: var(--mute); padding: 20px 0; }
+  /* Column tables, as the demo's Audit and Log (T09 rounds 5, 6, 11): a header orders, the funnel filters, the grip moves the column. */
+  table.gt th { cursor: default; position: relative; padding: 6px 14px 6px 8px; }
+  table.gt td { padding: 7px 14px 7px 8px; }
+  .gth { display: inline-flex; align-items: center; gap: 2px; }
+  .gt th .gs { background: none; border: 0; padding: 4px 2px; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
+  .gt th .gs:hover { text-decoration: underline; }
+  .gt th .gl { padding: 6px 2px; line-height: 15px; }
+  .gt th .gf { background: none; border: 0; padding: 6px 7px; color: inherit; opacity: .5; cursor: pointer; line-height: 0; }
+  .gt th .gf:hover { opacity: .8; } .gt th .gf.on { opacity: 1; color: var(--pri); }
+  .ga { font-size: 13px; margin-left: 4px; color: var(--pri); } .ga.dim { opacity: .4; color: var(--ink); }
+  .gg { cursor: grab; opacity: .35; padding: 4px 3px; font-size: 15px; line-height: 1; user-select: none; }
+  .gg:hover { opacity: .9; }
+  th.gdrop { box-shadow: inset 3px 0 0 var(--pri); } th.gdrop.gright { box-shadow: inset -3px 0 0 var(--pri); }
+  .gt-top { display: flex; align-items: center; gap: 12px; min-height: 34px; flex-wrap: wrap; }
+  .gt-top:empty { display: none; }
+  .gt-pop { position: absolute; top: 100%; left: 0; z-index: 25; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: 10px;
+    width: 310px; max-height: 420px; overflow: auto; box-shadow: 0 10px 28px #0007; white-space: normal; font-weight: 400; cursor: default; }
+  .gt-pop.r { left: auto; right: 0; }
+  .gt-pop input[type=search] { width: 100%; }
+  .gt-pop label { display: flex; gap: 8px; align-items: center; padding: 2px 0; cursor: pointer; }
+  .gt-pop .gall { border-bottom: 1px solid var(--rule); padding-bottom: 6px; margin: 8px 0 4px; }
+  .gt-pop .gonly { padding: 0 6px; font-size: 12px; visibility: hidden; }
+  .gt-pop label:hover .gonly { visibility: visible; }
+  .gt-pop .lvl { min-width: 22px; padding: 1px 3px; font-size: 11px; }
+  .gt tr.tx { cursor: pointer; }
+  .gt tr.tx:hover td { background: var(--soft); }
+  .gt tr.det td { background: var(--soft); padding: 0 8px 10px; cursor: default; }
+  .gt tr.det:hover td { background: var(--soft); }
+  .gt a.link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+  .gt a.link:hover { text-decoration-color: currentColor; }
+  .gt a.serial { font-weight: 700; letter-spacing: .01em; }
+  .gt td .btn { padding: 5px 12px; }
+  .small { font-size: 13.5px; }
+  .nowrap { white-space: nowrap; }
+  /* The Audit's Type word (demo: Fix pink, Check amber, Info grey), the finding with its badge, the fixes stacked. */
+  .tag { display: inline-block; font-size: 13.5px; font-weight: 600; border-radius: 4px; padding: 3px 9px; background: var(--soft); color: var(--mute); white-space: nowrap; }
+  .tag.fix { background: #3a1029; color: #ff5c93; }
+  .tag.check { background: #33230f; color: #ffb366; }
+  .ftl { display: flex; gap: 8px; align-items: flex-start; }
+  .ftl > .lvl { flex: none; margin-top: 1px; }
+  [data-gt-id^=audit] td:nth-last-child(2), [data-gt-id^=audit] th:nth-last-child(2) { padding-left: 30px; }
+  .fixes { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .fixes .btn { white-space: normal; text-align: left; }
+  [data-gt-id^=audit] .btn.pending { background: #f4b9b4; color: #2b0705; border-color: #f4b9b4; font-weight: 700; }
+  [data-gt-id^=audit] .btn.pending .fill { background: #d9574e; }
+  .sz { display: inline-grid; } .sz > span { grid-area: 1 / 1; text-align: left; } .sz-g { visibility: hidden; } /* keeps the label's width (round 16) */
+  details.hid { margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 12px; }
+  details.hid summary { cursor: pointer; font-weight: 600; font-size: 16px; }
+  /* Export log to CSV opens a small menu (demo round 30). */
+  .exp { position: relative; display: inline-block; }
+  .exp-pop { position: absolute; left: 0; top: calc(100% + 4px); z-index: 25; display: flex; flex-direction: column; gap: 4px; background: var(--panel); border: 1px solid var(--rule);
+    border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px rgb(0 0 0 / .35); white-space: nowrap; }
+  .exp-pop[hidden] { display: none; }
+  .exp-pop .btn { text-align: left; }
+  .exp-pop label { font-size: 13px; color: var(--mute); padding: 2px 6px; }
+  .diff-old { color: var(--mute); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--mute) 60%, transparent); }
   .switch { display: inline-flex; gap: 8px; align-items: center; }
   /* T44: the selection step of Management -> Bulk actions. */
   h3.step { font-size: 17px; color: var(--ink); margin: 16px 0 8px; }
@@ -310,7 +363,7 @@
     tab: 'search', school: BOOT.tech.homeSchools[0] || 'NPS', group: 'laptops', q: '', list: null, sort: [], showAll: false,
     all: null, allLoading: false, allSeq: 0, ltab: 'changes', // every school's list (Search's greyed groups, the look-up box); the open Log tab
     view: null, auditIx: null, auditLoading: '', log: null, logQ: '', logSeq: 0, logTimer: null, mgmt: 'status', status: null, techs: null, pending: null, busy: false,
-    audit: null, auditQ: '', auditLevel: '', showHidden: false, openList: {}, openEv: {}, ev: {}, flags: null,
+    audit: null, auditQ: '', auditLevel: '', showHidden: false, hidOpen: false, openEv: {}, ev: {}, logOpen: {}, flags: null,
     // Management -> Bulk actions (T44). sel is the selection: serials in the order they were added; it is
     // not saved, it lives here until the bulk action runs. action/value are what the preview was made for;
     // draft is what is typed in the value box now.
@@ -409,7 +462,9 @@
     S.pending = null;
     return commit(p);
   }
-  function act(btn, past, fn, doing) {
+  // ms: how long it waits; 10 s, or 7 s for an Audit fix (T09 round 9).
+  function act(btn, past, fn, doing, ms) {
+    ms = ms || 10000;
     return flushPending().then(function () {
       var p = { fn: fn, doing: doing, btn: btn };
       S.pending = p;
@@ -417,7 +472,7 @@
         p.html = btn.innerHTML;
         btn.style.width = btn.offsetWidth + 'px';
         btn.classList.add('pending');
-        btn.innerHTML = '<span class="fill"></span><span class="txt">' + esc(past) + '. Click to undo.</span>';
+        btn.innerHTML = '<span class="fill" style="animation-duration:' + ms / 1000 + 's"></span><span class="txt">' + esc(past) + '. Click to undo.</span>';
         p.cancel = function (ev) {
           ev.stopPropagation();
           if (S.pending !== p) return;
@@ -429,7 +484,7 @@
         };
         btn.addEventListener('click', p.cancel, true);
       }
-      p.timer = setTimeout(function () { if (S.pending === p) { S.pending = null; commit(p); } }, 10000);
+      p.timer = setTimeout(function () { if (S.pending === p) { S.pending = null; commit(p); } }, ms);
     });
   }
   function commit(p) {
@@ -1285,6 +1340,184 @@
     });
   }
 
+  // --- Column tables (Audit and Log), as the demo's (T09 rounds 5, 6, 11) -------------------
+  // A header click orders by that column; the order before it stays inside ties, and the same header again
+  // reverses it. The funnel filters by the column's values (with counts, "All" and "only") or "Contains".
+  // The grip drags a column in front of another; the order is kept per table in this browser.
+  /**
+   * @typedef {{ k: string, label: string, sv?: function(*): (string|number), fv?: function(*): string,
+   *   html?: function(*): string, nosort?: boolean, vorder?: string[], vhtml?: function(string): string }} GtCol
+   * @typedef {{ keys: {k: string, dir: number}[], ex: Object<string, Object<string, boolean>>, txt: Object<string, string>,
+   *   pop: string, vals: string[], rows: Array, cols: GtCol[] }} GtState
+   */
+  var GT = {};
+  var FUNNEL = '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h14l-5.5 6.5V14l-3-1.5V8.5z" fill="currentColor"/></svg>';
+  /** @param {string} id @return {GtState} */
+  function gtState(id) { return GT[id] || (GT[id] = { keys: [], ex: {}, txt: {}, pop: '', vals: [], rows: [], cols: [] }); }
+  function gtSv(c, r) { var v = c.sv ? c.sv(r) : ''; return v == null ? '' : v; }
+  function gtFv(c, r) { return String(c.fv ? c.fv(r) : gtSv(c, r)); }
+  function gtSaved() { try { return JSON.parse(localStorage.getItem('gti-colorder') || '{}'); } catch (e) { return {}; } }
+  /** @param {string} id @param {GtCol[]} cols @return {GtCol[]} in the order this browser keeps for the table. */
+  function gtOrdered(id, cols) {
+    var ord = gtSaved()[id];
+    if (!ord) return cols;
+    var pos = function (c) { var i = ord.indexOf(c.k); return i < 0 ? 999 : i; };
+    return cols.slice().sort(function (a, b) { return pos(a) - pos(b); });
+  }
+  function gtMove(id, k, before) {
+    var g = gtState(id), keys = g.cols.map(function (c) { return c.k; }).filter(function (x) { return x !== k; });
+    var i = before ? keys.indexOf(before) : keys.length;
+    keys.splice(i < 0 ? keys.length : i, 0, k);
+    var all = gtSaved(); all[id] = keys;
+    try { localStorage.setItem('gti-colorder', JSON.stringify(all)); } catch (e) { /* the frame may block storage: the order lasts until reload */ }
+  }
+  /** @param {string} id @param {GtCol[]} cols @param {Array} rows @return {Array} the rows the filters keep, in the chosen order. */
+  function gtRows(id, cols, rows) {
+    var g = gtState(id);
+    var out = rows.filter(function (r) {
+      return cols.every(function (c) {
+        if (c.nosort) return true;
+        var v = gtFv(c, r), ex = g.ex[c.k];
+        if (ex && ex[v]) return false;
+        var t = (g.txt[c.k] || '').trim().toLowerCase();
+        return !t || v.toLowerCase().indexOf(t) >= 0 || String(gtSv(c, r)).toLowerCase().indexOf(t) >= 0;
+      });
+    });
+    if (!g.keys.length) return out;
+    return out.map(function (r, i) { return [r, i]; }).sort(function (a, b) {
+      for (var j = 0; j < g.keys.length; j++) {
+        var key = g.keys[j], c = cols.filter(function (x) { return x.k === key.k; })[0];
+        if (!c) continue;
+        var x = gtSv(c, a[0]), y = gtSv(c, b[0]);
+        if (x === '' && y !== '') return 1;
+        if (y === '' && x !== '') return -1; // blanks always last
+        var d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' });
+        if (d) return d * key.dir;
+      }
+      return a[1] - b[1];
+    }).map(function (p) { return p[0]; });
+  }
+  function gtBusy(g) { return g.keys.length || Object.keys(g.ex).some(function (k) { return Object.keys(g.ex[k]).length; }) || Object.keys(g.txt).some(function (k) { return g.txt[k].trim(); }); }
+  /**
+   * @param {string} id @param {GtCol[]} cols @param {Array} rows
+   * @param {{ empty?: string, attr?: function(*): string, detail?: function(*): string }} o
+   * @return {string}
+   */
+  function gtTable(id, cols, rows, o) {
+    var g = gtState(id);
+    cols = gtOrdered(id, cols); g.cols = cols; g.rows = rows;
+    var list = gtRows(id, cols, rows);
+    var arrow = function (k) {
+      var i = -1; g.keys.forEach(function (x, j) { if (x.k === k) i = j; });
+      return i < 0 ? '' : '<span class="ga' + (i ? ' dim' : '') + '" title="' + (i ? 'Then ordered by this' : 'Ordered by this') + '">' + (g.keys[i].dir > 0 ? '▲' : '▼') + '</span>';
+    };
+    var grip = function (c) { return '<span class="gg" draggable="true" data-gg="' + c.k + '" title="Drag to move this column">⠿</span>'; };
+    var on = function (k) { return (g.ex[k] && Object.keys(g.ex[k]).length) || (g.txt[k] && g.txt[k].trim()); };
+    var head = cols.map(function (c, i) {
+      var pop = g.pop === c.k ? gtPop(g, c, i >= cols.length - 2) : '';
+      return c.nosort ? '<th data-gk="' + c.k + '"><span class="gth"><span class="gl">' + esc(c.label) + '</span>' + grip(c) + '</span></th>'
+        : '<th data-gk="' + c.k + '"><span class="gth"><button type="button" class="gs" data-gs="' + c.k + '" title="Order by ' + esc(c.label) + '">' + esc(c.label) + arrow(c.k) + '</button>' + grip(c) +
+          '<button type="button" class="gf' + (on(c.k) ? ' on' : '') + '" data-gf="' + c.k + '" title="Filter ' + esc(c.label) + '" aria-label="Filter ' + esc(c.label) + '">' + FUNNEL + '</button></span>' + pop + '</th>';
+    }).join('');
+    var body = list.map(function (r) {
+      return '<tr ' + (o.attr ? o.attr(r) : '') + '>' + cols.map(function (c) { return '<td>' + (c.html ? c.html(r) : esc(String(gtSv(c, r)))) + '</td>'; }).join('') + '</tr>' + (o.detail ? o.detail(r) || '' : '');
+    }).join('');
+    return '<div class="gt-top">' + (gtBusy(g) ? '<button type="button" class="btn" data-greset="' + id + '">Clear order and filters</button>' : '') + '</div>' +
+      '<table class="gt" data-gt-id="' + id + '"><thead><tr>' + head + '</tr></thead><tbody>' +
+      (body || '<tr><td colspan="' + cols.length + '" class="mute">' + esc(o.empty || 'Nothing matches.') + '</td></tr>') + '</tbody></table>';
+  }
+  function gtPop(g, c, right) {
+    var counts = {};
+    g.rows.forEach(function (r) { var v = gtFv(c, r); counts[v] = (counts[v] || 0) + 1; });
+    // c.vorder: a fixed order for the values (Fix, Check, Info); otherwise A to Z
+    var vals = c.vorder ? c.vorder.filter(function (v) { return counts[v]; })
+      : Object.keys(counts).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+    g.vals = vals;
+    var ex = g.ex[c.k] || {};
+    var list = vals.length <= 60
+      ? '<label class="gall"><input type="checkbox" data-gallv="1"' + (Object.keys(ex).length ? '' : ' checked') + '><span><b>All</b></span></label>' + vals.map(function (v, i) {
+          return '<label><input type="checkbox" data-gv="' + i + '"' + (ex[v] ? '' : ' checked') + '><span>' + (c.vhtml ? c.vhtml(v) : '') + esc(v || '(blank)') + '</span><span class="mute small" style="margin-left:auto">' + counts[v] + '</span>' +
+            '<button type="button" class="btn gonly" data-gonly="' + i + '">only</button></label>';
+        }).join('')
+      : '<p class="mute small" style="margin:6px 0 0">' + vals.length + ' different values: type part of one.</p>';
+    return '<div class="gt-pop' + (right ? ' r' : '') + '" data-gpop="1" role="dialog" aria-label="Filter ' + esc(c.label) + '"><div class="mute small" style="margin-bottom:4px">' + esc(c.label) + '</div>' +
+      '<input type="search" data-gtxt="1" placeholder="Contains…" value="' + esc(g.txt[c.k] || '') + '" autocomplete="off">' + list + '</div>';
+  }
+  function gtRedraw(focusText) {
+    render();
+    var n = focusText && document.querySelector('[data-gtxt]');
+    if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+  }
+  function gtClosePops() {
+    var any = false;
+    Object.keys(GT).forEach(function (id) { if (GT[id].pop) { GT[id].pop = ''; any = true; } });
+    document.querySelectorAll('[data-gpop]').forEach(function (p) { p.remove(); });
+    return any;
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target, tbl = t.closest('[data-gt-id]'), el;
+    var g = tbl ? gtState(tbl.getAttribute('data-gt-id')) : null;
+    if (!t.closest('.exp')) document.querySelectorAll('.exp-pop').forEach(function (p) { p.hidden = true; });
+    if ((el = t.closest('[data-gs]')) && g) {
+      var k = el.getAttribute('data-gs'); g.pop = '';
+      if (g.keys[0] && g.keys[0].k === k) g.keys[0].dir *= -1;
+      else g.keys = [{ k: k, dir: 1 }].concat(g.keys.filter(function (x) { return x.k !== k; }));
+      gtRedraw(); return;
+    }
+    if ((el = t.closest('[data-gf]')) && g) { var f = el.getAttribute('data-gf'), was = g.pop; gtClosePops(); g.pop = was === f ? '' : f; gtRedraw(!!g.pop); return; }
+    if ((el = t.closest('[data-greset]'))) { var r = gtState(el.getAttribute('data-greset')); r.keys = []; r.ex = {}; r.txt = {}; r.pop = ''; gtRedraw(); return; }
+    if (t.closest('[data-gpop]') && g) {
+      var only = t.closest('[data-gonly]'), all = t.closest('[data-gallv]');
+      if (only) { ev.preventDefault(); var keep = g.vals[Number(only.getAttribute('data-gonly'))]; g.ex[g.pop] = {}; g.vals.forEach(function (v) { if (v !== keep) g.ex[g.pop][v] = true; }); gtRedraw(); }
+      if (all) { ev.preventDefault(); var had = g.ex[g.pop] && Object.keys(g.ex[g.pop]).length; g.ex[g.pop] = {}; if (!had) g.vals.forEach(function (v) { g.ex[g.pop][v] = true; }); gtRedraw(); }
+      return;
+    }
+    gtClosePops();
+  });
+  document.addEventListener('change', function (ev) {
+    var cb = ev.target.closest('[data-gv]'), tbl = cb && cb.closest('[data-gt-id]');
+    if (!tbl) return;
+    var g = gtState(tbl.getAttribute('data-gt-id')), v = g.vals[Number(cb.getAttribute('data-gv'))];
+    var ex = g.ex[g.pop] || (g.ex[g.pop] = {});
+    if (cb.checked) delete ex[v]; else ex[v] = true;
+    gtRedraw();
+  });
+  document.addEventListener('input', function (ev) {
+    var box = ev.target.closest('[data-gtxt]'), tbl = box && box.closest('[data-gt-id]');
+    if (!tbl) return;
+    var g = gtState(tbl.getAttribute('data-gt-id'));
+    g.txt[g.pop] = box.value;
+    gtRedraw(true);
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && gtClosePops()) render(); });
+  var GT_DRAG = null;
+  document.addEventListener('dragstart', function (ev) {
+    var h = ev.target.closest && ev.target.closest('[data-gg]');
+    if (!h) return;
+    GT_DRAG = { id: h.closest('[data-gt-id]').getAttribute('data-gt-id'), k: h.getAttribute('data-gg') };
+    ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', GT_DRAG.k);
+  });
+  document.addEventListener('dragover', function (ev) {
+    var th = GT_DRAG && ev.target.closest && ev.target.closest('th[data-gk]');
+    if (!th || th.closest('[data-gt-id]').getAttribute('data-gt-id') !== GT_DRAG.id) return;
+    ev.preventDefault();
+    document.querySelectorAll('th.gdrop').forEach(function (x) { x.classList.remove('gdrop', 'gright'); });
+    th.classList.add('gdrop');
+    if (ev.clientX > th.getBoundingClientRect().left + th.offsetWidth / 2) th.classList.add('gright');
+  });
+  document.addEventListener('drop', function (ev) {
+    var th = GT_DRAG && ev.target.closest && ev.target.closest('th[data-gk]');
+    if (!th) return;
+    ev.preventDefault();
+    var right = ev.clientX > th.getBoundingClientRect().left + th.offsetWidth / 2;
+    var ths = Array.prototype.map.call(th.parentNode.querySelectorAll('th[data-gk]'), function (x) { return x.getAttribute('data-gk'); });
+    var before = right ? ths[ths.indexOf(th.getAttribute('data-gk')) + 1] : th.getAttribute('data-gk');
+    if (before !== GT_DRAG.k) gtMove(GT_DRAG.id, GT_DRAG.k, before);
+    GT_DRAG = null; render();
+  });
+  document.addEventListener('toggle', function (ev) { if (ev.target.matches && ev.target.matches('details.hid')) S.hidOpen = ev.target.open; }, true);
+  document.addEventListener('dragend', function () { GT_DRAG = null; document.querySelectorAll('th.gdrop').forEach(function (x) { x.classList.remove('gdrop', 'gright'); }); });
+
   // --- Log ------------------------------------------------------------------------------
   // The Log tab shows the newest LOG_SHOWN entries that match the search box. The search runs on
   // the server over every school year (T45), so each keystroke waits 300 ms, and an answer that
@@ -1304,23 +1537,117 @@
       if (focus && $('logq')) { $('logq').focus(); $('logq').setSelectionRange(pos, pos); }
     }, function (e) { if (seq === S.logSeq) fail('loading the Log')(e); });
   }
+  // The demo's Log (T09 rounds 2, 5, 30): one row per change (a transaction), When, Technician, Action,
+  // Fields and Undo; a click on the row opens what it changed, field by field.
+  /**
+   * @typedef {{ txId: string, when: string, tech: string, action: string, serial: string, person: string,
+   *   system: string, field: string, old: string, new: string, result: string }} LogRow
+   * @typedef {{ id: string, when: string, tech: string, techName: string, rows: LogRow[], summary: string,
+   *   fields: number, undo: boolean }} LogTx
+   */
+  var REC_LABEL = { person: 'Assigned user', role: 'Device role', number: 'Loaner/station no.', room: 'Room', notes: 'Device notes',
+    inventory: 'In inventory', repair: 'In repair', lent: 'Lent out', warrantyEnd: 'Warranty end', school: 'School', model: 'Model' };
+  var G_LABEL = { orgUnitPath: 'OU', annotatedUser: 'Annotated user', annotatedLocation: 'Annotated location', annotatedAssetId: 'Asset ID',
+    notes: 'Notes', status: 'Status', deprovision: 'Status' };
+  /** @param {LogRow} r @return {string} the field as the Log shows it, "Device role" or "GAdmin OU". */
+  function logField(r) {
+    if (r.system === 'Record') return REC_LABEL[r.field] || r.field;
+    if (r.system === 'GAdmin') return 'GAdmin ' + (G_LABEL[r.field] || r.field);
+    return r.field;
+  }
+  /** @param {string} iso @return {string} "10:42 AM" today, "Dec 8 2:45 PM" this year, "Sep 3, 2024 10:00 AM" before. */
+  function logWhen(iso) {
+    var d = new Date(iso), now = new Date();
+    if (isNaN(d)) return String(iso || '');
+    var t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return t;
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + (d.getFullYear() === now.getFullYear() ? '' : ', ' + d.getFullYear()) + ' ' + t;
+  }
+  /** @param {string} iso @return {string} the When filter's value: Today, Yesterday or the date. */
+  function logDay(iso) {
+    var d = new Date(iso), now = new Date();
+    if (isNaN(d)) return '';
+    var y = new Date(now); y.setDate(now.getDate() - 1);
+    return d.toDateString() === now.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : day(iso);
+  }
+  /** @param {LogRow[]} rows newest first @param {Object<string,string>} names @return {LogTx[]} */
+  function logTxs(rows, names) {
+    var out = [], at = {};
+    rows.forEach(function (r) {
+      if (!at[r.txId]) { at[r.txId] = { id: r.txId, when: r.when, tech: r.tech, techName: names[r.tech] || r.tech, rows: [] }; out.push(at[r.txId]); }
+      at[r.txId].rows.push(r);
+    });
+    out.forEach(function (t) {
+      var rec = t.rows.filter(function (r) { return r.system !== 'GAdmin'; });
+      t.fields = (rec.length || t.rows.length);
+      t.summary = txSummary(t, names);
+      t.undo = t.rows[0].system !== 'Setting';
+    });
+    return out;
+  }
+  /** @param {LogTx} t @param {Object<string,string>} names @return {string} what the change did, in a few words. */
+  function txSummary(t, names) {
+    var a = t.rows[0].action || '', undo = /^Undo /.test(a), base = a.replace(/^Undo /, '');
+    var serials = [];
+    t.rows.forEach(function (r) { if (r.serial && serials.indexOf(r.serial) < 0) serials.push(r.serial); });
+    var by = {}, recFields = [];
+    t.rows.forEach(function (r) { if (r.system === 'Record' && !by[r.field]) { by[r.field] = r; recFields.push(r.field); } });
+    var s = serials[0], nm = function (e) { return names[e] || e; };
+    var cut = function (v, n) { v = String(v || ''); return v.length > n ? v.slice(0, n) + '…' : v; };
+    var text;
+    // a Management setting: the action and, for one change, what it became ("Remove old Log rows: 4 rows older than …")
+    if (!serials.length) text = base + (t.rows.length === 1 ? ': ' + (t.rows[0]['new'] ? cut(t.rows[0]['new'], 90) : t.rows[0].field + ' removed') : '');
+    else if (/^(Bulk|Import|Rollover)/.test(base) || serials.length > 3) text = base + ' (' + serials.length + ' device' + (serials.length === 1 ? '' : 's') + ')';
+    else if (serials.length > 1) text = (base === 'Swap' && serials.length === 2 ? 'Swapped ' + serials.join(' and ') : base + ': ' + serials.join(', '));
+    else if (by.inventory) {
+      var why = String(by.inventory['new'] || '').replace(/^deleted:?\s*/, '').split(/\s+[·|]\s+|;/)[0];
+      text = by.inventory['new'] === 'in' ? 'Undeleted ' + s : 'Deleted ' + s + (why ? ' (' + cut(why, 60) + ')' : '');
+    } else if (by.person) text = by.person['new'] ? 'Assigned ' + s + ' to ' + nm(by.person['new']) : 'Unassigned ' + s;
+    else if (by.number) text = by.number['new'] ? 'Numbered ' + s + ' ' + by.number['new'] : 'Removed number ' + by.number.old + ' from ' + s;
+    else if (by.role) text = 'Made ' + s + ' ' + (ROLE_WORDS[by.role['new']] || by.role['new']);
+    else if (by.repair) text = by.repair['new'] ? 'Sent ' + s + ' for repair' : s + ' back from repair';
+    else if (by.school) text = 'Moved ' + s + ' to ' + by.school['new'];
+    else if (recFields.length) text = 'Edited ' + recFields.map(function (f) { return f === 'notes' ? 'notes' : (REC_LABEL[f] || f).toLowerCase(); }).join(', ') + ' on ' + s;
+    else text = base + ' ' + s;
+    return undo ? 'Undo: ' + text : text;
+  }
+  function logCols() {
+    return [
+      { k: 'when', label: 'When', sv: function (t) { return t.when; }, fv: function (t) { return logDay(t.when); }, html: function (t) { return '<span class="nowrap">' + esc(logWhen(t.when)) + '</span>'; } },
+      { k: 'tech', label: 'Technician', sv: function (t) { return t.techName; } },
+      { k: 'what', label: 'Action', sv: function (t) { return t.summary; } },
+      { k: 'n', label: 'Fields', sv: function (t) { return t.fields; } },
+      { k: 'undo', label: 'Undo', sv: function (t) { return t.undo ? 'Can undo' : 'Cannot undo'; },
+        html: function (t) { return t.undo ? '<button class="btn" data-undo="' + esc(t.id) + '" data-undoserial="">Undo</button>' : ''; } }
+    ];
+  }
+  function logDetail(t, names) {
+    if (!S.logOpen[t.id]) return '';
+    return '<tr class="det"><td colspan="5"><table><thead><tr><th>Device</th><th>User</th><th>Field</th><th>Old → new</th><th>Result</th></tr></thead><tbody>' +
+      t.rows.map(function (r) {
+        return '<tr><td>' + (r.serial ? '<a class="link serial" data-device="' + esc(r.serial) + '">' + esc(r.serial) + '</a>' : '') + '</td><td>' + (r.person ? personLink(r.person, names[r.person]) : '') + '</td><td>' + esc(logField(r)) +
+          '</td><td style="max-width:520px"><span class="diff-old">' + fieldVal(r.field, r.old, names) + '</span> → ' + fieldVal(r.field, r['new'], names) + '</td><td class="small ' +
+          (r.result === 'done' ? 'ok' : r.result === 'waiting' ? 'warn' : r.result ? 'bad' : '') + '">' + esc(r.result === 'unknown' ? 'check it' : r.result) + '</td></tr>';
+      }).join('') + '</tbody></table></td></tr>';
+  }
+  function logExportMenu() {
+    return '<span class="exp"><button class="btn" data-expmenu="1">Export log to CSV ▾</button><span class="exp-pop" hidden>' +
+      (BOOT.tech.admin ? '<button class="btn" data-explog="full">Export full log</button>' : '<button class="btn" disabled title="Only admins export files with names.">Export full log (admins only)</button>') +
+      '<button class="btn" data-explog="ai">Export AI-safe log</button>' +
+      '<label><input type="checkbox" id="exdrive"> Save in Drive (tech-inventory-exports) instead of downloading</label></span></span>';
+  }
   function logPage() {
-    var head = '<div class="title"><h2>Log</h2><button class="btn" data-export="1">Export log to CSV</button><button class="btn" data-hash="1">Look up a hash</button><button class="btn" data-report="1">Report a problem…</button></div>';
+    var head = '<div class="title"><h2>Log</h2>' + logExportMenu() + '<button class="btn" data-hash="1">Look up a hash</button><button class="btn" data-report="1">Report a problem…</button></div>';
     if (!S.log) return head + '<p><span class="shimmer"></span></p>';
     var names = S.log.names;
     var rows = S.log.rows;
-    var firstOfTx = {};
     var html = head + '<div class="bar"><input type="search" id="logq" placeholder="Technician, user, serial or number" value="' + esc(S.logQ) + '">' +
-      '<span class="mute" id="logcount">' + num(S.log.matched) + ' of ' + num(S.log.total) + ' entries' + (S.log.matched > rows.length ? ' (newest ' + num(rows.length) + ' shown)' : '') + '</span> <span class="mute" id="logbusy"></span></div>' +
-      '<table><thead><tr><th>When</th><th>Technician</th><th>Action</th><th>Serial</th><th>User</th><th>System</th><th>Field</th><th>Old → New</th><th>Result</th><th></th></tr></thead><tbody>';
-    rows.forEach(function (r) {
-      var first = !firstOfTx[r.txId]; firstOfTx[r.txId] = true;
-      html += '<tr><td class="num">' + when(r.when) + '</td><td>' + esc(names[r.tech] || r.tech) + '</td><td>' + esc(r.action) + '</td><td>' + (r.serial ? deviceLink(r.serial) : '') + '</td><td>' +
-        (r.person ? personLink(r.person, names[r.person]) : '') + '</td><td>' + esc(r.system) + '</td><td>' + esc(r.field) + '</td><td style="max-width:420px">' +
-        fieldVal(r.field, r.old, names) + ' → ' + fieldVal(r.field, r['new'], names) + '</td><td class="' + (r.result === 'done' ? 'ok' : r.result === 'waiting' ? 'warn' : 'bad') + '">' + esc(r.result === 'unknown' ? 'check it' : r.result) + '</td><td>' +
-        (first && r.system !== 'Setting' ? '<button class="btn" data-undo="' + esc(r.txId) + '" data-undoserial="">Undo</button>' : '') + '</td></tr>';
+      '<span class="mute small" id="logcount">' + num(S.log.matched) + ' of ' + num(S.log.total) + ' entries' + (S.log.matched > rows.length ? ' (newest ' + num(rows.length) + ' shown)' : '') + '</span> <span class="mute small" id="logbusy"></span></div>';
+    return html + gtTable('log', logCols(), logTxs(rows, names), {
+      empty: 'No entries match.',
+      attr: function (t) { return 'class="tx" data-tx="' + esc(t.id) + '"'; },
+      detail: function (t) { return logDetail(t, names); }
     });
-    return html + '</tbody></table>';
   }
   function undoDialog(txId, serial) {
     flushPending().then(function () { return run('undoPreview', txId, serial || ''); }).then(function (p) {
@@ -1423,46 +1750,115 @@
       return f ? '<span class="lvl lvl-' + f.level + ' mk" role="button" data-aico="' + esc(serial) + '" title="' + esc((S.auditIx.label[f.check] || f.check) + ': ' + f.text + ' (click to see it in the Audit)') + '">' + esc(f.icon) + '</span>' : '';
     }).join('') + '</span>';
   }
+  // The demo's Audit (T09 rounds 2, 7, 8, 34): one row per finding with Type, Finding, Devices, Details,
+  // Suggested fix and Hide; every column orders and filters (they replace the old level buttons). Line 2 of a
+  // finding is the facts from the nightly copies (T30). A click on the row, or Details, opens what the copies hold
+  // on each device, the users, and the other ways to hide it. Hidden findings sit in a closed Hidden section at the bottom.
+  var LEVEL_WORD = { fix: 'Fix', check: 'Check', info: 'Info' }, LEVEL_ORD = { fix: 0, check: 1, info: 2 };
+  /** @param {string} check @return {string} the check's name, as Management → Audit flags shows it. */
+  function flagLabel(check) {
+    var f = ((S.audit && S.audit.flags) || []).filter(function (x) { return x.id === check; })[0];
+    return f ? f.label : check;
+  }
+  /** @return {string[]} the serials a finding is about. */
+  function findingSerials(f) { return f.devices && f.devices.length ? f.devices : f.serial ? [f.serial] : []; }
+  /** @return {string[]} the users a finding names: its person, then the other one (an apparent user). */
+  function findingPeople(f) { return [f.person, f.other].filter(function (e, i, a) { return e && a.indexOf(e) === i; }); }
+  function serialLink(s) { return '<a class="link serial" data-device="' + esc(s) + '">' + esc(s) + '</a>'; }
+  /** @return {string} the finding's text with its serials and users turned into links (T09 round 14). */
+  function linkFinding(f, names) {
+    var parts = [], t = esc(f.text);
+    var put = function (needle, html) {
+      if (!needle || t.indexOf(needle) < 0) return;
+      var key = '\u0000' + parts.length + '\u0000'; parts.push(html); t = t.split(needle).join(key);
+    };
+    var sers = findingSerials(f).slice();
+    f.fixes.forEach(function (x) { (x.serials || []).forEach(function (s) { if (sers.indexOf(s) < 0) sers.push(s); }); });
+    sers.sort(function (a, b) { return b.length - a.length; }).forEach(function (s) { put(esc(s), serialLink(s)); });
+    findingPeople(f).filter(function (e) { return names[e]; }).sort(function (a, b) { return names[b].length - names[a].length; })
+      .forEach(function (e) { put(esc(names[e]), personLink(e, names[e])); });
+    return t.replace(/\u0000(\d+)\u0000/g, function (m, i) { return parts[Number(i)]; });
+  }
+  function hiddenNote(f) {
+    var h = f.hidden;
+    return '<div class="mute small">' + (h.forPerson ? 'Hidden for this person on every device' : 'Hidden') + ' by ' + esc(nameOf(h.by)) + ' ' + when(h.when) +
+      (h.until ? ', until ' + esc(h.until) : '') + (h.note ? ': ' + esc(h.note) : '') + '</div>';
+  }
+  function auditCols(hiddenList) {
+    var a = S.audit, names = a.names;
+    return [
+      { k: 'type', label: 'Type', sv: function (f) { return LEVEL_ORD[f.level]; }, fv: function (f) { return LEVEL_WORD[f.level]; }, vorder: ['Fix', 'Check', 'Info'],
+        html: function (f) { return '<span class="tag ' + f.level + '">' + LEVEL_WORD[f.level] + '</span>'; } },
+      { k: 'finding', label: 'Finding', sv: function (f) { return f.text; }, fv: function (f) { return flagLabel(f.check); },
+        vhtml: function (v) { var f = a.findings.filter(function (x) { return flagLabel(x.check) === v; })[0]; return f ? '<span class="lvl lvl-' + f.level + '">' + esc(f.icon) + '</span> ' : ''; },
+        html: function (f) {
+          return '<div class="ftl"><span class="lvl lvl-' + f.level + '" title="' + esc(flagLabel(f.check)) + '">' + esc(f.icon) + '</span><div>' + linkFinding(f, names) +
+            (f.facts ? '<div class="facts" data-copy="' + esc(f.facts) + '" title="Double-click to copy">' + esc(f.facts) + '</div>' : '') + (f.hidden ? hiddenNote(f) : '') + '</div></div>';
+        } },
+      { k: 'devices', label: 'Devices', sv: function (f) { return findingSerials(f).join(', '); },
+        fv: function (f) { var s = findingSerials(f); return s.length > 3 ? 'More than 3' : s.join(', '); },
+        html: function (f) { var s = findingSerials(f); return s.length > 3 ? s.length + ' devices' : s.map(serialLink).join(', '); } },
+      { k: 'details', label: 'Details', nosort: true,
+        html: function (f) { var o = !!S.openEv[f.id]; return '<button class="btn" data-det="' + esc(f.id) + '" aria-expanded="' + o + '">' + (o ? 'Hide details' : 'Details') + '</button>'; } },
+      { k: 'fix', label: 'Suggested fix', sv: function (f) { return f.fixes.length ? f.fixes[0].label : ''; }, fv: function (f) { return f.fixes.length ? f.fixes[0].label : 'Look'; },
+        html: function (f) {
+          var i = a.findings.indexOf(f);
+          // a fix waiting its 7 seconds stays red through a redraw (typing in the search, opening details); the others stay greyed
+          var p = S.pending && S.pending.fixKey && S.pending.fixKey.split(':')[0] === String(i) ? S.pending : null;
+          return f.fixes.length ? '<div class="fixes">' + f.fixes.map(function (x, j) {
+            if (p && p.fixKey === i + ':' + j) {
+              return '<button class="btn pending" data-fix="' + i + ':' + j + '"><span class="fill" style="animation-duration:7s;animation-delay:-' + (Date.now() - p.t0) + 'ms"></span><span class="txt sz"><span class="sz-g" aria-hidden="true">' + esc(x.label) + '</span><span>' + esc(p.past) + '. Click to undo.</span></span></button>';
+            }
+            return '<button class="btn' + (j ? '' : ' pri') + '" data-fix="' + i + ':' + j + '"' + (f.hidden || p ? ' disabled' : '') + '>' + esc(x.label) + '</button>';
+          }).join('') + '</div>' : '<span class="mute">Look</span>';
+        } },
+      hiddenList
+        ? { k: 'unhide', label: 'Unhide', nosort: true, html: function (f) { return '<button class="btn" data-hide="' + esc(f.hidden.rule) + '" data-unhide="1">Unhide</button>'; } }
+        : { k: 'hide', label: 'Hide', nosort: true, html: function (f) { return '<button class="btn" data-hide="' + esc(f.id) + '">Hide</button>'; } }
+    ];
+  }
+  function auditDetail(f) {
+    if (!S.openEv[f.id]) return '';
+    var a = S.audit, names = a.names, i = a.findings.indexOf(f), sers = findingSerials(f), ppl = findingPeople(f);
+    return '<tr class="det"><td colspan="6">' +
+      (f.facts ? '<p class="small" style="margin:10px 0 4px">' + esc(f.facts) + '</p>' : '<div style="height:8px"></div>') +
+      evidenceHtml(S.ev[f.id]) +
+      (sers.length > 6 ? '<p class="small">Devices: ' + sers.map(serialLink).join(', ') + '</p>' : '') +
+      (ppl.length ? '<p class="small">Users: ' + ppl.map(function (e) { return personLink(e, names[e]); }).join(', ') + '</p>' : '') +
+      '<div class="bar">' + (sers.length < 6 ? sers.map(function (s) { return '<button class="btn" data-device="' + esc(s) + '">Open ' + esc(s) + '</button>'; }).join('') : '') +
+      (f.hidden ? '' : '<button class="btn" data-hide="' + esc(f.id) + '" data-days="30" title="Comes back in 30 days">Hide for 30 days</button>' +
+        (f.person ? '<button class="btn" data-hide-person="' + i + '" title="Hide this check for ' + esc(names[f.person] || f.person) + ' on every device, now and later">Hide for this person…</button>' : '')) +
+      '</div></td></tr>';
+  }
   function auditPage() {
     var schoolPick = BOOT.tech.admin || BOOT.tech.homeSchools.length > 1
       ? '<select id="school">' + ['All'].concat(SCHOOLS).map(function (x) { return '<option' + (x === S.school ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'
       : '<span class="chip sch">' + esc(S.school) + '</span>';
-    var head = '<div class="title"><h2>Audit</h2><input type="search" id="auditq" placeholder="Name, email, serial, number or words" value="' + esc(S.auditQ) + '">' + schoolPick + '</div>';
+    var head = '<div class="title"><h2>Audit</h2><input type="search" id="auditq" placeholder="Search: name, serial, number, student number" value="' + esc(S.auditQ) + '" autocomplete="off">' + schoolPick + '</div>';
     if (!S.audit) return head + '<p><span class="shimmer"></span></p>';
     var a = S.audit, names = a.names;
     var words = S.auditQ.toLowerCase().split(/\s+/).filter(String);
     var all = a.findings.filter(function (f) {
       if (!words.length) return true;
-      var hay = [f.text, f.serial, f.person, names[f.person], (f.devices || []).join(' ')].join(' ').toLowerCase();
+      var hay = [f.text, f.facts, flagLabel(f.check), findingSerials(f).join(' ')].concat(findingPeople(f).map(function (e) { return e + ' ' + (names[e] || ''); }),
+        f.fixes.map(function (x) { return x.label; })).join(' ').toLowerCase();
       return words.every(function (w) { return hay.indexOf(w) >= 0; });
     });
-    var shown = all.filter(function (f) { return !f.hidden; });
-    var hiddenN = all.length - shown.length;
-    if (!hiddenN) S.showHidden = false; // nothing hidden: the next Hide offers Show hidden again
-    var counts = { fix: 0, check: 0, info: 0 };
-    shown.forEach(function (f) { counts[f.level]++; });
-    var rows = (S.showHidden ? all : shown).filter(function (f) { return !S.auditLevel || f.level === S.auditLevel; });
-    var html = head + '<div class="bar">' + [['', 'All ' + shown.length], ['fix', 'Fix ' + counts.fix], ['check', 'Check ' + counts.check], ['info', 'Info ' + counts.info]].map(function (l) {
-      return '<button class="btn' + (S.auditLevel === l[0] ? ' on' : '') + '" data-level="' + l[0] + '">' + l[1] + '</button>';
-    }).join('') + (hiddenN ? ' <button class="btn" data-showhidden="1">' + (S.showHidden ? 'Hide the hidden' : 'Show hidden (' + hiddenN + ')') + '</button>' : '') + '</div>';
-    if (!rows.length) return html + '<p class="empty">Nothing to look at here.</p>';
-    html += '<table class="audit-t"><thead><tr><th></th><th>Finding</th><th>Device</th><th>User</th><th>Suggested fix</th><th>Hide</th></tr></thead><tbody>';
-    rows.forEach(function (f) {
-      var i = a.findings.indexOf(f);
-      var list = f.devices && f.devices.length ? '<div><a class="link" data-openlist="' + esc(f.id) + '">' + (S.openList[f.id] ? 'Hide the list' : 'Show ' + f.devices.length + ' devices') + '</a>' +
-        (S.openList[f.id] ? '<div style="margin-top:4px">' + f.devices.map(deviceLink).join(', ') + '</div>' : '') + '</div>' : '';
-      html += '<tr class="' + (f.hidden ? 'hid' : '') + '"><td><span class="lvl lvl-' + f.level + '" title="' + esc(f.level) + '">' + esc(f.icon) + '</span></td><td data-ev="' + i + '" title="Click for everything the nightly copies know">' + esc(f.text) +
-        (f.facts ? '<div class="facts" data-copy="' + esc(f.facts) + '" title="Double-click to copy">' + esc(f.facts) + '</div>' : '') + list +
-        (f.hidden ? '<div class="mute">' + (f.hidden.forPerson ? 'Hidden for this person on every device' : 'Hidden') + ' by ' + esc(nameOf(f.hidden.by)) + ' ' + when(f.hidden.when) + (f.hidden.until ? ', until ' + esc(f.hidden.until) : '') +
-          (f.hidden.note ? ': ' + esc(f.hidden.note) : '') + '</div>' : '') + '</td><td>' + (f.serial ? deviceLink(f.serial) : '') + '</td><td>' +
-        (f.person ? personLink(f.person, names[f.person]) : '') + '</td><td><div class="fixes">' +
-        f.fixes.map(function (x, j) { return '<button class="btn' + (j ? '' : ' pri') + '" data-fix="' + i + ':' + j + '">' + esc(x.label) + '</button>'; }).join('') + '</div></td><td>' +
-        '<button class="btn" data-hide="' + esc(f.hidden ? f.hidden.rule : f.id) + '"' + (f.hidden ? ' data-unhide="1">Unhide' : '>Hide') + '</button>' +
-        (f.hidden ? '' : ' <button class="btn" data-hide="' + esc(f.id) + '" data-days="30" title="Comes back in 30 days">30 days</button>') +
-        (f.hidden || !f.person ? '' : ' <button class="btn" data-hide-person="' + i + '" title="Hide this check for ' + esc(names[f.person] || f.person) + ' on every device, now and later">For this person…</button>') + '</td></tr>';
-      if (S.openEv[f.id]) html += '<tr class="ev"><td></td><td colspan="5">' + evidenceHtml(S.ev[f.id]) + '</td></tr>';
-    });
-    return html + '</tbody></table>';
+    var byLevel = function (x, y) { return LEVEL_ORD[x.level] - LEVEL_ORD[y.level]; };
+    var shown = all.filter(function (f) { return !f.hidden; }).sort(byLevel);
+    var hidden = all.filter(function (f) { return f.hidden; }).sort(byLevel);
+    var attr = function (f) { return 'class="tx" data-af="' + esc(f.id) + '"'; };
+    return head + gtTable('audit', auditCols(false), shown, { empty: 'Nothing open. Nice.', attr: attr, detail: auditDetail }) +
+      (hidden.length ? '<details class="hid"' + (S.hidOpen ? ' open' : '') + '><summary>Hidden <span class="mute">' + hidden.length + '</span></summary>' +
+        gtTable('audit-hidden', auditCols(true), hidden, { attr: attr, detail: auditDetail }) + '</details>' : '');
+  }
+  // Opens or closes a finding's details; the copies' facts load the first time.
+  function toggleFinding(id) {
+    var f = S.audit.findings.filter(function (x) { return x.id === id; })[0];
+    if (!f) return;
+    S.openEv[id] = !S.openEv[id];
+    if (S.openEv[id] && !S.ev[id]) run('auditEvidence', evidenceSerials(f)).then(function (r) { S.ev[id] = r; if (S.tab === 'audit') render(); }, fail('loading the evidence'));
+    render();
   }
   // A finding's expanded view (T30): what the copies hold on each of its devices.
   function evidenceSerials(f) {
@@ -1483,7 +1879,7 @@
         }).join('') : '<span class="mute" style="border:0">none recorded</span>') + '</dd></dl></div>';
     }).join('');
   }
-  // A fix is an ordinary action with the usual 10-second undo, then it is written and logged.
+  // A fix is an ordinary action with the demo's 7-second undo (T09 round 9), then it is written and logged.
   function auditFix(btn) {
     var ij = btn.getAttribute('data-fix').split(':');
     var f = S.audit.findings[Number(ij[0])], x = f.fixes[Number(ij[1])];
@@ -1557,7 +1953,9 @@
       else args.push({ seen: seen(serials) });
     }
     btn.parentNode.querySelectorAll('button').forEach(function (b) { if (b !== btn) b.disabled = true; });
-    act(btn, x.past, function () { return run.apply(null, [x.fn].concat(args)); }, 'audit fix ' + f.check);
+    var key = btn.getAttribute('data-fix');
+    act(btn, x.past, function () { return run.apply(null, [x.fn].concat(args)); }, 'audit fix ' + f.check, 7000)
+      .then(function () { if (S.pending && S.pending.btn === btn) { S.pending.fixKey = key; S.pending.past = x.past; S.pending.t0 = Date.now(); } });
   }
 
   // --- Management -------------------------------------------------------------------------
@@ -2019,6 +2417,16 @@
     }
     if ((el = t.closest('[data-undo]'))) { undoDialog(el.getAttribute('data-undo'), el.getAttribute('data-undoserial')); return; }
     if (t.closest('[data-export]')) { exportDialog(''); return; }
+    if ((el = t.closest('[data-expmenu]'))) { var ep = el.parentNode.querySelector('.exp-pop'); ep.hidden = !ep.hidden; return; }
+    if ((el = t.closest('[data-explog]'))) { // Export log to CSV's menu: full or AI-safe, downloaded or saved in Drive
+      var kind = el.getAttribute('data-explog'), to = $('exdrive') && $('exdrive').checked ? 'drive' : 'download';
+      el.closest('.exp-pop').hidden = true;
+      run('exportLog', kind, to).then(function (f) {
+        if (f.saved) toast(f.rows + ' rows saved as ' + f.saved.name + ' in ' + f.saved.folder + '.');
+        else { download(f.filename, f.csv); toast(f.rows + ' rows exported.'); }
+      }, fail('export'));
+      return;
+    }
     if ((el = t.closest('[data-export-table]'))) { exportDialog(el.getAttribute('data-export-table')); return; }
     if (t.closest('[data-hash]')) { hashDialog(); return; }
     if (t.closest('[data-report]')) { report('', 'Report a problem from the Log tab'); return; }
@@ -2081,7 +2489,11 @@
     if (t.closest('[data-test-conn]')) { run('testConnections').then(function (c) { S.conn = c; render(); }, fail('test connections')); return; }
     if ((el = t.closest('[data-copy-run]'))) { run('runCopy', el.getAttribute('data-copy-run')).then(function (s) { S.status = s; render(); toast('Started. It runs in the background; Status updates as it goes.'); }, fail('run copy')); return; }
     if ((el = t.closest('[data-tech-edit]'))) { techDialog(el.getAttribute('data-tech-edit')); return; }
-    if ((el = t.closest('[data-fix]'))) { if (!el.classList.contains('pending')) auditFix(el); return; }
+    if ((el = t.closest('[data-fix]'))) {
+      if (!el.classList.contains('pending')) auditFix(el);
+      else if (S.pending && S.pending.fixKey === el.getAttribute('data-fix')) { clearTimeout(S.pending.timer); S.pending = null; toast('Cancelled: nothing was written.'); render(); }
+      return;
+    }
     if ((el = t.closest('[data-hide-person]'))) { // T13: one check, one person, every device
       var hf = S.audit.findings[Number(el.getAttribute('data-hide-person'))];
       modal('<h2>Hide for this person?</h2><p>Every <b>' + esc(((S.audit.flags || []).filter(function (x) { return x.id === hf.check; })[0] || {}).label || hf.check) + '</b> finding about <b>' + esc(nameOf(hf.person)) + '</b> leaves Audit, on every device, now and later. ' +
@@ -2102,11 +2514,14 @@
     }
     if ((el = t.closest('[data-hide]'))) {
       var hid = el.getAttribute('data-hide');
-      (el.hasAttribute('data-unhide') ? run('unhideFinding', hid) : run('hideFinding', hid, '', Number(el.getAttribute('data-days') || 0))).then(function () { loadAudit(); }, fail('hide'));
+      var unhide = el.hasAttribute('data-unhide'), days = Number(el.getAttribute('data-days') || 0);
+      (unhide ? run('unhideFinding', hid) : run('hideFinding', hid, '', days)).then(function () {
+        toast(unhide ? 'Back in the list.' : 'Hidden' + (days ? ' for ' + days + ' days' : '') + '. It is listed under Hidden at the bottom.');
+        loadAudit();
+      }, fail('hide'));
       return;
     }
-    if ((el = t.closest('[data-level]'))) { S.auditLevel = el.getAttribute('data-level'); render(); return; }
-    if (t.closest('[data-showhidden]')) { S.showHidden = !S.showHidden; render(); return; }
+    if ((el = t.closest('[data-det]'))) { toggleFinding(el.getAttribute('data-det')); return; }
     if (t.closest('[data-shelf]')) {
       modal('<h3>Shelf check</h3><p class="help">Scan or type serials, one a line. Each one in inventory gets a "seen" entry in the Log; nothing else changes.</p>' +
         '<textarea id="shelfList" rows="8" style="width:100%;font-family:monospace"></textarea>' +
@@ -2124,16 +2539,9 @@
         });
       return;
     }
-    if ((el = t.closest('[data-ev]')) && !t.closest('a,button') && !(ev.detail > 1)) {
-      var ef = S.audit.findings[Number(el.getAttribute('data-ev'))];
-      S.openEv[ef.id] = !S.openEv[ef.id];
-      if (S.openEv[ef.id] && !S.ev[ef.id]) {
-        run('auditEvidence', evidenceSerials(ef)).then(function (r) { S.ev[ef.id] = r; if (S.tab === 'audit') render(); }, fail('loading the evidence'));
-      }
-      render();
-      return;
-    }
-    if ((el = t.closest('[data-openlist]'))) { var k = el.getAttribute('data-openlist'); S.openList[k] = !S.openList[k]; render(); return; }
+    // a click anywhere on a finding's row opens its details; on a Log row, what it changed (not a double-click, which copies)
+    if ((el = t.closest('tr[data-af]')) && !t.closest('a,button,input') && !(ev.detail > 1)) { toggleFinding(el.getAttribute('data-af')); return; }
+    if ((el = t.closest('tr[data-tx]')) && !t.closest('a,button,input') && !(ev.detail > 1)) { var tx = el.getAttribute('data-tx'); S.logOpen[tx] = !S.logOpen[tx]; render(); return; }
     if ((el = t.closest('[data-flag-default]'))) { // T14: revert one check to its default, then Save
       var fi = Number(el.getAttribute('data-flag-default')), fd = S.flags[fi].dflt;
       document.querySelector('[data-flag-on="' + fi + '"]').checked = fd.on;
