@@ -279,7 +279,8 @@
   .pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; }
   .prof { display: grid; grid-template-columns: minmax(0, 3fr) minmax(380px, 1.25fr); gap: 14px; align-items: start; margin-top: 14px; }
   .prof-p { align-items: stretch; min-height: 600px; max-height: max(600px, calc(100vh - 250px)); grid-template-rows: minmax(0, 1fr); }
-  .pp-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow: auto; }
+  .pp-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .prof-p .pp-stack { min-height: 0; overflow: auto; } /* the user page fits the window; the device page grows */
   .pp-stack > .card { flex: 1 0 auto; min-width: 0; }
   .prof-log { min-height: 0; overflow: auto; padding: 0; }
   .plog-in { padding: 16px; }
