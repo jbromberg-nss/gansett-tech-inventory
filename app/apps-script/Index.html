@@ -1062,14 +1062,14 @@
     var winUser = w ? w.latestUser : wc ? String(wc.lastUser || '').replace(/^.*\\/, '') : '';
     var winSeen = w ? w.lastSeen : wc ? wc.lastSeen : '';
     var usage = '<section class="card"><h3>Usage <span class="src">last 30 days</span></h3>' +
-      (w || (wc && !gc) ? '<p>PDQ: last user ' + esc(winUser ? 'NSS\\' + winUser : '–') + ', seen ' + esc(ago(winSeen) || 'never') + '. Windows sign-ins aren\'t counted as active days.</p>'
+      (w || (wc && !gc) ? '<p>PDQ: last user ' + esc(winUser || '–') + ', seen ' + esc(ago(winSeen) || 'never') + '. Windows sign-ins aren\'t counted as active days.</p>'
         : usageStrip(d) + '<p style="margin-top:8px">' + usageLine(d) + '</p>') + '</section>';
     var pdq = '';
     if (w || wc) {
       var host = w ? w.hostname : wc.hostname;
       var sur = p && host && p.lastName ? (String(host).toUpperCase().indexOf(String(p.lastName).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5)) >= 0 ? '<span class="st ok">✓ surname matches ' + esc(p.lastName) + '</span>' : '<span class="st bad">surname doesn\'t match ' + esc(p.lastName) + '</span>') : '';
       pdq = '<section class="card"><h3>PDQ <span class="src">Windows, read-only' + (w ? '' : ', last night’s copy') + '</span></h3><dl class="kv"><dt>Hostname</dt><dd>' + (host ? cp(host) : '–') + '</dd><dd>' + sur + '</dd>' +
-        '<dt>Model</dt><dd>' + esc((w ? w.model : wc.model) || '–') + '</dd><dd></dd><dt>Last user</dt><dd>' + esc(winUser ? 'NSS\\' + winUser : '–') + '</dd><dd></dd>' +
+        '<dt>Model</dt><dd>' + esc((w ? w.model : wc.model) || '–') + '</dd><dd></dd><dt>Last user</dt><dd>' + esc(winUser || '–') + '</dd><dd></dd>' +
         '<dt>Last seen</dt><dd>' + (winSeen ? when(winSeen) + ' <span class="mute small">' + esc(ago(winSeen)) + '</span>' : '–') + '</dd><dd></dd></dl></section>';
     }
     // column 2: GAdmin, Network
