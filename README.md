@@ -8,49 +8,49 @@ It is built and tested only on made-up data: F1 drivers as students, F1 team pri
 
 Every picture is the real page running on that made-up data.
 
-**Search.** One box finds a device by serial, user, student number, loaner or station number, or hostname. Deleted devices sit in their own group below. A small square on a row is an open Audit finding about that device.
+**Search.** One box finds a device by serial, user, student number, loaner or station number, or hostname. Matches that the school or device-group buttons leave out sit greyed in a "Filtered out" group below, and deleted devices in a "Deleted" group. A small square on a row is an open Audit finding about that device.
 
-![Search for "pro 14" showing two devices in inventory, each with Audit marks, and a Deleted (3) group with owner, date and reason](docs/screenshots/search-with-deleted-devices.png)
+![Search for "pro 14" at NPS, Laptops: two devices with Audit marks, then a greyed Filtered out (3) group of CO and NES laptops and a Deleted (3) group with who had each one, when it was deleted and why](docs/screenshots/search-with-filtered-out.png)
 
 **Audit marks.** Each square is one open finding, in the Audit's own glyph and colour: orange for Fix, yellow for Check, grey for Info. Hover for the finding, click to open it in the Audit.
 
-![Search for "room 204" listing eleven Chromebooks, eight of them with orange, yellow or grey squares such as OU, a swap arrow, @, and 30 days idle](docs/screenshots/search-with-audit-flags.png)
+![Search for "room 204" listing eleven Chromebooks, eight of them with orange, yellow or grey squares such as OU, a swap arrow, @, and 30 days idle; one user shows as former](docs/screenshots/search-with-audit-flags.png)
 
-**A device.** The record beside what Google Admin says now, and that device's own history with an Undo on each change.
+**A device.** Three columns: the master record and 30 days of use, what Google Admin says now (a tick where it already matches), and that device's own Log with an Undo on each change.
 
-![Device page with the master record, the Google Admin copy and a Log card listing a room change and a notes change, each with Undo](docs/screenshots/device-page-with-history.png)
+![Device page for FXVM0SD: the master record and a Usage strip, the GAdmin card with ticks, and a Log card listing a room change and a notes change, each with Undo](docs/screenshots/device-page-with-history.png)
 
-**A former user.** Someone who has left the user list still shows by name, as "(former)", so history keeps reading.
+**A former user.** Someone who has left the user list still shows by name, as "(former)", so history keeps reading. A banner says who changed the device a few minutes ago.
 
-![Device page whose assigned user shows as "Zsolt Baumgartner (former)"](docs/screenshots/device-page-former-user.png)
+![Device page whose assigned user, recent user and apparent user all show as "Zsolt Baumgartner (former)", under a banner reading Andrea Stella changed this device 6 min ago](docs/screenshots/device-page-former-user.png)
 
 **Gaps and mismatches.** A kiosk with no room shows "Needed", and Google Admin fields that do not match the record show "differs". The Audit tab lists every finding, and its box finds them by serial.
 
-![Device page for a kiosk: the Room row says Needed, and Google Admin's location and Asset ID rows are marked differs](docs/screenshots/device-page-flags.png)
+![Device page for kiosk FX78UXDFU1J3: the Room row says Needed, and the GAdmin card marks Annotated location and Asset ID as differs](docs/screenshots/device-page-flags.png)
 
-**Audit.** Findings with a suggested fix: a missing assignment, a triangle swap, a replaced lab station, a spare that PDQ still lists.
+**Audit.** Findings in a table with a suggested fix for each: a student with no device, devices missing the tool's Google Admin fields, a triangle swap, a replaced lab station, a spare that PDQ still lists.
 
-![Audit tab listing five findings, each with a suggested fix button and Hide buttons](docs/screenshots/audit-findings-and-fixes.png)
+![Audit tab at NPS listing five Fix findings, each with a Details button, an orange suggested-fix button and a Hide button](docs/screenshots/audit-findings-and-fixes.png)
 
 **Bulk actions.** Build a selection, choose one change, preview it, then run it as one Log entry.
 
-![Management, Bulk actions, with eight spare devices selected, Change room chosen and a preview reading 8 to change](docs/screenshots/bulk-action-preview.png)
+![Management, Bulk actions, with eight NPS spares selected, Change room to B12 chosen and a preview reading 8 to change with a Run on 8 devices button](docs/screenshots/bulk-action-preview.png)
 
 **Import.** Pick a CSV from the imports folder, see what is new before anything is written.
 
 ![Management, Import, showing a CSV with two new devices and an Import 2 devices button](docs/screenshots/import-preview.png)
 
-**Log.** Every field change, who made it and about whom, with Undo.
+**Log.** Every change, who made it and to which device, with Undo.
 
-![Log tab listing deletes, an assignment and note edits, with technician, serial, user, old and new values and Undo buttons](docs/screenshots/log-with-undo.png)
+![Log tab listing three deletes, an assignment and note and room edits, with time, technician, action, field count and Undo buttons](docs/screenshots/log-with-undo.png)
 
-**Status.** How big the Log is and how much of Google's cell limit the whole record uses, and when each nightly copy last ran.
+**Status.** The Google Admin writes switch, how big the Log is and how much of Google's cell limit the whole record uses, and when each nightly copy last ran.
 
-![Management, Status, with the Log size line and the list of nightly copies](docs/screenshots/management-status.png)
+![Management, Status, with Google Admin writes On, the master record size line and the list of nightly copies with Run now buttons](docs/screenshots/management-status.png)
 
 **Remove old Log rows.** An admin-only, never automatic clean-up that copies the whole record first.
 
-![Management, Archive, with a confirmation reading Remove 4 Log rows](docs/screenshots/remove-old-log-rows.png)
+![Management, Archive, with a confirmation reading Remove 4 Log rows and a Copy, then remove 4 rows button](docs/screenshots/remove-old-log-rows.png)
 
 ## What it does
 
