@@ -531,7 +531,7 @@
       check(tab, 'no Management tab');
       tab.click();
       return waitFor('copies', function () { return $$('[data-copy-run]').length === 5; }).then(function () {
-        check(/On: changes reach Google Admin/.test($('main').textContent), 'writes not on');
+        check(/On\. Every change writes the GAdmin fields right away/.test($('main').textContent), 'writes not on');
       });
     }),
     step('Management: Technicians list', function () {
@@ -808,7 +808,7 @@
     step('Management: Exports saves a file in the exports folder instead of downloading', function () {
       $('[data-mgmt=exports]').click();
       return waitFor('table button', function () { return $('[data-export-table=Devices]'); }).then(function (b) {
-        check($('[data-export-table=Former_People]') && /Former users/.test($('[data-export-table=Former_People]').textContent), 'no Former users export button (T48)');
+        check($('[data-export-table=Former_People]') && /Former users/.test($('[data-export-table=Former_People]').closest('tr').textContent), 'no Former users export button (T48)');
         b.click();
         return waitFor('dialog', function () { return $('.modal input[name=exto][value=drive]') && $('.modal #ai'); });
       }).then(function () {
@@ -877,7 +877,7 @@
   }
   // README screenshots leave out the cards that show network addresses, access-point names or the tool account.
   function dropCards(titles) {
-    $$('.card').forEach(function (c) { var h = c.querySelector('h3'); if (h && titles.indexOf(h.textContent) >= 0) c.remove(); });
+    $$('.card, .mg-sec').forEach(function (c) { var h = c.querySelector('h3'); if (h && titles.indexOf(h.textContent) >= 0) c.remove(); });
   }
   var SHOTS = {
     bulk: function () {
@@ -947,6 +947,12 @@
         return waitFor('network card loaded', function () { return $$('.card').some(function (c) { var h = c.querySelector('h3'); return h && h.textContent === 'Network' && !c.querySelector('.shimmer'); }); });
       }).then(function () { dropCards(['Network']); return wait(600); }).then(function () { dropCards(['Network']); });
     },
+    // ?selftest=shot-mgmt&sub=<status|techs|...>: any Management page as it first opens.
+    mgmt: function () {
+      var sub = (/[?&]sub=([a-z]+)/.exec(location.search) || [])[1] || 'status';
+      return openManagement(sub).then(function () { return waitFor(sub + ' loaded', function () { return !$('main .shimmer'); }, 20000); });
+    },
+    about: function () { $('[data-tab=about]').click(); return waitFor('about', function () { return $('#about'); }); },
     flags: function () { return openManagement('flags').then(function () { return waitFor('flags', function () { return $$('[data-flag-on]').length; }); }); },
     exports: function () { return openManagement('exports').then(function () { return waitFor('exports', function () { return $('[data-exports-save]'); }); }); },
     archive: function () {
