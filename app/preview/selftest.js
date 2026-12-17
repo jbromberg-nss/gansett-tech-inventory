@@ -72,6 +72,8 @@
         var all = $$('#results .lvl.mk');
         ['fix', 'check', 'info'].forEach(function (l) { check($$('#results .lvl-' + l + '.mk').length, 'no ' + l + ' mark on any row'); });
         check(!all.some(function (m) { return /^Annotated fields never written/.test(m.title); }), 'a school-wide list marked a row');
+        var bg = function (l) { return getComputedStyle($('#results .lvl-' + l + '.mk')).backgroundColor; };
+        check(bg('fix') !== bg('check') && bg('check') !== bg('info') && bg('fix') !== bg('info'), 'two levels share a colour: ' + [bg('fix'), bg('check'), bg('info')].join(' '));
         var rows = $$('#results tbody tr').filter(function (r) { return r.querySelector('.lvl.mk'); }).length;
         type($('#q'), 'FXHRBRU');
         var mk = $$('#results tbody tr .lvl.mk');
@@ -901,6 +903,7 @@
         return waitFor('network card loaded', function () { return $$('.card').some(function (c) { var h = c.querySelector('h3'); return h && h.textContent === 'Network' && !c.querySelector('.shimmer'); }); });
       }).then(function () { dropCards(['Network']); return wait(600); }).then(function () { dropCards(['Network']); });
     },
+    flags: function () { return openManagement('flags').then(function () { return waitFor('flags', function () { return $$('[data-flag-on]').length; }); }); },
     exports: function () { return openManagement('exports').then(function () { return waitFor('exports', function () { return $('[data-exports-save]'); }); }); },
     archive: function () {
       return openManagement('archive').then(function () { return waitFor('trim box', function () { return $('[data-lt-preview]'); }); }).then(function (b) {

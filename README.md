@@ -12,9 +12,9 @@ Every picture is the real page running on that made-up data.
 
 ![Search for "pro 14" showing two devices in inventory, each with Audit marks, and a Deleted (3) group with owner, date and reason](docs/screenshots/search-with-deleted-devices.png)
 
-**Audit marks.** Each square is one open finding, in the Audit's own glyph and colour: red for Fix, amber for Check, blue for Info. Hover for the finding, click to open it in the Audit.
+**Audit marks.** Each square is one open finding, in the Audit's own glyph and colour: orange for Fix, yellow for Check, grey for Info. Hover for the finding, click to open it in the Audit.
 
-![Search for "room 204" listing eleven Chromebooks, eight of them with red, amber or blue squares such as OU, a swap arrow, @, and 30 days idle](docs/screenshots/search-with-audit-flags.png)
+![Search for "room 204" listing eleven Chromebooks, eight of them with orange, yellow or grey squares such as OU, a swap arrow, @, and 30 days idle](docs/screenshots/search-with-audit-flags.png)
 
 **A device.** The record beside what Google Admin says now, and that device's own history with an Undo on each change.
 
@@ -57,7 +57,7 @@ Every picture is the real page running on that made-up data.
 ### Finding devices
 - **Search** by serial (or part of one), user name or email, student number, loaner or station number (`L7`, `S12`) or PDQ hostname. Narrow by school and by Laptops, Desktops, Kiosks or Equipment.
 - **Device page**: the master record, what Google Admin says now, that device's Log, and, when Meraki is connected, the access point or switch port it was last seen on and its current internal IP.
-- **Audit marks on Search**: each result row shows a small square for every open Audit finding about that device, with the Audit's own glyph and colour for its level (red Fix, amber Check, blue Info). Hover for the finding; click to open the Audit searched for that device. A check an admin turned off, a hidden finding (for good, for 30 days or for one person) and the school-wide lists (annotate, past auto update, a model with no date) mark nothing. The marks load in the background after the results, so they appear a moment later.
+- **Audit marks on Search**: each result row shows a small square for every open Audit finding about that device, with the Audit's own glyph and colour for its level (orange Fix, yellow Check, grey Info). Hover for the finding; click to open the Audit searched for that device. A check an admin turned off, a hidden finding (for good, for 30 days or for one person) and the school-wide lists (annotate, past auto update, a model with no date) mark nothing. The marks load in the background after the results, so they appear a moment later.
 - The device page marks a missing room as **Needed** and any Google Admin field that does not match the record as **differs**. Every finding for a device, person or serial is on the Audit tab, whose box takes a name, email, serial, number or words.
 - **User page**: a person's devices, with assign another, swap out and unassign.
 - **Shelf check**: scan a shelf of serials; each device in inventory gets a "seen" entry in the Log and nothing else changes.

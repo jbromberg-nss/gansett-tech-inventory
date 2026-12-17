@@ -8,7 +8,7 @@
      light-blue school chips, soft orange main button, one colour per device role. */
   :root { --bg: #141414; --panel: #232323; --soft: #2d2d2d; --rule: #383838; --ink: #ececec; --mute: #a8a8a8;
     --pri: #f5a560; --pri2: #e08a3c; --pri-ink: #1c1206; --sch: #cfe0ff; --sch-ink: #0c2a63; --ok: #5fd39b; --bad: #ff7a70;
-    --warn: #ffb366; --link: #9db4ff;
+    --warn: #ffb366; --link: #9db4ff; --chk: #e9c95a; --chk-ink: #231a00;
     --r-assigned: #3f6b4c; --r-staff: #2c5a3a; --r-library: #d9d9d9; --r-repair: #b8433c; --r-kiosk: #a9c8ee; --r-lab: #5b4a86; --r-other: #555; }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
@@ -89,11 +89,15 @@
   .bad { color: #ff9b93; }
   .copied { position: fixed; background: #000; color: #fff; font-size: 12px; padding: 2px 6px; border-radius: 4px; pointer-events: none; z-index: 40; }
   .subtabs { display: flex; gap: 6px; margin-bottom: 12px; }
-  .lvl { display: inline-block; min-width: 30px; text-align: center; font-weight: 700; font-size: 12px; border-radius: 5px; padding: 2px 6px; }
-  .lvl-fix { background: #6a2420; color: #ffd9d6; } .lvl-check { background: #5a3d12; color: #ffdcae; } .lvl-info { background: #2b3550; color: #cdd9ff; }
+  /* The Audit's level badge, everywhere it shows (Audit tab, Search rows, Management > Audit flags), as in the demo:
+     Fix is the primary-button orange, Check a yellow, Info the grey of a panel. Every badge keeps a 1px border so the three are one size. */
+  .lvl { display: inline-block; min-width: 30px; text-align: center; font-weight: 700; font-size: 12px; border-radius: 5px; padding: 2px 6px; border: 1px solid transparent; }
+  .lvl-fix { background: var(--pri); color: var(--pri-ink); }
+  .lvl-check { background: var(--chk); color: var(--chk-ink); }
+  .lvl-info { background: var(--soft); color: var(--ink); border-color: var(--rule); }
   /* Search rows: the Audit's own badge, one small square per open finding. */
   .marks { white-space: nowrap; margin-left: 2px; }
-  .lvl.mk { min-width: 26px; height: 26px; line-height: 26px; padding: 0 3px; font-size: 11px; letter-spacing: -.02em; margin-left: 4px; vertical-align: middle; cursor: pointer; }
+  .lvl.mk { min-width: 26px; height: 26px; line-height: 24px; padding: 0 3px; font-size: 11px; letter-spacing: -.02em; margin-left: 4px; vertical-align: middle; cursor: pointer; }
   .lvl.mk:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
   tr.hid td { opacity: .55; }
   td[data-ev] { cursor: pointer; }
