@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>’Gansett Audit rows with device chips</title>
+<meta name="claude:search" content="A mockup of the Audit tab of a school device inventory tool, dark theme. Each finding row is taller and shows its evidence by default, with every Chromebook drawn as a squarish multi-line chip giving model, serial, assigned user, apparent user and last active time. Covers a simple swap, a triangle swap, a borrowed device, a lost device replaced by a spare, a wrong grade OU, a deactivated account, a student on a loaner and a device missing from the record.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#141414;--band:#1d1d1d;--card:#1b1b1b;--line:#2e2e2e;--ink:#ececec;--mute:#9a9a9a;--orange:#f6a861;--orange-ink:#2a1600;--fix-bg:#3a0f22;--fix:#ff4f8b;--chk-bg:#3a3110;--chk:#f2d24b;--info-bg:#2a2a2a;--info:#bdbdbd;--warn:#ffb648;--bad:#ff6b6b;--ok:#7ed69a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);display:flex;align-items:center;gap:22px;padding:14px 28px;flex-wrap:wrap}
+header b{font:800 18px "Red Hat Display",sans-serif}
+header nav{display:flex;gap:6px}
+header nav span{padding:6px 14px;border-radius:9px;color:#cfcfcf}
+header nav .on{background:#fff;color:#111;font-weight:700}
+header nav .n{background:var(--fix-bg);color:var(--fix);font-size:12px;padding:1px 6px;border-radius:5px;margin-left:6px}
+header .who{margin-left:auto;color:#cfcfcf;font-size:14px}
+main{max-width:1320px;margin:0 auto;padding:22px 28px 60px}
+h1{font:800 40px/1.05 "Red Hat Display",sans-serif;margin:6px 0 4px}
+.lead{color:var(--mute);margin:0 0 18px;max-width:80ch}
+.note{display:inline-block;font-size:13px;color:var(--mute);border:1px dashed #555;border-radius:6px;padding:1px 8px;margin-bottom:14px}
+.cols{display:grid;grid-template-columns:64px minmax(0,1fr) 230px 64px;gap:16px;padding:8px 10px;color:var(--mute);font-weight:700;font-size:14px;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) 230px 64px;gap:16px;padding:18px 10px 20px;border-bottom:1px solid var(--line)}
+.tag{display:inline-block;font-weight:700;font-size:14px;padding:2px 9px;border-radius:5px;height:fit-content}
+.Fix{background:var(--fix-bg);color:var(--fix)}.Check{background:var(--chk-bg);color:var(--chk)}.Info{background:var(--info-bg);color:var(--info)}
+.title{display:flex;gap:10px;align-items:flex-start;font-size:17px}
+.ico{flex:none;width:26px;height:26px;border-radius:6px;background:var(--orange);color:var(--orange-ink);font:700 13px/26px "Red Hat Display",sans-serif;text-align:center}
+.title u{text-decoration-color:#777;text-underline-offset:3px}
+.facts{color:var(--mute);font-size:14px;margin:4px 0 0 36px}
+.ev{margin:8px 0 0 36px;font-size:14px;color:#cfcfcf;padding-left:12px;border-left:3px solid #3a3a3a}
+.ev p{margin:2px 0}
+.chips{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:12px 0 0 36px}
+.chip{width:236px;background:var(--card);border:1px solid #3a3a3a;border-radius:12px;padding:10px 12px 11px;font-size:13.5px;line-height:1.35}
+.chip.x{border-color:#6b4a1c}
+.chip.dead{border-color:#6b2424}
+.chip .sn{font:700 16px "Red Hat Display",sans-serif;letter-spacing:.02em;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.chip .sn small{font:500 11.5px "Red Hat Text",sans-serif;color:var(--mute);letter-spacing:0}
+.chip .md{color:var(--mute);margin-bottom:6px}
+.chip dl{display:grid;grid-template-columns:74px 1fr;gap:1px 8px;margin:0}
+.chip dt{color:var(--mute)}
+.chip dd{margin:0}
+.chip .diff{color:var(--warn);font-weight:700}
+.chip .badst{color:var(--bad);font-weight:700}
+.chip .okst{color:var(--ok)}
+.arrow{color:var(--orange);font:700 20px "Red Hat Display",sans-serif;align-self:center;width:18px;text-align:center}
+.fix{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.btn{border:0;border-radius:8px;padding:8px 13px;font:700 14.5px "Red Hat Text",sans-serif;text-align:left;cursor:pointer}
+.primary{background:var(--orange);color:var(--orange-ink)}
+.ghost{background:#262626;color:var(--ink);border:1px solid #3a3a3a;font-weight:500}
+.hide{background:#262626;color:var(--ink);border:1px solid #3a3a3a;border-radius:8px;padding:7px 12px;height:fit-content;font:500 14.5px "Red Hat Text",sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--mute);margin:-4px 0 18px}
+.key span b{color:var(--warn)}
+@media(max-width:900px){.cols{display:none}.row{grid-template-columns:1fr}.facts,.ev,.chips{margin-left:0}.chip{width:100%;max-width:320px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><b>’Gansett Tech Inventory</b><nav><span>Search</span><span class="on">Audit<span class="n">22</span></span><span>Management</span><span>Log</span><span>About</span></nav><span class="who">Stefano Domenicali · admin</span></header>
+<main>
+<h1>Audit</h1>
+<p class="lead">Mockup: every finding opens with its evidence showing, no Details button. Each device is a chip with model, serial, assigned user, the person actually using it and when it was last active.</p>
+<div class="note">Made-up F1 test data</div>
+<div class="key"><span><b>Amber</b> = the apparent user isn’t the assigned user</span><span>Red edge = disabled or lost device, or a deactivated account</span><span>Times are Google Admin’s last sign-in</span></div>
+<div class="cols"><span>Type</span><span>Finding</span><span>Suggested fix</span><span>Hide</span></div>
+<div id="rows"></div>
+</main>
+<script>
+{
+const D = {
+  XHMEV:{sn:'FXXHMEV',md:'Dell Chromebook 3110',as:'Nikita Mazepin (7th)',ap:'Bill Vukovich (7th)',la:'Dec 16, 2:41 PM'},
+  NZSUU:{sn:'FXNZSUU',md:'Dell Chromebook 3110',as:'Bill Vukovich (7th)',ap:'Nikita Mazepin (7th)',la:'Dec 16, 2:38 PM'},
+  JPRD6:{sn:'FXJPRD6',md:'Dell Chromebook 3120',as:'Gabriel Bortoleto (6th)',ap:'Lance Stroll (6th)',la:'Dec 16, 1:05 PM'},
+  ZCTA:{sn:'FX1ZCTA',md:'Dell Chromebook 3120',as:'Lance Stroll (6th)',ap:'Alan Jones (6th)',la:'Dec 15, 9:12 AM'},
+  GJM4B:{sn:'FXGJM4B',md:'Dell Chromebook 3120',as:'Alan Jones (6th)',ap:'Gabriel Bortoleto (6th)',la:'Dec 16, 10:47 AM'},
+  Q8QQB:{sn:'FX58QQB',md:'Dell Chromebook 3110',as:'Jacky Ickx (8th)',ap:'Heikki Kovalainen (8th)',la:'Dec 16, 12:20 PM'},
+  HKOWN:{sn:'FXG7WOY',md:'Dell Chromebook 3110',as:'Heikki Kovalainen (8th)',ap:'—',la:'Nov 21, 8:03 AM',idle:'26 days idle'},
+  VM0SD:{sn:'FXVM0SD',md:'Dell Chromebook 3120',as:'Alexander Albon (5th)',ap:'—',la:'Nov 30, 3:15 PM',st:'Disabled (lost)'},
+  TDJP2:{sn:'FXTDJP2',md:'Dell Chromebook 3120',as:'Spare',ap:'Alexander Albon (5th)',la:'Dec 16, 11:58 AM',spare:1},
+  HRBRU:{sn:'FXHRBRU',md:'Dell Chromebook 3110',as:'Gaston Mazzacane (5th)',ap:'Gaston Mazzacane (5th)',la:'Dec 16, 9:30 AM',ou:'NPS/Students/2033'},
+  EVCMB:{sn:'FXEVCMB',md:'Dell Chromebook 11 C1126M',as:'Emerson Fittipaldi (8th)',ap:'—',la:'Nov 17, 10:22 AM',acct:'Account deactivated'},
+  NKZQY:{sn:'FXNKZQY',md:'Dell Chromebook 11 C1126M',as:'Library loaner L12',ap:'Nelson Piquet Jr. (6th)',la:'Dec 16, 8:51 AM',spare:1},
+  J4NP1:{sn:'FXJ4NP1',md:'Dell Chromebook 11 CC1126O',as:'Not in the record',ap:'—',la:'never',ou:'NPS/Students/2032'}
+};
+const same = (d) => d.ap === '—' || d.spare || d.ap === d.as;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chip = (k) => {
+  const d = D[k];
+  const cls = d.st || d.acct ? 'chip dead' : same(d) ? 'chip' : 'chip x';
+  const extra = [
+    d.st ? `<dt>Status</dt><dd class="badst">${esc(d.st)}</dd>` : '',
+    d.acct ? `<dt>Account</dt><dd class="badst">${esc(d.acct)}</dd>` : '',
+    d.ou ? `<dt>OU</dt><dd>${esc(d.ou)}</dd>` : ''
+  ].join('');
+  return `<div class="${cls}"><div class="sn">${esc(d.sn)}<small>${d.idle ? esc(d.idle) : ''}</small></div><div class="md">${esc(d.md)}</div><dl>
+    <dt>Assigned</dt><dd>${esc(d.as)}</dd>
+    <dt>Used by</dt><dd class="${same(d) ? '' : 'diff'}">${esc(d.ap)}</dd>
+    <dt>Last active</dt><dd>${esc(d.la)}</dd>${extra}</dl></div>`;
+};
+const A = (s) => `<span class="arrow">${s}</span>`;
+const rows = [
+  {t:'Fix',ic:'⇄',title:'Simple swap: <u>Nikita Mazepin</u> and <u>Bill Vukovich</u> use each other’s Chromebooks.',
+   facts:'Google Admin: last active Dec 16, last users swapped on both, OU NPS/Students/2032 (both)',
+   ev:['Bill Vukovich signed in to FXXHMEV on 11 of the last 12 school days; Nikita Mazepin on 0.','Nikita Mazepin signed in to FXNZSUU on 12 of the last 12; Bill Vukovich on 0.'],
+   chips:[chip('XHMEV'),A('⇄'),chip('NZSUU')],
+   fix:['Swap both to their apparent users'],alt:['Assign…']},
+  {t:'Fix',ic:'↻',title:'Triangle swap: <u>Gabriel Bortoleto</u>, <u>Lance Stroll</u> and <u>Alan Jones</u> each use the next one’s Chromebook.',
+   facts:'Google Admin: last active Dec 15–16, OU NPS/Students/2033 (all three)',
+   ev:['Lance Stroll uses Bortoleto’s FXJPRD6 (10 of 12 days), Alan Jones uses Stroll’s FX1ZCTA (9 of 12), Bortoleto uses Jones’s FXGJM4B (12 of 12).','No one used their own assigned device in that time.'],
+   chips:[chip('JPRD6'),A('→'),chip('ZCTA'),A('→'),chip('GJM4B')],
+   fix:['Swap all three to their apparent users'],alt:['Assign…']},
+  {t:'Fix',ic:'⇄',title:'<u>Heikki Kovalainen</u> has <u>Jacky Ickx</u>’s Chromebook; his own has sat unused for 26 days.',
+   facts:'Google Admin: FX58QQB last active Dec 16, last user Heikki Kovalainen; FXG7WOY last active Nov 21',
+   ev:['Heikki Kovalainen signed in to FX58QQB on 8 of the last 12 school days; Jacky Ickx on 0.','Jacky Ickx hasn’t signed in to any Chromebook since Nov 20.'],
+   chips:[chip('Q8QQB'),chip('HKOWN')],
+   fix:['Assign FX58QQB to Heikki, its apparent user'],alt:['Unassign FXG7WOY (becomes a spare)','Assign…']},
+  {t:'Fix',ic:'!',title:'<u>Alexander Albon</u>’s Chromebook is disabled (lost); he uses spare <u>FXTDJP2</u>.',
+   facts:'Google Admin: FXVM0SD disabled Dec 1 by mkrack; FXTDJP2 last active Dec 16, last user Alexander Albon',
+   ev:['FXVM0SD was reported lost on Dec 1 (Log, by Mike Krack).','Alexander Albon signed in to spare FXTDJP2 on 11 of the last 12 school days.'],
+   chips:[chip('VM0SD'),A('→'),chip('TDJP2')],
+   fix:['Assign spare FXTDJP2 to Alexander; delete lost FXVM0SD'],alt:['Assign FXTDJP2 only']},
+  {t:'Fix',ic:'OU',title:'<u>FXHRBRU</u> is in the wrong OU for <u>Gaston Mazzacane</u>.',
+   facts:'Google Admin: last active Dec 16, last user Gaston Mazzacane, OU NPS/Students/2033',
+   ev:['Gaston Mazzacane is in 5th grade, class of 2034; the class-year OU is NPS/Students/2034.'],
+   chips:[chip('HRBRU')],
+   fix:['Move to Gaston’s grade OU (Students/2034)'],alt:[]},
+  {t:'Fix',ic:'@',title:'<u>FXEVCMB</u> is assigned to <u>Emerson Fittipaldi</u>, whose Google account is deactivated.',
+   facts:'Google Admin: last active Nov 17, last user Emerson Fittipaldi, OU NPS/Students/2031',
+   ev:['The account was suspended Nov 18 (leavers list). The device hasn’t been used since.'],
+   chips:[chip('EVCMB')],
+   fix:['Unassign (it becomes a spare)'],alt:['Send for repair…']},
+  {t:'Check',ic:'0',title:'<u>Nelson Piquet Jr.</u> (6th) has no assigned device but signed in on 7 of the last 45 days.',
+   facts:'Google Admin: FXNKZQY last active Dec 16, last user Nelson Piquet Jr.',
+   ev:['All 7 days were on library loaner L12 (FXNKZQY), most recently Dec 16.','Loaner L12 is meant to go back each day.'],
+   chips:[chip('NKZQY')],
+   fix:['Give FXNKZQY to Nelson Piquet Jr.'],alt:['Assign another…']},
+  {t:'Fix',ic:'+',title:'<u>FXJ4NP1</u> is in Google Admin but not in the record.',
+   facts:'Google Admin: enrolled Dec 9, no active day, OU NPS/Students/2032',
+   ev:['Enrolled by the tool account on Dec 9; no one has signed in yet.'],
+   chips:[chip('J4NP1')],
+   fix:['Add FXJ4NP1 as a spare'],alt:['Add and assign…']}
+];
+document.getElementById('rows').innerHTML = rows.map((r) => `<div class="row">
+  <span class="tag ${r.t}">${r.t}</span>
+  <div><div class="title"><span class="ico">${r.ic}</span><span>${r.title}</span></div>
+    <div class="facts">${esc(r.facts)}</div>
+    <div class="ev">${r.ev.map((e) => `<p>${esc(e)}</p>`).join('')}</div>
+    <div class="chips">${r.chips.join('')}</div></div>
+  <div class="fix">${r.fix.map((f) => `<button class="btn primary" type="button">${esc(f)}</button>`).join('')}${r.alt.map((f) => `<button class="btn ghost" type="button">${esc(f)}</button>`).join('')}</div>
+  <div><button class="hide" type="button">Hide</button></div></div>`).join('');
+}
+</script>
+</body>
+</html>
