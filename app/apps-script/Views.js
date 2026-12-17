@@ -144,9 +144,14 @@ var Views = {
       nextNumber: Plan.numbered(rec.role) ? Plan.nextFreeNumber(rec.role, rec.school, devices) : '',
       batchWarranty: d && !rec.warrantyEnd ? Import.batchDate(serial, rec.model, devices) : null,
       log: Views.logFor({ serial: serial }),
+      today: Views.today(),
+      usage: Views.usage(function (u) { return u.serial === serial; }),
       names: {}
     };
     if (view.live && view.live.latestUser && nameFor(view.live.latestUser)) view.names[view.live.latestUser] = nameFor(view.live.latestUser);
+    // The Usage card and the Log's Use tab name the people who used it; the GAdmin card its recent users.
+    Views.addNames(view.names, view.usage.map(function (u) { return { person: u.user }; })
+      .concat(((view.live && view.live.recentUsers) || []).map(function (e) { return { person: e }; })), nameFor);
     if (deleted && !deleted.deletedBy) { // a row from before Deleted_By: the Log knows who
       var by = view.log.filter(function (l) { return l.txId === deleted.txId; })[0];
       view.deleted.deletedBy = by ? by.tech : '';
@@ -154,6 +159,19 @@ var Views = {
     // The owner too, so a former owner shows by name ("Jane Doe (former)") and not by email.
     Views.addNames(view.names, view.log.concat([{ person: rec.person }], view.deleted ? [{ tech: view.deleted.deletedBy }] : []), nameFor);
     return view;
+  },
+
+  // The page's today (the fakes' today in a test copy), as YYYY-MM-DD.
+  today: function () { return now_().toISOString().slice(0, 10); },
+
+  // USAGE_DAYS of the Usage tab (one row per active day: the device's latest user that day, and minutes),
+  // oldest first, for the rows keep(row) says. The page draws the 30-day strip and the Use lists from it.
+  USAGE_DAYS: 30,
+  usage: function (keep) {
+    var from = new Date(Date.parse(Views.today()) - (Views.USAGE_DAYS - 1) * 86400000).toISOString().slice(0, 10);
+    return Store.read('Usage').filter(function (u) { return u.date >= from && keep(u); })
+      .map(function (u) { return { serial: u.serial, date: String(u.date), user: u.user, minutes: Number(u.minutes) || 0 }; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   },
 
   clean: function (row) {
@@ -170,7 +188,8 @@ var Views = {
         return { system: 'GAdmin', model: g.model, ou: g.orgUnitPath, status: g.status, lastSync: g.lastSync || '',
           annotatedUser: g.annotatedUser || '', annotatedLocation: g.annotatedLocation || '',
           assetId: g.annotatedAssetId || '', notes: g.notes || '', autoUpdate: String(g.autoUpdateThrough || '').slice(0, 10),
-          latestUser: (g.recentUsers && g.recentUsers[0] && g.recentUsers[0].email) || '' };
+          latestUser: (g.recentUsers && g.recentUsers[0] && g.recentUsers[0].email) || '',
+          recentUsers: (g.recentUsers || []).slice(0, 4).map(function (u) { return String(u.email || '').toLowerCase(); }).filter(String) };
       }
       var w = Services.pdq().getDevice(serial);
       if (w) return { system: 'PDQ', model: w.model, hostname: w.name, lastSeen: w.lastSeenAt || '', latestUser: String(w.lastUser || '').replace(/^.*\\/, '').toLowerCase() };
@@ -272,10 +291,29 @@ var Views = {
       expectedOu: devices.length ? Core.ouFor({ role: 'assigned', school: devices[0].school }, person) : Core.ouFor({ role: 'assigned', school: person.school }, person),
       devices: devices, latestUserOn: signedIn, google: google,
       log: Views.logFor({ person: email }),
+      today: Views.today(), use: Views.personUse(email, byEmail),
+      deviceUse: Views.usage(function (u) { return devices.some(function (d) { return d.serial === u.serial; }); }),
       names: {}
     };
-    Views.addNames(view.names, view.log, Views.namer(byEmail));
+    Views.addNames(view.names, view.log.concat(view.use.map(function (u) { return { person: u.person }; }),
+      view.deviceUse.map(function (u) { return { person: u.user }; })), Views.namer(byEmail));
     return view;
+  },
+
+  // The person page's Use tab: each device they were the latest user of on an active day in the last
+  // USAGE_DAYS, with the days, minutes, last day, and enough of the device to group and colour it.
+  personUse: function (email, byEmail) {
+    var by = {};
+    Views.usage(function (u) { return u.user === email; }).forEach(function (u) {
+      var o = by[u.serial] || (by[u.serial] = { serial: u.serial, days: 0, minutes: 0, last: '', days30: [] });
+      o.days++; o.minutes += u.minutes; o.last = u.date; o.days30.push(u.date);
+    });
+    var devs = Views.byKey(Store.read('Devices'), 'serial');
+    return Object.keys(by).map(function (s) {
+      var o = by[s], d = devs[s];
+      o.role = d ? d.role : ''; o.person = d ? d.person : ''; o.school = d ? d.school : ''; o.number = d ? d.number : ''; o.model = d ? d.model : '';
+      return o;
+    }).sort(function (a, b) { return a.last < b.last ? 1 : a.last > b.last ? -1 : 0; });
   },
 
   // The newest entries, newest first (300 unless limit says otherwise): those of one device

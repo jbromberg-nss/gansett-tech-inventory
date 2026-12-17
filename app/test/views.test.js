@@ -231,3 +231,26 @@ test('export to Drive: the file lands in tech-inventory-exports, a second one th
   app.as(ADMIN);
   assert.strictEqual(app.call('exportTable', 'Devices', 'ai').value.csv.split('\r\n')[0].startsWith('Serial,'), true, 'no "to": a download as before');
 });
+
+test('device and user pages carry 30 days of Usage, today, and GAdmin\'s recent users', () => {
+  const { playNights } = require('../local/app');
+  const app = playNights(runCopies(makeApp({ as: ADMIN })), 3);
+  const newest = app.rows('Usage').map((u) => String(u.date)).sort().pop();
+  app.ctx.now_ = () => new Date(Date.parse(newest) + 86400000 + 43200000); // today is the day after the newest night
+  app.as(ADMIN);
+  const page = app.call('devicePage', 'FXVM0SD').value;
+  assert.match(page.today, /^\d{4}-\d\d-\d\d$/);
+  assert.ok(page.usage.length > 0, 'some active days');
+  assert.ok(page.usage.every((u, i, a) => u.serial === 'FXVM0SD' && u.date <= page.today && (!i || a[i - 1].date <= u.date) && typeof u.minutes === 'number'));
+  assert.ok(Array.isArray(page.live.recentUsers) && page.live.recentUsers.length <= 4);
+  const who = page.usage[page.usage.length - 1].user;
+  assert.ok(page.names[who], 'the user of the newest day has a name');
+  const user = app.call('personPage', who).value;
+  const mine = user.use.find((u) => u.serial === 'FXVM0SD');
+  assert.ok(mine && mine.days >= 1 && mine.minutes > 0 && mine.last <= user.today && mine.role, JSON.stringify(user.use));
+  // deviceUse: every user's days on the devices this user has, for the small dots under each one
+  const has = user.devices.map((d) => d.serial);
+  assert.ok(user.deviceUse.every((u) => has.includes(u.serial)));
+  const owner = app.call('personPage', page.record.person).value;
+  assert.ok(owner.deviceUse.some((u) => u.serial === 'FXVM0SD'), 'the owner page carries the device\'s days');
+});

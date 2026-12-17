@@ -3,6 +3,9 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   /* Look from the T09 demo (Jake, rounds 1, 10, 31): very dark grey, lighter grey boxes,
      light-blue school chips, soft orange main button, one colour per device role. */
@@ -43,13 +46,6 @@
   @keyframes fill { from { width: 0 } to { width: 100% } }
   .chip { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: 13.5px; white-space: nowrap; max-width: 60ch; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; border: 1px solid transparent; }
   .chip.sch { background: var(--sch); color: var(--sch-ink); font-weight: 600; }
-  .role-assigned { background: var(--r-assigned); color: #e6f5ea; }
-  .role-staff { background: var(--r-staff); color: #e6f5ea; }
-  .role-library { background: var(--r-library); color: #1a1a1a; }
-  .role-repair { background: var(--r-repair); color: #fff0ee; }
-  .role-kiosk { background: var(--r-kiosk); color: #0c2a4a; }
-  .role-lab { background: var(--r-lab); color: #efeaff; }
-  .role-other { background: var(--r-other); color: #eee; }
   .person-chip { background: var(--soft); border: 1px solid var(--rule); color: var(--ink); cursor: pointer; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
@@ -122,13 +118,168 @@
   .btn.x { padding: 1px 9px; }
   pre.report { white-space: pre-wrap; background: #1a1a1a; border: 1px solid var(--rule); padding: 10px; border-radius: 6px; font-size: 12.5px; }
   @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+  /* ---- From the demo (variant A), for the top bar, Search, the device page and the user page ----
+     Type: Red Hat Display for titles and serials, Red Hat Text for the rest. */
+  body { font-family: "Red Hat Text", system-ui, sans-serif; }
+  main.pg-search { font-size: 16.5px; line-height: 1.5; }
+  h1, h2, h3, .disp { font-family: "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; line-height: 1.15; }
+  .small { font-size: 14.5px; }
+  .nowrap, .nw { white-space: nowrap; }
+  .serial { font-family: "Red Hat Display", system-ui, sans-serif; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 4px; padding: 1px 6px; background: var(--soft); color: var(--mute); white-space: nowrap; }
+  .tag.bad { background: #3a1029; color: var(--bad); }
+  /* the top bar: name, tabs (the open one white), who is signed in; on a device or user page also the school */
+  header.va-top { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 10px max(2vw, 12px); background: #1e1e1e; color: #fff; border-bottom: 0; }
+  .va-top .brand { font: 700 17px "Red Hat Display", sans-serif; white-space: nowrap; }
+  .va-tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+  .va-tabs button { background: transparent; color: #c4c4c4; border: 0; border-radius: 6px; min-height: 38px; padding: 8px 14px; font-size: 16.5px; }
+  .va-tabs button.on { background: #fff; color: #151515; font-weight: 600; }
+  .va-who { margin: 0; font-size: 14.5px; color: #c4c4c4; white-space: nowrap; text-align: right; }
+  .va-who select { background: transparent; color: #fff; border: 1px solid #555; min-height: 32px; padding: 2px 8px; font-size: 14.5px; margin-top: 2px; }
+  .va-who .tag { margin-left: 6px; }
+  @media (max-width: 860px) { header.va-top { grid-template-columns: 1fr auto; } .va-tabs { order: 3; grid-column: 1 / -1; } }
+  /* Search's page area: centred, as wide as the demo's */
+  main.pg-search { padding: 0 max(2vw, 12px) 90px; max-width: calc(40vw + 792px); margin: 0 auto; }
+  .pg-search h1 { font-size: clamp(26px, 3vw, 34px); margin: 0; }
+  .pg-search h2 { font-size: 22px; margin: 0; }
+  .pg-search h3 { font-size: 17.5px; color: var(--ink); margin: 0; }
+  .pg-search p { margin: 0 0 8px; }
+  .pg-search .btn { background: var(--panel); border-radius: 6px; padding: 8px 14px; min-height: 40px; }
+  .pg-search .btn:hover { border-color: var(--mute); }
+  .pg-search .btn.ghost { background: transparent; border-color: transparent; color: var(--mute); }
+  .pg-search .btn.ghost:hover { color: var(--ink); border-color: var(--rule); }
+  .pg-search .btn.pri { background: var(--pri); border-color: var(--pri); color: var(--pri-ink); font-weight: 600; }
+  .pg-search .btn.pending { background: #5a2a28; color: #ffd9d6; border-color: #7a3a36; }
+  .pg-search table { font-size: 16.5px; }
+  .pg-search th { font-size: 14.5px; padding: 6px 14px 6px 8px; }
+  .pg-search td { padding: 7px 14px 7px 8px; }
+  .pg-search tbody tr:hover td { background: var(--soft); }
+  .pg-search tbody tr:hover { background: none; }
+  /* the look-up bar and its box. The suggestion list hangs from the box: absolutely placed under its left edge, over the page,
+     never a flex item beside it (that put it to the right of the box on the device and user pages). */
+  .va-lookbar { padding: 14px 0 0; margin-bottom: 18px; }
+  .va-lookbar .lb-help { margin: 6px 0 10px; color: var(--mute); }
+  .va-search { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .va-lookwrap { position: relative; flex: 1 1 320px; max-width: 560px; }
+  .va-lookwrap input.va-look { width: 100%; max-width: none; background: #fff; color: #151515; border: 1px solid var(--rule); border-radius: 6px; font-size: 17.5px; padding: 9px 12px; min-height: 44px; }
+  .va-lookwrap .ac-wrap { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: var(--panel); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .ac-wrap:empty { display: none; }
+  .sugg { border: 1px solid var(--rule); border-radius: 8px; margin-top: 4px; max-height: 340px; overflow: auto; }
+  .sugg button { display: flex; width: 100%; justify-content: space-between; gap: 10px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; text-align: left; background: transparent; color: var(--ink); padding: 8px 14px; min-height: 40px; }
+  .sugg button:hover, .sugg button:focus-visible { background: var(--soft); }
+  .sugg.ac button.on { background: color-mix(in srgb, var(--pri) 18%, transparent); }
+  .va-search select { min-height: 44px; padding: 6px 12px; font-size: 16px; background: var(--bg); }
+  .va-cats { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pg-search .va-cats .btn { min-height: 44px; padding: 6px 14px; }
+  .pg-search .va-cats .btn.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .pg-search .btn.back-btn { background: #333; border: 1px solid #777; color: #fff; font-weight: 600; min-height: 44px; }
+  .pg-search .btn.back-btn:hover { background: #3d3d3d; border-color: #999; }
+  /* the list */
+  .va-ppl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; }
+  .res-cnt { display: flex; align-items: center; gap: 12px; min-height: 40px; flex-wrap: wrap; }
+  .res-cnt .btn { min-height: 30px; padding: 2px 10px; font-size: 14.5px; }
+  .va-res td.mute, .va-res td.small { white-space: nowrap; }
+  .va-res td { cursor: pointer; }
+  .st-wrap { display: inline-flex; gap: 6px; align-items: center; }
+  .st-wrap .marks { margin: 0; }
+  .st-wrap .lvl.mk { margin-left: 0; }
+  /* Search: the greyed groups under the list (Filtered out, Deleted); still clickable */
+  .fo-h { margin: 18px 0 6px; color: var(--mute); font-size: 16.5px; }
+  .fo-list td { opacity: .6; cursor: pointer; }
+  .fo-list tr:hover td { opacity: 1; background: var(--soft); }
+  .fo-list td, .fo-list th { padding: 4px 8px; }
+  .fo-load { margin: 14px 0 0; }
+  .fo-load .dots { display: inline-block; overflow: hidden; vertical-align: bottom; animation: fodots 1.2s steps(4, end) infinite; }
+  @keyframes fodots { from { width: 0 } to { width: 1.1em } }
+  @media (prefers-reduced-motion: reduce) { .fo-load .dots { animation: none; } }
+  /* one colour per device role, wherever a role or a status shows */
+  .role { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 14.5px; font-weight: 600; white-space: nowrap; background: var(--soft); color: var(--ink); border: 1px solid var(--rule); max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  a.role { cursor: pointer; text-decoration: none; }
+  a.role:hover { filter: brightness(1.08); outline: 1px solid currentColor; text-decoration: none; }
+  .r-assigned { background: #cfe8cf; color: #173d17; border-color: #cfe8cf; }
+  .r-staff { background: #3f7a45; color: #eefbea; border-color: #3f7a45; }
+  .r-library-loaner { background: #f1f1f1; color: #2a2a2a; border-color: #f1f1f1; }
+  .r-repair-loaner { background: #f3a6a6; color: #4a0b0b; border-color: #f3a6a6; }
+  .r-kiosk { background: #d4e6fa; color: #0f2e52; border-color: #d4e6fa; }
+  .r-lab-station { background: #4b3d6e; color: #ece6ff; border-color: #4b3d6e; }
+  .r-equipment { background: #e9dcc6; color: #3b2a10; border-color: #e9dcc6; }
+  .role.r-former { background: transparent; border: 1px dashed var(--mute); color: var(--mute); }
+  .former { color: var(--mute); font-style: italic; cursor: default; }
+  .va-h-role .role { font-size: 15.5px; padding: 4px 12px; }
+  /* device and user pages */
+  .banner { border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; background: #33230f; color: var(--ink); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+  .banner.acc { background: var(--soft); border-color: var(--rule); }
+  .va-head { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; margin-bottom: 14px; }
+  .va-head h1 { overflow-wrap: anywhere; }
+  .va-head .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .va-person { font-size: 20px; }
+  .va-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+  .pg-search .card { border-radius: 10px; padding: 14px 16px; }
+  .pg-search .card h3 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 8px; }
+  .card .src { font-size: 13px; color: var(--mute); font-weight: 500; font-family: "Red Hat Text", sans-serif; }
+  dl.kv { display: grid; grid-template-columns: minmax(7em, auto) minmax(0, 1fr) auto; gap: 4px 10px; font-size: 15.5px; }
+  .kv dt { color: var(--mute); white-space: normal; }
+  .kv dd { margin: 0; overflow-wrap: anywhere; }
+  .kv dd .btn.ghost { min-height: 30px; padding: 2px 8px; font-size: 14.5px; }
+  .kv .st { font-size: 13px; white-space: nowrap; }
+  .st.ok { color: var(--ok); } .st.bad { color: var(--bad); }
+  .pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; }
+  .prof { display: grid; grid-template-columns: minmax(0, 3fr) minmax(380px, 1.25fr); gap: 14px; align-items: start; margin-top: 14px; }
+  .prof-p { align-items: stretch; min-height: 600px; max-height: max(600px, calc(100vh - 250px)); grid-template-rows: minmax(0, 1fr); }
+  .pp-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow: auto; }
+  .pp-stack > .card { flex: 1 0 auto; min-width: 0; }
+  .prof-log { min-height: 0; overflow: auto; padding: 0; }
+  .plog-in { padding: 16px; }
+  .prof-d { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(340px, 1fr); }
+  @media (max-width: 1100px) { .prof-d { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .prof-d .prof-log { grid-column: 1 / -1; max-height: 420px; } }
+  @media (max-width: 900px) { .prof, .prof-d { grid-template-columns: minmax(0, 1fr); } .prof-p { max-height: none; } .pp-stack { overflow: visible; } }
+  .ltabs { display: flex; flex-wrap: wrap; gap: 0; margin: 4px 0 8px; border-bottom: 1px solid var(--rule); }
+  .ltabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--ink); padding: 6px 7px; font-size: 14.5px; min-height: 34px; }
+  .ltabs button.on { border-bottom-color: currentColor; font-weight: 700; }
+  .ltab-cap { margin: 0 0 8px; }
+  .plog { list-style: none; margin: 0; padding: 0; }
+  .plog li { padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 15.5px; }
+  .plog li:last-child { border-bottom: 0; }
+  .plog li.ev-other { box-shadow: inset 3px 0 0 #d9574e; padding-left: 8px; }
+  .plog li .btn { min-height: 30px; padding: 2px 10px; font-size: 14px; margin-top: 4px; }
+  .plog .chg { font-size: 14px; color: var(--mute); }
+  /* the 30-day usage strip */
+  .ustrip { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 2px; margin: 6px 0 4px; }
+  .ustrip i { display: block; height: 22px; border-radius: 2px; background: var(--soft); border: 1px solid var(--rule); }
+  .ustrip i.we, .mdots i.we { opacity: .35; }
+  .ustrip i.p1, .mdots i.p1 { background: #7d9cff; border-color: #7d9cff; }
+  .ustrip i.p2 { background: #ff5c93; border-color: #ff5c93; }
+  .ustrip i.p3 { background: #46537a; border-color: #46537a; }
+  .axis { display: flex; justify-content: space-between; font-size: 13px; color: var(--mute); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14.5px; color: var(--mute); }
+  .legend b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .net-big { font-size: 18.5px; margin-bottom: 8px; }
+  /* user page: one row per checked-out device */
+  .co-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .co-row:first-child { padding-top: 4px; }
+  .co-ser { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .co-ser a { font-family: "Red Hat Display", sans-serif; font-size: 24px; font-weight: 700; letter-spacing: .01em; }
+  .co-since { font-size: 14px; white-space: nowrap; }
+  .co-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+  .co-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .co-foot { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding-top: 12px; }
+  .co-use { flex: 1 0 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .co-use .lab { font-weight: 700; font-size: 14px; color: var(--mute); }
+  .mdots { display: inline-flex; gap: 3px; align-items: center; }
+  .mdots i { display: block; width: 11px; height: 11px; border-radius: 50%; background: var(--soft); border: 1px solid var(--rule); }
+  .g2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 28px; }
+  .ugh { margin: 14px 0 6px; font-size: 16.5px; }
+  .ugh:first-of-type { margin-top: 4px; }
+  tr.use-other td { background: color-mix(in srgb, #d9574e 22%, transparent); }
+  tr.use-other td:first-child { box-shadow: inset 4px 0 0 #d9574e; }
+  .skel-line { display: block; height: .9em; margin: 6px 0; border-radius: 5px; background: linear-gradient(90deg, #2c2c2c 25%, #444 50%, #2c2c2c 75%); background-size: 300% 100%; animation: sh 1.6s ease-in-out infinite; }
 </style>
 </head>
 <body>
-<header>
-  <h1>&#8217;Gansett Tech Inventory</h1>
-  <nav id="tabs"></nav>
-  <span class="who" id="who"></span>
+<header class="va-top">
+  <div class="brand">&#8217;Gansett Tech Inventory</div>
+  <nav id="tabs" class="va-tabs" aria-label="Tabs"></nav>
+  <div class="who va-who" id="who"></div>
 </header>
 <main id="main"></main>
 <div class="toasts" id="toasts"></div>
@@ -157,6 +308,7 @@
 
   var S = {
     tab: 'search', school: BOOT.tech.homeSchools[0] || 'NPS', group: 'laptops', q: '', list: null, sort: [], showAll: false,
+    all: null, allLoading: false, allSeq: 0, ltab: 'changes', // every school's list (Search's greyed groups, the look-up box); the open Log tab
     view: null, auditIx: null, auditLoading: '', log: null, logQ: '', logSeq: 0, logTimer: null, mgmt: 'status', status: null, techs: null, pending: null, busy: false,
     audit: null, auditQ: '', auditLevel: '', showHidden: false, openList: {}, openEv: {}, ev: {}, flags: null,
     // Management -> Bulk actions (T44). sel is the selection: serials in the order they were added; it is
@@ -216,9 +368,10 @@
   });
   function cp(v) { return '<span data-copy="' + esc(v) + '">' + esc(v) + '</span>'; }
 
+  // One colour per device role (the demo's): an assigned device by its user's kind, a former user dashed.
   function roleClass(d) {
-    if (d.role === 'assigned') return d.personRole === 'staff' ? 'role-staff' : 'role-assigned';
-    return { 'library loaner': 'role-library', 'repair loaner': 'role-repair', 'kiosk': 'role-kiosk', 'lab station': 'role-lab' }[d.role] || 'role-other';
+    if (d.role === 'assigned') return !d.person ? '' : /\(former\)$/.test(d.name || '') ? 'r-former' : d.personRole === 'staff' ? 'r-staff' : 'r-assigned';
+    return { 'library loaner': 'r-library-loaner', 'repair loaner': 'r-repair-loaner', 'kiosk': 'r-kiosk', 'lab station': 'r-lab-station', 'equipment': 'r-equipment' }[d.role] || '';
   }
   // Status chip (T09 round 12): "Name (grade)", "Name (NPS staff)", "Lab Station S7", "Spare (NPS)", "Equipment (Room 104)".
   function statusText(d) {
@@ -231,7 +384,7 @@
     if (d.role === 'equipment') return w + (d.room ? ' (Room ' + d.room + ')' : '');
     return w + ' (' + d.school + ')';
   }
-  function statusChip(d) { return '<span class="chip ' + roleClass(d) + '" title="' + esc(statusText(d)) + '">' + esc(statusText(d)) + '</span>'; }
+  function statusChip(d) { return '<span class="role ' + roleClass(d) + '" title="' + esc(statusText(d)) + '">' + esc(statusText(d)) + '</span>'; }
   // A former user (T48) has no user page: their name shows as plain text, "Jane Doe (former)".
   function personLink(email, name) {
     if (!email) return '<span class="mute">Nobody</span>';
@@ -307,7 +460,7 @@
     return p ? p.name : email;
   }
   function refresh() {
-    S.list = null;
+    S.list = null; S.all = null; S.allLoading = false; S.allSeq++;
     loadList();
     if (S.view) openView(S.view.kind, S.view.key, true);
     if (S.tab === 'log') loadLog();
@@ -317,6 +470,10 @@
 
   // --- tabs -------------------------------------------------------------------------
   function renderTabs() {
+    // who is signed in; on a device or user page also the school, as in the demo (Search's list has it by its box)
+    $('who').innerHTML = esc(nameOf(BOOT.tech.email)) + (BOOT.tech.admin ? ' · admin' : '') +
+      (BOOT.services === 'fake' ? '<span class="tag" title="This copy talks to fake services with sample data">test copy (fake services)</span>' : '') +
+      (S.tab === 'search' && S.view && canPickSchool() ? '<br>' + schoolSelect() : '');
     $('tabs').innerHTML = TABS.filter(function (t) { return !t.admin || BOOT.tech.admin; }).map(function (t) {
       return '<button type="button" data-tab="' + t.id + '" class="' + (t.id === S.tab ? 'on' : '') + '">' + t.name + '</button>';
     }).join('');
@@ -324,57 +481,93 @@
   function render() {
     renderTabs();
     var m = $('main');
+    var lk = $('look'), keep = lk && { v: lk.value, f: document.activeElement === lk, s: lk.selectionStart };
+    m.className = S.tab === 'search' ? 'pg-search' : '';
     if (S.tab === 'search') m.innerHTML = S.view ? (S.view.kind === 'device' ? devicePage() : userPage()) : searchPage();
     else if (S.tab === 'audit') m.innerHTML = auditPage();
     else if (S.tab === 'log') m.innerHTML = logPage();
     else m.innerHTML = mgmtPage();
     if (S.tab === 'search' && !S.view) { var q = $('q'); if (q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
     if (S.view && S.view.kind === 'device' && S.view.data && !S.view.net) loadNetwork(S.view.key);
+    var nl = $('look');
+    if (keep && nl && keep.v) { // a redraw (the Network card arriving, say) keeps what is typed in the look-up box
+      nl.value = keep.v;
+      if (keep.f) { nl.focus(); try { nl.setSelectionRange(keep.s, keep.s); } catch (e) { /* not every input type has a caret */ } drawAc(); }
+    }
   }
 
   // --- Search -----------------------------------------------------------------------
+  // S.list is the picked school's list. Search's greyed groups and the look-up box on the device and user
+  // pages also need every school's devices: allList(), fetched once in the background (S.all) when first
+  // needed, dropped whenever the record changes.
   function loadList() {
     var school = S.school === 'All' ? '' : S.school;
-    return run('searchList', school).then(function (r) { S.list = r; if (S.tab === 'search' && !S.view) renderResults(); else if (!S.view) render(); loadMarks(); }, fail('loading the device list'));
+    return run('searchList', school).then(function (r) {
+      S.list = r; renderTabs();
+      if (S.tab === 'search' && !S.view) renderResults(); else if (!S.view) render();
+      loadMarks();
+    }, fail('loading the device list'));
   }
-  function matchDevice(d, words) {
+  /** @returns {?{devices: Array, deleted: Array, people: Array, failed?: boolean}} every school's list, or null while it loads */
+  function allList() { return S.school === 'All' ? S.list : S.all; }
+  function loadAll() {
+    if (S.school === 'All' || S.all || S.allLoading) return;
+    var seq = S.allSeq = (S.allSeq || 0) + 1;
+    S.allLoading = true;
+    run('searchList', '').then(function (r) {
+      if (seq !== S.allSeq) return;
+      S.allLoading = false; S.all = r; allArrived();
+    }, function () {
+      if (seq !== S.allSeq) return;
+      S.allLoading = false;
+      S.all = { devices: S.list ? S.list.devices : [], deleted: S.list ? S.list.deleted : [], people: S.list ? S.list.people : [], failed: true };
+      allArrived();
+    });
+  }
+  function allArrived() {
+    if (S.tab === 'search' && !S.view) { var f = $('fo'); if (f) f.innerHTML = foHtml(); }
+    else if (S.view && $('look') && document.activeElement === $('look')) drawAc();
+  }
+  function words(q) { return String(q || '').toLowerCase().split(/\s+/).filter(String); }
+  function matchDevice(d, ws) {
     var hay = [d.serial, d.number, d.name, d.person, d.secondId, d.hostname, d.model, d.room, d.ou, statusText(d)].join(' ').toLowerCase();
-    return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    return ws.every(function (w) { return hay.indexOf(w) >= 0; });
   }
   // Deleted devices (T47): found by the same words as the rest (serial, number, model, owner's name or email, reason).
-  function matchDeleted(d, words) {
+  function matchDeleted(d, ws) {
     var hay = [d.serial, d.number, d.model, d.person, d.name, d.reason].join(' ').toLowerCase();
-    return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    return ws.every(function (w) { return hay.indexOf(w) >= 0; });
   }
-  function filteredDeleted() {
-    if (!S.list || !S.list.deleted) return [];
-    var words = S.q.toLowerCase().split(/\s+/).filter(String);
-    return words.length ? S.list.deleted.filter(function (d) { return matchDeleted(d, words); }) : [];
+  /** Deleted devices at every school that match the search box (this school's alone until every school has loaded). */
+  function deletedMatches() {
+    var src = allList() || S.list, ws = words(S.q);
+    return src && src.deleted && ws.length ? src.deleted.filter(function (d) { return matchDeleted(d, ws); }) : [];
+  }
+  /** Devices in inventory, at any school and in any group, that match the search box but the school and group buttons leave out. */
+  function filteredOut(rows) {
+    var all = allList(), ws = words(S.q);
+    if (!all || !ws.length) return [];
+    var shown = {};
+    rows.forEach(function (d) { shown[d.serial] = true; });
+    return all.devices.filter(function (d) { return !shown[d.serial] && matchDevice(d, ws); })
+      .sort(function (a, b) { return a.serial < b.serial ? -1 : a.serial > b.serial ? 1 : 0; });
   }
   function dayOf(iso) {
     var d = new Date(iso);
     return isNaN(d) ? esc(iso || '') : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   }
-  function deletedGroup(rows) {
-    if (!rows.length) return '';
-    return '<h3 style="margin-top:18px" id="deletedGroup">Deleted (' + rows.length + ')</h3><table><thead><tr><th>Serial</th><th>Was</th><th>Owner</th><th>Model</th><th>Deleted</th><th>Reason</th></tr></thead><tbody>' +
-      rows.slice(0, 100).map(function (d) {
-        return '<tr class="click" data-device="' + esc(d.serial) + '"><td class="num">' + esc(d.serial) + '</td><td>' + esc(d.school + ' ' + (ROLE_WORDS[d.role] || d.role) + (d.number ? ' ' + d.number : '')) +
-          '</td><td>' + esc(d.name || d.person) + '</td><td>' + esc(shortModel(d.model)) + '</td><td class="num">' + dayOf(d.deleted) + '</td><td>' + esc(d.reason) + '</td></tr>';
-      }).join('') + '</tbody></table>' + (rows.length > 100 ? '<p class="mute">Showing the first 100. Type more of the serial.</p>' : '');
-  }
   function matchPeople(q) {
     if (!S.list || q.length < 2) return [];
-    var words = q.toLowerCase().split(/\s+/).filter(String);
+    var ws = words(q);
     return S.list.people.filter(function (p) {
       var hay = (p.name + ' ' + p.email + ' ' + p.secondId).toLowerCase();
-      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+      return ws.every(function (w) { return hay.indexOf(w) >= 0; });
     }).slice(0, 12);
   }
   function filtered() {
     if (!S.list) return [];
-    var words = S.q.toLowerCase().split(/\s+/).filter(String);
-    return S.list.devices.filter(function (d) { return (S.group === 'all' || groupOf(d) === S.group) && matchDevice(d, words); });
+    var ws = words(S.q);
+    return S.list.devices.filter(function (d) { return (S.group === 'all' || groupOf(d) === S.group) && matchDevice(d, ws); });
   }
   function sortVal(d, col) {
     if (col === 'status') return statusText(d).toLowerCase();
@@ -393,49 +586,154 @@
     });
     return out;
   }
-  function searchPage() {
-    var schoolPick = BOOT.tech.admin || BOOT.tech.homeSchools.length > 1
-      ? '<select id="school">' + ['All'].concat(SCHOOLS).map(function (s) { return '<option' + (s === S.school ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>'
-      : '<span class="chip sch">' + esc(S.school) + '</span>';
-    return '<h2>Find a device</h2><p class="help">Serial, user name, email, student number, lnr/stn # (L7, S12), hostname</p>' +
-      '<div class="bar"><input id="q" type="search" autocomplete="off" placeholder="Scan or type" value="' + esc(S.q) + '">' + schoolPick +
-      GROUPS.map(function (g) { return '<button class="btn' + (S.group === g[0] ? ' on' : '') + '" data-group="' + g[0] + '">' + g[1] + '</button>'; }).join('') +
-      ' <button class="btn" data-shelf="1" title="Scan a shelf of devices to record that you saw them">Shelf check…</button>' +
-      '</div><div id="results">' + resultsHtml() + '</div>';
+  var LOOK_PH = 'Serial, user name, email, student number, lnr/stn #, hostname';
+  function schoolSelect() {
+    return '<select id="school" aria-label="School">' + ['All'].concat(SCHOOLS).map(function (s) { return '<option' + (s === S.school ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>';
   }
-  function renderResults() { var r = $('results'); if (r) r.innerHTML = resultsHtml(); }
+  function canPickSchool() { return BOOT.tech.admin || BOOT.tech.homeSchools.length > 1; }
+  function searchPage() {
+    var schoolPick = canPickSchool() ? schoolSelect() : '<span class="chip sch">' + esc(S.school) + '</span>';
+    return '<div class="va-lookbar"><h1>Find a device</h1><p class="lb-help">Serial, loaner or station number, PDQ hostname, or a user\'s name, email or student number.</p>' +
+      '<div class="va-search"><div class="va-lookwrap"><input id="q" class="va-look" type="search" autocomplete="off" aria-label="Scan or type" placeholder="' + LOOK_PH + '" value="' + esc(S.q) + '"></div>' + schoolPick +
+      '<div class="va-cats" role="group" aria-label="Device groups">' + GROUPS.map(function (g) {
+        return '<button type="button" class="btn' + (S.group === g[0] ? ' on' : '') + '" aria-pressed="' + (S.group === g[0]) + '" data-group="' + g[0] + '">' + g[1] + '</button>';
+      }).join('') + '</div>' +
+      '<button type="button" class="btn ghost" data-shelf="1" title="Scan a shelf of devices to record that you saw them">Shelf check…</button></div></div>' +
+      '<div id="results">' + resultsHtml() + '</div><div id="fo">' + foHtml() + '</div>';
+  }
+  function renderResults() {
+    var r = $('results'); if (r) r.innerHTML = resultsHtml();
+    var f = $('fo'); if (f) f.innerHTML = foHtml();
+  }
+  function capped(rows) { return !S.showAll && rows.length > 300; }
   function resultsHtml() {
     if (!S.list) return '<p class="mute"><span class="shimmer"></span></p>';
-    var people = matchPeople(S.q);
+    var people = matchPeople(S.q).slice(0, 8);
     var rows = sorted(filtered());
-    var limit = S.showAll ? rows.length : 300;
+    var cap = capped(rows);
     var cols = ['serial'].concat(COLS[S.group]);
     var html = '';
-    if (people.length) html += '<div class="bar">' + people.map(function (p) {
-      return '<span class="chip person-chip" data-user="' + esc(p.email) + '">' + esc(p.name) + ' · ' + esc(p.role === 'staff' ? p.school + ' staff' : 'grade ' + p.grade) + '</span>';
+    if (people.length) html += '<div class="va-ppl"><span class="mute">Users:</span>' + people.map(function (p) {
+      return '<a class="role ' + (p.role === 'staff' ? 'r-staff' : 'r-assigned') + ' person-chip" data-user="' + esc(p.email) + '">' + esc(p.name) + ' (' + esc(p.role === 'staff' ? p.school : p.grade) + ')</a>';
     }).join('') + '</div>';
     var stale = (S.list.copies || []).filter(function (c) { return c.stale; }).length;
-    html += '<div class="bar mute">' + rows.length + ' device' + (rows.length === 1 ? '' : 's') +
-      (rows.length > limit ? ', showing the first ' + limit + ' <button class="btn" data-showall="1">Show all</button>' : '') +
-      (S.sort.length ? ' <button class="btn" data-clearsort="1">Clear order</button>' : '') +
-      (stale ? ' <span class="mute" title="Management → Status">· nightly copy not current</span>' : '') + '</div>';
-    var gone = deletedGroup(filteredDeleted());
-    if (!rows.length) return html + (gone ? '<p class="empty">No device in inventory matches.</p>' : '<p class="empty">No device matches.</p>') + gone;
-    html += '<table><thead><tr>' + cols.map(function (c) {
+    html += '<div class="res-cnt"><span class="mute">' + rows.length + ' device' + (rows.length === 1 ? ': press Enter to open it' : 's') + (cap ? ', showing the first 300' : '') + '</span>' +
+      (cap ? '<button type="button" class="btn ghost" data-showall="1">Show all</button>' : '') +
+      (S.sort.length ? '<button type="button" class="btn ghost" data-clearsort="1">Clear order</button>' : '') +
+      (stale ? '<span class="mute small" title="Management → Status">nightly copy not current</span>' : '') + '</div>';
+    if (!rows.length) return html + (S.q.trim() ? '' : '<p class="mute" id="nodev">No device matches.</p>');
+    html += '<table class="va-res"><thead><tr>' + cols.map(function (c) {
       var i = -1; S.sort.forEach(function (k, j) { if (k.col === c) i = j; });
       var arrow = i < 0 ? '' : ' <span class="arrow' + (i === S.sort.length - 1 ? '' : ' sub') + '">' + (S.sort[i].dir > 0 ? '▲' : '▼') + '</span>';
       return '<th data-sort="' + c + '">' + COL_NAMES[c] + arrow + '</th>';
     }).join('') + '</tr></thead><tbody>';
-    rows.slice(0, limit).forEach(function (d) {
+    rows.slice(0, cap ? 300 : rows.length).forEach(function (d) {
       html += '<tr class="click" data-device="' + esc(d.serial) + '">' + cols.map(function (c) {
-        if (c === 'serial') return '<td class="num">' + esc(d.serial) + '</td>';
-        if (c === 'status') return '<td>' + statusChip(d) + rowMarks(d.serial) + '</td>';
-        if (c === 'model') return '<td>' + esc(shortModel(d.model)) + '</td>';
-        if (c === 'lastActive') return '<td class="num">' + esc(d.lastActive) + (d.lastActiveFrom === 'PDQ' ? ' <span class="mute">PDQ</span>' : '') + '</td>';
+        if (c === 'serial') return '<td class="serial">' + esc(d.serial) + '</td>';
+        if (c === 'status') return '<td><span class="st-wrap">' + statusChip(d) + rowMarks(d.serial) + '</span></td>';
+        if (c === 'model') return '<td class="mute small">' + esc(shortModel(d.model)) + '</td>';
+        if (c === 'lastActive') return '<td class="nowrap">' + esc(d.lastActive) + (d.lastActiveFrom === 'PDQ' ? ' <span class="mute small" title="Last check-in to PDQ">PDQ</span>' : '') + '</td>';
+        if (c === 'ou') return '<td class="small">' + esc(d.ou) + '</td>';
         return '<td>' + esc(d[c]) + '</td>';
       }).join('') + '</tr>';
     });
-    return html + '</tbody></table>' + gone;
+    return html + '</tbody></table>';
+  }
+  // Under the list, once every normal result shows: a "Filtered out…" line while every school's list loads, then two
+  // greyed groups that still open on a click: Filtered out (what the school and group buttons leave out) and Deleted.
+  function foHtml() {
+    if (!S.list || !S.q.trim()) return '';
+    var rows = filtered();
+    if (capped(rows)) return ''; // the groups wait until Show all puts every normal result on the page
+    var all = allList();
+    if (!all) { loadAll(); return '<p class="mute fo-load" id="foLoad">Filtered out<span class="dots" aria-hidden="true">…</span></p>'; }
+    var fo = filteredOut(rows), gone = deletedMatches();
+    var only = !rows.length && fo.length + gone.length === 1;
+    if (!fo.length && !gone.length) return rows.length ? '' : '<p class="mute" id="nodev">No device matches.</p>';
+    var groupWord = {}; GROUPS.forEach(function (g) { groupWord[g[0]] = g[1]; });
+    var html = all.failed ? '<p class="mute small">The other schools did not load, so these groups show this school only.</p>' : '';
+    if (fo.length) html += '<h4 class="fo-h" id="foGroup">Filtered out <span class="mute">(' + fo.length + ')</span></h4>' +
+      '<p class="mute small" style="margin:0 0 6px">' + (rows.length ? '' : 'Nothing matches with these filters. ') + 'Matches the school or device-group buttons leave out.' + (only ? ' Press Enter to open it.' : '') + '</p>' +
+      '<table class="fo-list"><thead><tr><th>Serial</th><th>Status</th><th>Group</th><th>School</th><th>Model</th></tr></thead><tbody>' +
+      fo.slice(0, 100).map(function (d) {
+        return '<tr class="click" data-device="' + esc(d.serial) + '"><td class="serial">' + esc(d.serial) + '</td><td>' + esc(statusText(d)) + '</td><td>' + esc(groupWord[groupOf(d)]) +
+          '</td><td>' + esc(d.school) + '</td><td class="small">' + esc(shortModel(d.model)) + '</td></tr>';
+      }).join('') + '</tbody></table>' + (fo.length > 100 ? '<p class="mute small">Showing the first 100. Type more of the serial.</p>' : '');
+    if (gone.length) html += '<h4 class="fo-h" id="deletedGroup">Deleted <span class="mute">(' + gone.length + ')</span></h4>' +
+      (!rows.length && !fo.length ? '<p class="mute small" style="margin:0 0 6px">No device in inventory matches.' + (only ? ' Press Enter to open this one.' : '') + '</p>' : '') +
+      '<table class="deleted-list fo-list"><thead><tr><th>Serial</th><th>Was</th><th>Owner</th><th>Model</th><th>Deleted</th><th>Reason</th></tr></thead><tbody>' +
+      gone.slice(0, 100).map(function (d) {
+        return '<tr class="click" data-device="' + esc(d.serial) + '"><td class="serial">' + esc(d.serial) + '</td><td>' + esc(d.school + ' ' + (ROLE_WORDS[d.role] || d.role) + (d.number ? ' ' + d.number : '')) +
+          '</td><td>' + esc(d.name || d.person) + '</td><td class="small">' + esc(shortModel(d.model)) + '</td><td class="nowrap">' + dayOf(d.deleted) + '</td><td>' + esc(d.reason) + '</td></tr>';
+      }).join('') + '</tbody></table>' + (gone.length > 100 ? '<p class="mute small">Showing the first 100. Type more of the serial.</p>' : '');
+    return html;
+  }
+  /** Enter in Search's box: a single result opens; with no normal result, a single filtered-out or deleted match opens. */
+  function searchEnter() {
+    var rows = filtered();
+    var people = matchPeople(S.q);
+    if (rows.length === 1) return openView('device', rows[0].serial);
+    if (!rows.length && people.length === 1) return openView('user', people[0].email);
+    if (people.length === 1 && rows.every(function (d) { return d.person === people[0].email; })) return openView('user', people[0].email);
+    if (rows.length || people.length) return;
+    var rest = filteredOut(rows).concat(deletedMatches());
+    if (rest.length === 1) return openView('device', rest[0].serial);
+    if (!rest.length) elsewhere(S.q);
+  }
+
+  // --- the look-up box on the device and user pages ------------------------------------
+  // Its suggestions hang under the box (.va-lookwrap is the positioned parent, the list is absolutely placed at its
+  // bottom-left), so they drop straight down over the page. People first (up to 6), then devices (up to 8); the one
+  // thing the text can mean is marked "Enter".
+  function lookBar() {
+    return '<div class="va-lookbar"><div class="va-search"><button type="button" class="btn back-btn" data-back="1">← Back to search</button>' +
+      '<div class="va-lookwrap"><input id="look" class="va-look" type="search" autocomplete="off" aria-label="Scan or type" aria-controls="ac" placeholder="' + LOOK_PH + '"><div class="ac-wrap" id="ac"></div></div></div></div>';
+  }
+  function acDevices() { var l = allList() || S.list; return l ? l.devices : []; }
+  function acHay(d) { return [d.serial, d.number, d.hostname, d.name, d.person, d.secondId].filter(Boolean).join(' | ').toUpperCase(); }
+  /** @returns {Array<Object>} devices the text can mean, exact serial or number first, then serials that start with it */
+  function acOptions(q) {
+    q = String(q || '').trim(); if (q.length < 2) return [];
+    var U = q.toUpperCase();
+    var rank = function (d) { return d.serial === U || (d.number && String(d.number).toUpperCase() === U) ? 0 : d.serial.indexOf(U) === 0 ? 1 : 2; };
+    return acDevices().filter(function (d) { return acHay(d).indexOf(U) >= 0; }).sort(function (a, b) { return rank(a) - rank(b); });
+  }
+  function acPeople(q) {
+    q = String(q || '').trim().toUpperCase(); if (q.length < 2 || !S.list) return [];
+    return S.list.people.filter(function (p) { return [p.email, p.secondId, p.name].filter(Boolean).join(' | ').toUpperCase().indexOf(q) >= 0; }).slice(0, 6);
+  }
+  /** @returns {string} the one serial or email the text can mean, or '' */
+  function acUnique(q) {
+    var U = String(q || '').trim().toUpperCase();
+    var ds = acOptions(q), ps = acPeople(q);
+    if (ds.some(function (d) { return d.serial === U; })) return U;
+    if (ps.length === 1 && ds.every(function (d) { return d.person === ps[0].email; })) return ds.length === 1 ? ds[0].serial : ps[0].email;
+    if (!ps.length && ds.length === 1) return ds[0].serial;
+    return '';
+  }
+  function acHTML(q) {
+    var ds = acOptions(q), ps = acPeople(q), one = acUnique(q);
+    if (!ds.length && !ps.length) return '';
+    var devs = acDevices();
+    return '<div class="sugg ac" role="listbox">' + ps.map(function (p) {
+      var n = devs.filter(function (d) { return d.person === p.email; }).length;
+      return '<button type="button" role="option" data-ac="' + esc(p.email) + '" class="' + (one === p.email ? 'on' : '') + '"><span><b>' + esc(p.name) + '</b> <span class="mute small">' + esc(p.email) + '</span></span>' +
+        '<span class="mute small">' + n + ' device' + (n === 1 ? '' : 's') + (one === p.email ? ' · Enter' : '') + '</span></button>';
+    }).join('') + ds.slice(0, 8).map(function (d) {
+      return '<button type="button" role="option" data-ac="' + esc(d.serial) + '" class="' + (one === d.serial ? 'on' : '') + '"><span><span class="serial">' + esc(d.serial) + '</span>' + (d.number ? ' <span class="mute">' + esc(d.number) + '</span>' : '') + '</span>' +
+        '<span class="mute small">' + esc(d.person ? d.name || d.person : ROLE_WORDS[d.role] || d.role) + ' · ' + esc(d.school) + (one === d.serial ? ' · Enter' : '') + '</span></button>';
+    }).join('') + (ds.length > 8 ? '<div class="mute small" style="padding:6px 12px">' + (ds.length - 8) + ' more devices: keep typing</div>' : '') + '</div>';
+  }
+  function drawAc() { var box = $('ac'), inp = $('look'); if (box && inp) box.innerHTML = acHTML(inp.value); }
+  function openKey(v) { return openView(/@/.test(v) ? 'user' : 'device', v); }
+  /** Enter in the look-up box: the one thing it means opens; otherwise Search's list, searched for the text. */
+  function lookFor(v) {
+    v = String(v || '').trim(); if (!v) return;
+    var u = acUnique(v);
+    if (u) return openKey(u);
+    var toSearch = function () { flushPending(); S.view = null; S.q = v; S.showAll = false; render(); };
+    if (!acOptions(v).length && !acPeople(v).length) return elsewhere(v).then(function (found) { if (!found) toSearch(); });
+    toSearch();
   }
 
   // --- device page ---------------------------------------------------------------
@@ -445,6 +743,7 @@
     S.tab = 'search';
     S.view = { kind: kind, key: key, data: keep && prev ? prev.data : null, net: keep && prev ? prev.net : null };
     render();
+    if (!keep) window.scrollTo(0, 0);
     var fn = kind === 'device' ? 'devicePage' : 'personPage';
     return run(fn, key).then(function (data) {
       if (!S.view || S.view.key !== key) return;
@@ -457,96 +756,234 @@
     run('network', serial).then(function (n) { if (S.view && S.view.key === serial) { S.view.net = n; render(); } },
       function () { if (S.view && S.view.key === serial) { S.view.net = { failed: true }; render(); } });
   }
-  function back() { return '<button class="btn" data-back="1">← Back to search</button>'; }
-  function logColumn(rows, names) {
-    if (!rows.length) return '<div class="card log"><h3>Log</h3><p class="mute">No changes through ’Gansett yet.</p></div>';
-    var byTx = [];
-    var at = {};
-    rows.forEach(function (r) { if (!at[r.txId]) { at[r.txId] = { tx: r.txId, rows: [] }; byTx.push(at[r.txId]); } at[r.txId].rows.push(r); });
-    return '<div class="card log"><h3>Log · Changes</h3><p class="help">Changes made through ’Gansett, newest first.</p>' + byTx.map(function (t) {
+  function roleChip(role, number) {
+    return '<span class="role ' + roleClass({ role: role }) + '">' + esc((ROLE_WORDS[role] || role || 'No role') + (number ? ' ' + number : '')) + '</span>';
+  }
+  function ago(iso) {
+    var t = Date.parse(iso);
+    if (isNaN(t)) return '';
+    var m = Math.round((Date.now() - t) / 60000);
+    return m < 2 ? 'just now' : m < 90 ? m + ' min ago' : m < 36 * 60 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
+  }
+  function shortDay(iso) {
+    var d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z');
+    return isNaN(d) ? esc(iso || '') : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+  /** @returns {string[]} the 30 days that end today, as YYYY-MM-DD, oldest first */
+  function window30(today) {
+    var t = Date.parse(today + 'T12:00:00Z'), out = [];
+    for (var i = 29; i >= 0; i--) out.push(new Date(t - i * 86400000).toISOString().slice(0, 10));
+    return out;
+  }
+  function weekend(day) { var w = new Date(day + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; }
+  function hrs(m) { return m >= 60 ? Math.round(m / 6) / 10 + ' h' : m + ' min'; }
+  function people(n) { return n === 1 ? '1 person' : n + ' people'; }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  // "room 238" from an access point named like NPS-AP-238; the AP's own name otherwise.
+  function apRoom(ap) { var m = /AP-?([A-Z]?\d+)$/i.exec(ap || ''); return m ? 'room ' + m[1] : ap || ''; }
+  /** Who used the device on its active days: {count: email -> days, ranked: emails, most days first}. */
+  function usageBy(rows) {
+    var count = {};
+    rows.forEach(function (u) { count[u.user] = (count[u.user] || 0) + 1; });
+    return { count: count, ranked: Object.keys(count).sort(function (a, b) { return count[b] - count[a]; }) };
+  }
+  // The Usage card's strip: one cell per day of the last 30; the assigned user, the next most frequent user, everyone else.
+  function usageStrip(d) {
+    var r = d.record, by = {}, u = usageBy(d.usage), win = window30(d.today);
+    var main = r.role === 'assigned' ? r.person : '';
+    var other = main ? u.ranked.filter(function (e) { return e !== main; })[0] : '';
+    var nm = function (e) { return (d.names && d.names[e]) || e; };
+    var cls = function (e) { return e && e === main ? 'p1' : other && e === other ? 'p2' : 'p3'; };
+    d.usage.forEach(function (x) { by[x.date] = x; });
+    var tot = ' · ' + d.usage.length + '/30 days used (' + shortDay(win[0]) + ' to ' + shortDay(win[29]) + ')';
+    var cells = win.map(function (day) {
+      var x = by[day];
+      if (!x) return '<i class="' + (weekend(day) ? 'we' : '') + '" title="' + shortDay(day) + ': not used"></i>';
+      return '<i class="' + cls(x.user) + '" title="' + esc(shortDay(day) + ': ' + nm(x.user) + ', ' + hrs(x.minutes) + tot) + '"></i>';
+    }).join('');
+    var rest = main ? u.ranked.length > (other ? 2 : 1) : u.ranked.length;
+    var leg = (main ? '<span><b style="background:#7d9cff"></b>' + esc(nm(main)) + '</span>' : '') + (other ? '<span><b style="background:#ff5c93"></b>' + esc(nm(other)) + '</span>' : '') +
+      (rest ? '<span><b style="background:#46537a"></b>' + (main ? 'others' : 'people who signed in') + '</span>' : '');
+    return '<div class="ustrip" aria-label="Usage, last 30 days">' + cells + '</div><div class="axis"><span>' + shortDay(win[0]) + '</span><span>' + shortDay(win[29]) + '</span></div><div class="legend">' + leg + '</div>';
+  }
+  function usageLine(d) {
+    var r = d.record, rows = d.usage, gc = d.gadminCopy;
+    var nm = function (e) { return esc((d.names && d.names[e]) || e); };
+    if (!rows.length) return gc && gc.lastActive ? 'No active day in 30 days. Last active ' + shortDay(gc.lastActive) + '.' : 'No active day in 30 days.';
+    var u = usageBy(rows), total = rows.length, latest = rows[rows.length - 1].user;
+    if (r.role === 'lab station' || r.role === 'kiosk') return (r.role === 'kiosk' ? 'Kiosk' : 'Lab station') + ': no apparent user. ' + people(u.ranked.length) + ' on ' + plural(total, 'active day') + '.';
+    var top = u.ranked[0];
+    if (u.count[top] * 2 <= total) return 'No apparent user: ' + people(u.ranked.length) + ' over ' + plural(total, 'active day') + '. Latest user ' + nm(latest) + '.';
+    var since = rows.filter(function (x) { return x.user === top; })[0].date;
+    return 'Apparent user: <b>' + nm(top) + '</b>, ' + u.count[top] + ' of ' + total + ' active days since ' + shortDay(since) +
+      (r.person && top !== r.person ? ' <span class="tag bad">not the assigned user</span>' : '') + '. Latest user: ' + nm(latest) + '.';
+  }
+  // The Log column's small tabs (Changes, Assigned, Repairs, Use); the open one is remembered across pages.
+  function logTabs(tabs) {
+    if (!tabs.some(function (t) { return t.k === S.ltab; })) S.ltab = tabs[0].k;
+    var cur = tabs.filter(function (t) { return t.k === S.ltab; })[0];
+    return '<div class="ltabs" role="tablist">' + tabs.map(function (t) {
+      return '<button type="button" role="tab" data-ltab="' + t.k + '" aria-selected="' + (t.k === S.ltab) + '" class="' + (t.k === S.ltab ? 'on' : '') + '">' + t.label + (t.n ? ' <span class="mute">' + t.n + '</span>' : '') + '</button>';
+    }).join('') + '</div><div class="ltab-body">' + (cur.cap ? '<p class="small mute ltab-cap">' + cur.cap + '</p>' : '') + cur.html + '</div>';
+  }
+  function evList(evs, none) {
+    return evs.length ? '<ol class="plog">' + evs.map(function (x) { return '<li class="' + (x.cls || '') + '"><div class="small mute">' + x.when + (x.who ? ' · ' + esc(x.who) : '') + '</div><div>' + x.html + '</div></li>'; }).join('') + '</ol>'
+      : '<p class="mute">' + none + '</p>';
+  }
+  /** Log rows grouped by transaction, newest first. */
+  function byTx(rows) {
+    var out = [], at = {};
+    rows.forEach(function (r) { if (!at[r.txId]) { at[r.txId] = { tx: r.txId, rows: [] }; out.push(at[r.txId]); } at[r.txId].rows.push(r); });
+    return out;
+  }
+  // Changes made through 'Gansett, one entry per transaction, each with its Undo.
+  function changeList(rows, names) {
+    var txs = byTx(rows);
+    if (!txs.length) return '<p class="mute">Nothing logged yet.</p>';
+    var onDevice = S.view && S.view.kind === 'device';
+    return '<ol class="plog">' + txs.map(function (t) {
       var f = t.rows[0];
       var rec = t.rows.filter(function (r) { return r.system !== 'GAdmin'; });
       var g = t.rows.filter(function (r) { return r.system === 'GAdmin'; });
       var gres = g.length ? g.map(function (r) { return r.result; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ') : '';
-      return '<div class="logrow"><div class="when">' + when(f.when) + ' · ' + esc(names[f.tech] || f.tech) + '</div><b>' + esc(f.action) + '</b> ' +
-        rec.map(function (r) { return '<div>' + esc(r.field) + ': ' + fieldVal(r.field, r.old, names) + ' → ' + fieldVal(r.field, r['new'], names) + '</div>'; }).join('') +
-        (gres ? '<div class="mute">Google Admin: ' + esc(gres === 'unknown' ? 'unknown, check it' : gres) + '</div>' : '') +
-        '<button class="btn" data-undo="' + esc(f.txId) + '" data-undoserial="' + esc(S.view && S.view.kind === 'device' ? S.view.key : '') + '">Undo</button></div>';
-    }).join('') + '</div>';
+      return '<li class="logrow"><div class="small mute">' + when(f.when) + ' · ' + esc(names[f.tech] || f.tech) + '</div><div><b>' + esc(f.action) + '</b>' + (f.serial && !onDevice ? ' ' + deviceLink(f.serial) : '') + '</div>' +
+        rec.map(function (r) { return '<div class="chg">' + esc(r.field) + ': ' + fieldVal(r.field, r.old, names) + ' → ' + fieldVal(r.field, r['new'], names) + '</div>'; }).join('') +
+        (gres ? '<div class="chg">Google Admin: ' + esc(gres === 'unknown' ? 'unknown, check it' : gres) + '</div>' : '') +
+        '<button type="button" class="btn" data-undo="' + esc(f.txId) + '" data-undoserial="' + esc(onDevice ? S.view.key : '') + '">Undo</button></li>';
+    }).join('') + '</ol>';
   }
-  function fieldVal(field, v, names) {
-    if (!v) return '<span class="mute">—</span>';
-    if (field === 'person') return personLink(v, names[v]);
-    var cap = field === 'inventory' ? 600 : 80; // a deletion's date, reason, deleter and last-known text (T47)
-    return esc(String(v).length > cap ? String(v).slice(0, cap) + '…' : v);
+  // Assignments and repairs, from the same Log rows.
+  function fieldEvents(rows, field, names, say) {
+    return rows.filter(function (r) { return r.field === field && r.system !== 'GAdmin'; }).map(function (r) {
+      return { when: when(r.when), who: names[r.tech] || r.tech, html: (S.view && S.view.kind === 'device' ? '' : deviceLink(r.serial) + ': ') + say(r) };
+    });
+  }
+  function assignEvents(rows, names) {
+    return fieldEvents(rows, 'person', names, function (r) {
+      return r['new'] ? 'Assigned to ' + personLink(r['new'], names[r['new']]) + (r.old ? ' <span class="mute small">(was ' + esc(names[r.old] || r.old) + ')</span>' : '') : 'Unassigned ' + personLink(r.old, names[r.old]);
+    });
+  }
+  function repairEvents(rows, names) {
+    return fieldEvents(rows, 'repair', names, function (r) {
+      var m = /problem: ([\s\S]*)$/.exec(r['new'] || '');
+      return r['new'] ? 'Sent for repair' + (m ? ': ' + esc(m[1]) : '') : 'Back from repair';
+    });
   }
   function devicePage() {
     var v = S.view, d = v.data;
-    if (!d) return back() + '<h2 class="serial-big">' + esc(v.key) + '</h2><p><span class="shimmer"></span></p>';
-    var r = d.record;
-    var row = listRowOf(d);
+    if (!d) return lookBar() + '<div class="va-head"><div><div class="row"><h1 class="serial serial-big">' + esc(v.key) + '</h1></div></div></div><p><span class="shimmer"></span></p><p><span class="shimmer"></span></p>';
+    var r = d.record, p = d.person, names = d.names || {};
+    var g = d.live && d.live.system === 'GAdmin' ? d.live : null;
+    var gc = d.gadminCopy, w = d.live && d.live.system === 'PDQ' ? d.live : null, wc = d.pdqCopy;
+    var e = d.expected;
+    var today = d.today || new Date().toISOString().slice(0, 10);
     var buttons = [];
     if (d.inInventory) {
-      if (r.person) buttons.push('<button class="btn" data-a="unassign">Unassign</button>', '<button class="btn" data-a="swap">Swap with…</button>', '<button class="btn" data-a="assign">Reassign…</button>');
-      else buttons.push('<button class="btn pri" data-a="assign">Assign…</button>');
+      if (r.person) buttons.push('<button class="btn" data-a="unassign">Unassign</button>');
+      buttons.push('<button class="btn" data-a="swap">Swap with…</button>');
+      buttons.push(r.person ? '<button class="btn" data-a="assign">Reassign…</button>' : '<button class="btn pri" data-a="assign">Assign…</button>');
       if (NUMBERED[r.role]) buttons.push('<button class="btn" data-a="number">Number…</button>');
+      buttons.push('<button class="btn" data-a="role">Change role…</button>');
       if (r.repair) buttons.push('<button class="btn pri" data-a="back">Back from repair</button>', '<button class="btn danger" data-a="notfixable">Not fixable…</button>');
       else if (!r.lent) buttons.push('<button class="btn" data-a="repair">Send for repair…</button>');
-      buttons.push('<button class="btn" data-a="seen" title="Records that you saw it; changes nothing">Seen today</button>', '<button class="btn" data-a="role">Role…</button>', '<button class="btn danger" data-a="delete">Delete…</button>');
+      buttons.push('<button class="btn danger" data-a="delete">Delete…</button>', '<button class="btn ghost" data-a="seen" title="Records that you saw it; changes nothing">Seen today</button>');
     } else buttons.push('<button class="btn pri" data-a="undelete">Undelete</button>');
-    var g = d.live && d.live.system === 'GAdmin' ? d.live : null;
-    var e = d.expected;
-    function gRow(label, have, want) {
-      var diff = want != null && (have || '') !== (want || '');
-      return '<dt>' + label + '</dt><dd>' + (have ? cp(have) : '<span class="mute">—</span>') + (diff ? '<span class="differs" title="The record says: ' + esc(want || '(empty)') + '">differs</span>' : '') + '</dd>';
-    }
-    var gcard = g ? '<div class="card"><h3>Google Admin now</h3><dl>' +
-        gRow('OU', g.ou, e.orgUnitPath) + gRow('Annotated user', g.annotatedUser, e.annotatedUser) +
-        gRow('Annotated location', g.annotatedLocation, e.annotatedLocation) + gRow('Asset ID', g.assetId, e.annotatedAssetId) +
-        '<dt>Status</dt><dd>' + esc(g.status) + '</dd><dt>Model</dt><dd>' + esc(g.model) + '</dd><dt>Last sync</dt><dd>' + when(g.lastSync) + '</dd>' +
-        '<dt>Latest user</dt><dd>' + (g.latestUser ? personLink(g.latestUser, d.names[g.latestUser]) : '<span class="mute">—</span>') + '</dd>' +
-        '<dt>Auto update end</dt><dd>' + esc(g.autoUpdate || '—') + '</dd>' +
-        '<dt>Notes</dt><dd style="white-space:pre-wrap;font-size:12.5px">' + esc(g.notes || '—') + '</dd></dl>' +
-        (d.waiting ? '<p class="warn">Google Admin waits: writes are off.</p>' : '') + '</div>'
-      : d.live && d.live.system === 'PDQ' ? '<div class="card"><h3>PDQ now</h3><dl><dt>Hostname</dt><dd>' + cp(d.live.hostname) + '</dd><dt>Model</dt><dd>' + esc(d.live.model) +
-        '</dd><dt>Last check-in</dt><dd>' + when(d.live.lastSeen) + '</dd><dt>Last user</dt><dd>' + esc(d.live.latestUser || '—') + '</dd></dl><p class="help">Read only. Windows devices have no Google Admin record.</p></div>'
-      : '<div class="card"><h3>Google Admin and PDQ</h3><p class="mute">' + (d.live && d.live.system === 'error' ? 'Google Admin or PDQ did not answer. Try again in a minute.' : (r.mac ? 'Meraki only: no Google Admin or PDQ record. The Network card asks Meraki with the MAC above.' : 'Neither Google Admin nor PDQ knows this serial.')) + '</p></div>';
-    var n = v.net;
-    var net = '<div class="card"><h3>Network</h3>' + (n === 'loading' || !n ? '<p><span class="shimmer"></span></p><p><span class="shimmer"></span></p>'
-      : n.failed && !n.seen ? '<p class="mute">Meraki did not answer.</p>'
-      : (n.otherSchool ? '<p class="warn">' + esc(n.otherSchool) + '</p>' : '') + (n.disagree ? '<p class="warn">' + esc(n.disagree) + '</p>' : '') +
-        (n.macHint ? '<p class="help">' + esc(n.macHint) + '</p>' : '') + '<dl>' +
-        (n.seenBy && n.seenBy.length ? '<dt>Newest</dt><dd><b>' + esc(n.seenBy[0].source) + '</b> ' + when(n.seenBy[0].when) + (n.seenBy[0].where ? ' · ' + esc(n.seenBy[0].where) : '') +
-          (n.seenBy.length > 1 ? '<div class="mute" style="font-size:12px">Also: ' + n.seenBy.slice(1).map(function (s) { return esc(s.source) + ' ' + when(s.when); }).join('; ') + '</div>' : '') + '</dd>' : '') +
-        (n.seen ? '<dt>Last seen</dt><dd>' + esc(n.ap || n.network || 'the network') + ' at ' + when(n.lastSeen) + '</dd><dt>Meraki IP</dt><dd>' + cp(n.ip) + '</dd>' + (n.ssid ? '<dt>SSID</dt><dd>' + esc(n.ssid) + '</dd>' : '')
-        : '<dt>Meraki</dt><dd class="mute">' + (n.asked ? 'Unknown to Meraki' : 'No MAC to ask Meraki with') + '</dd>') +
-        (n.gadminIp ? '<dt>Google IP</dt><dd>' + cp(n.gadminIp) + ' <span class="mute">reported ' + when(n.gadminIpWhen) + '</span></dd>' : '') +
-        (n.wifiMac ? '<dt>Wi-Fi MAC</dt><dd>' + cp(n.wifiMac) + '</dd>' : '') + (n.ethernetMac ? '<dt>Wired MAC</dt><dd>' + cp(n.ethernetMac) + '</dd>' : '') + '</dl>') + '</div>';
-    var today = new Date().toISOString().slice(0, 10);
+    // banners: deleted, in repair or lent, a recent change by another technician
     var rep = /^due (\d{4}-\d\d-\d\d)(?:; ticket ([^;]+))?(?:; loaner ([A-Z0-9-]+))?; problem: ([\s\S]*)$/.exec(r.repair || '');
     var lent = /^to (\S+); for ([A-Z0-9-]+); due (\d{4}-\d\d-\d\d)$/.exec(r.lent || '');
-    var banner = rep ? '<div class="card" style="border-color:' + (rep[1] < today ? '#c9a227' : '#4a5a7a') + '"><b>In repair</b>' + (rep[1] < today ? ' <b style="color:#ffd36b">overdue</b>' : '') +
-        ': ' + esc(rep[4]) + '. Due back ' + esc(rep[1]) + (rep[2] ? '. IIQ ticket ' + esc(rep[2]) : '') + (rep[3] ? '. Repair loaner ' + deviceLink(rep[3]) : '') + '.</div>'
-      : lent ? '<div class="card" style="border-color:' + (lent[3] < today ? '#c9a227' : '#4a5a7a') + '"><b>Lent</b> to ' + personLink(lent[1], nameOf(lent[1])) + ' while ' + deviceLink(lent[2]) + ' is in repair. Due back ' + esc(lent[3]) + '.</div>' : '';
-    var rec = banner + '<div class="card"><h3>Master record</h3><dl>' +
-      '<dt>School</dt><dd><span class="chip sch">' + esc(r.school) + '</span></dd>' +
-      '<dt>Role</dt><dd>' + esc(ROLE_WORDS[r.role] || r.role) + '</dd>' +
-      (r.number ? '<dt>Number</dt><dd>' + cp(r.number) + '</dd>' : '') +
-      '<dt>Assigned user</dt><dd>' + (r.person ? personLink(r.person, d.person ? d.person.firstName + ' ' + d.person.lastName : (d.names && d.names[r.person]) || r.person) : '<span class="mute">Nobody</span>') + '</dd>' +
-      '<dt>Room</dt><dd>' + (r.room ? esc(r.room) : d.roomRequired ? '<span class="bad">Needed</span>' : '—') + ' <a class="link" data-edit="room">edit</a>' +
-        (d.roomRequired ? ' <span class="mute">A ' + esc(d.roomRequired) + ' needs a room.</span>' : '') + '</dd>' +
-      '<dt>MAC</dt><dd>' + esc(r.mac || '—') + ' <a class="link" data-edit="mac" title="For a device no other system reports, so Meraki can be asked">edit</a></dd>' +
-      '<dt>Warranty end</dt><dd>' + esc(r.warrantyEnd || '—') + ' <a class="link" data-edit="warrantyEnd">edit</a> · <a class="link" data-dell="' + esc(r.serial) + '">Check at Dell</a>' +
-        (d.batchWarranty ? '<br><span class="mute">Same batch as ' + esc(d.batchWarranty.from) + (d.batchWarranty.n > 1 ? ' and ' + (d.batchWarranty.n - 1) + ' more' : '') + ': ' + esc(d.batchWarranty.date) + '.</span> <a class="link" data-batch-warranty="' + esc(d.batchWarranty.date) + '">Use it</a>' : '') + '</dd>' +
-      (r.model ? '<dt>Model</dt><dd>' + esc(r.model) + '</dd>' : '') +
-      '<dt>Device notes</dt><dd style="white-space:pre-wrap">' + esc(r.notes || '—') + ' <a class="link" data-edit="notes">edit</a></dd>' +
-      '<dt>Updated</dt><dd>' + (r.updated ? when(r.updated) : '<span class="mute">before ’Gansett</span>') + '</dd></dl></div>';
-    var deletedNote = d.deleted ? '<p class="warn">Deleted ' + dayOf(d.deleted.deleted) + (d.deleted.deletedBy ? ' by ' + esc(d.names[d.deleted.deletedBy] || d.deleted.deletedBy) : '') + ' (' + esc(d.deleted.reason) + '). Undelete puts the record back; it re-enrolls nothing.</p>' +
-      (d.deleted.lastKnown ? '<p class="help" id="lastKnown"><b>Last known when it was deleted:</b> ' + esc(d.deleted.lastKnown) + '</p>' : '') : '';
-    return back() + '<div class="title"><span class="serial-big" data-copy="' + esc(r.serial) + '">' + esc(r.serial) + '</span>' + statusChip(row) +
-      '<span class="mute">' + esc((g && g.model) || (d.live && d.live.model) || r.model || '') + '</span></div>' + deletedNote +
-      '<div class="actions" id="actions">' + buttons.join('') + '</div>' +
-      '<div class="grid"><div class="cards">' + rec + gcard + net + '</div>' + logColumn(d.log, d.names) + '</div>';
+    var banners = (d.deleted ? '<div class="banner acc">Deleted ' + dayOf(d.deleted.deleted) + (d.deleted.deletedBy ? ' by ' + esc(names[d.deleted.deletedBy] || d.deleted.deletedBy) : '') + ' (' + esc(d.deleted.reason) + '). Undelete puts the record back; it re-enrolls nothing.' +
+        (d.deleted.lastKnown ? '<p class="small" id="lastKnown" style="margin:6px 0 0"><b>Last known when it was deleted:</b> ' + esc(d.deleted.lastKnown) + '</p>' : '') + '</div>' : '') +
+      (rep ? '<div class="banner"><b>In repair</b>' + (rep[1] < today ? ' <b class="bad">overdue</b>' : '') + ': ' + esc(rep[4]) + '. Due back ' + esc(rep[1]) + (rep[2] ? '. IIQ ticket ' + esc(rep[2]) : '') + (rep[3] ? '. Repair loaner ' + deviceLink(rep[3]) : '') + '.</div>'
+        : lent ? '<div class="banner"><b>Lent</b> to ' + personLink(lent[1], names[lent[1]] || nameOf(lent[1])) + ' while ' + deviceLink(lent[2]) + ' is in repair. Due back ' + esc(lent[3]) + (lent[3] < today ? ' <b class="bad">overdue</b>' : '') + '.</div>' : '');
+    var recent = (d.log || [])[0];
+    if (recent && recent.tech !== BOOT.tech.email && Date.now() - Date.parse(recent.when) < 86400000) banners += '<div class="banner"><b>' + esc(names[recent.tech] || recent.tech) + '</b> changed this device ' + esc(ago(recent.when)) + ': ' + esc(recent.action) + '.</div>';
+    // the head: serial, school, role and number; model, kind and warranty; who has it
+    var model = (g && g.model) || (w && w.model) || r.model || (gc && gc.model) || (wc && wc.model) || '';
+    var kind = g || gc ? (/chromebox/i.test(model) ? 'Chromebox' : 'Chromebook') : w || wc ? 'Windows PC' : r.role === 'equipment' ? 'Equipment' : '';
+    var warranty = r.warrantyEnd ? 'warranty ' + (r.warrantyEnd < today ? 'ended ' : 'until ') + r.warrantyEnd : 'no warranty date';
+    var ownerName = p ? p.firstName + ' ' + p.lastName : names[r.person] || r.person;
+    var who = p ? 'Assigned to <b>' + personLink(r.person, ownerName) + '</b><br><span class="mute small">' + esc([r.person, p.secondId, p.school].filter(Boolean).join(' · ')) + (p.suspended ? ' · <span class="tag bad">account suspended</span>' : '') + '</span>'
+      : r.person && d.deleted ? '<span class="mute">Was assigned to ' + esc(ownerName) + '</span>'
+      : r.person ? 'Assigned to <b>' + personLink(r.person, ownerName) + '</b>' : '<span class="mute">Not assigned to anyone</span>';
+    var head = '<div class="va-head"><div><div class="row"><h1 class="serial serial-big" data-copy="' + esc(r.serial) + '">' + esc(r.serial) + '</h1><span class="chip sch">' + esc(r.school) + '</span>' +
+      '<span class="va-h-role">' + roleChip(r.role, r.number) + '</span>' + rowMarks(r.serial) + '</div>' +
+      '<div class="mute">' + [model ? '<span id="devModel">' + esc(model) + '</span>' : '', esc(kind), esc(warranty)].filter(Boolean).join(' · ') + '</div></div>' +
+      '<div class="va-person">' + who + '</div></div>';
+    // column 1: the master record, usage, PDQ
+    var n = v.net, netLoading = n === 'loading' || !n;
+    var lal = netLoading ? '<span class="shimmer"></span>' : n.seen ? esc(apRoom(n.ap) || n.network || 'the network') + '<br><span class="mute small">From Meraki, ' + when(n.lastSeen) + '</span>'
+      : n.seenBy && n.seenBy.length ? esc(n.seenBy[0].where || n.seenBy[0].source) + '<br><span class="mute small">From ' + esc(n.seenBy[0].source) + ', ' + when(n.seenBy[0].when) + '</span>' : '—';
+    var edit = function (f, title) { return '<button type="button" class="btn ghost" data-edit="' + f + '"' + (title ? ' title="' + title + '"' : '') + '>Edit</button>'; };
+    var rec = '<section class="card"><h3>Master record <span class="src">the record of who has it</span></h3><dl class="kv">' +
+      '<dt>School</dt><dd>' + esc(r.school) + '</dd><dd></dd>' +
+      '<dt>Device role</dt><dd>' + roleChip(r.role) + '</dd><dd></dd>' +
+      '<dt>Loaner/station no.</dt><dd>' + (r.number ? cp(r.number) : '—') + '</dd><dd></dd>' +
+      '<dt>Assigned user</dt><dd>' + (r.person ? personLink(r.person, ownerName) : 'Nobody') + '</dd><dd></dd>' +
+      '<dt>Room</dt><dd>' + (r.room ? esc(r.room) : d.roomRequired ? '<span class="bad" id="roomNeeded"><b>Needed</b></span> <span class="mute small">A ' + esc(d.roomRequired) + ' needs a room.</span>' : '—') + '</dd><dd>' + edit('room') + '</dd>' +
+      '<dt>Device notes</dt><dd class="pre">' + esc(r.notes || '—') + '</dd><dd>' + edit('notes') + '</dd>' +
+      '<dt>Warranty end</dt><dd>' + esc(r.warrantyEnd || '—') + ' · <a class="link" data-dell="' + esc(r.serial) + '">Check at Dell</a>' +
+        (d.batchWarranty ? '<br><span class="mute small">Same batch as ' + esc(d.batchWarranty.from) + (d.batchWarranty.n > 1 ? ' and ' + (d.batchWarranty.n - 1) + ' more' : '') + ': ' + esc(d.batchWarranty.date) + '.</span> <a class="link" data-batch-warranty="' + esc(d.batchWarranty.date) + '">Use it</a>' : '') + '</dd><dd>' + edit('warrantyEnd') + '</dd>' +
+      '<dt>Last active location</dt><dd>' + lal + '</dd><dd></dd>' +
+      '<dt>Updated</dt><dd>' + (r.updated ? when(r.updated) : '<span class="mute">before ’Gansett</span>') + '</dd><dd></dd></dl></section>';
+    var winUser = w ? w.latestUser : wc ? String(wc.lastUser || '').replace(/^.*\\/, '') : '';
+    var winSeen = w ? w.lastSeen : wc ? wc.lastSeen : '';
+    var usage = '<section class="card"><h3>Usage <span class="src">last 30 days</span></h3>' +
+      (w || (wc && !gc) ? '<p>PDQ: last user ' + esc(winUser ? 'NSS\\' + winUser : '–') + ', seen ' + esc(ago(winSeen) || 'never') + '. Windows sign-ins aren\'t counted as active days.</p>'
+        : usageStrip(d) + '<p style="margin-top:8px">' + usageLine(d) + '</p>') + '</section>';
+    var pdq = '';
+    if (w || wc) {
+      var host = w ? w.hostname : wc.hostname;
+      var sur = p && host && p.lastName ? (String(host).toUpperCase().indexOf(String(p.lastName).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5)) >= 0 ? '<span class="st ok">✓ surname matches ' + esc(p.lastName) + '</span>' : '<span class="st bad">surname doesn\'t match ' + esc(p.lastName) + '</span>') : '';
+      pdq = '<section class="card"><h3>PDQ <span class="src">Windows, read-only' + (w ? '' : ', last night’s copy') + '</span></h3><dl class="kv"><dt>Hostname</dt><dd>' + (host ? cp(host) : '–') + '</dd><dd>' + sur + '</dd>' +
+        '<dt>Model</dt><dd>' + esc((w ? w.model : wc.model) || '–') + '</dd><dd></dd><dt>Last user</dt><dd>' + esc(winUser ? 'NSS\\' + winUser : '–') + '</dd><dd></dd>' +
+        '<dt>Last seen</dt><dd>' + (winSeen ? when(winSeen) + ' <span class="mute small">' + esc(ago(winSeen)) + '</span>' : '–') + '</dd><dd></dd></dl></section>';
+    }
+    // column 2: GAdmin, Network
+    var G = g ? { src: 'live, last sync ' + ago(g.lastSync), ou: g.ou, au: g.annotatedUser, al: g.annotatedLocation, aid: g.assetId, notes: g.notes, status: g.status, users: g.recentUsers || (g.latestUser ? [g.latestUser] : []), aue: g.autoUpdate }
+      : d.live && d.live.system === 'error' && gc ? { src: 'last night’s copy, ' + ago(gc.lastSync) + ' sync', ou: gc.orgUnit, au: gc.annotatedUser, al: gc.annotatedLocation, aid: gc.assetId, notes: gc.notes, status: gc.status, users: gc.latestUser ? [gc.latestUser] : [], aue: gc.autoUpdate } : null;
+    var gst = function (have, want) {
+      if (want == null) return '';
+      if ((have || '') === (want || '')) return '<span class="st ok">✓</span>';
+      return '<span class="st bad differs" title="The tool will write: ' + esc(want || '(empty)') + '">' + (have ? 'differs' : 'unset') + '</span>';
+    };
+    var gRow = function (label, have, want, pre) { return '<dt>' + label + '</dt><dd' + (pre ? ' class="pre"' : '') + '>' + (have ? cp(have) : '–') + '</dd><dd>' + gst(have, want) + '</dd>'; };
+    var gcard = '<section class="card"><h3>GAdmin <span class="src">' + esc(G ? G.src : '') + '</span></h3>' + (G ? '<dl class="kv">' +
+        gRow('OU', G.ou, e.orgUnitPath) + gRow('Annotated user', G.au, e.annotatedUser) + gRow('Annotated location', G.al, e.annotatedLocation) + gRow('Asset ID', G.aid, e.annotatedAssetId) + gRow('Notes', G.notes, null, true) +
+        '<dt>Status</dt><dd>' + esc(G.status || '–') + '</dd><dd></dd>' +
+        '<dt>Recent users</dt><dd>' + (G.users.length ? G.users.slice(0, 4).map(function (x) { return personLink(x, names[x]); }).join(', ') : '<span class="mute">none reported</span>') + '</dd><dd></dd>' +
+        '<dt>AUE</dt><dd>' + esc(G.aue || '–') + '</dd><dd></dd></dl><p class="mute small">✓ = already what the tool writes. “Differs” and “unset” get rewritten on the next change.</p>' +
+        (d.waiting ? '<p class="banner">Google Admin waits: writes are off.</p>' : '')
+      : '<p class="mute">' + (d.live && d.live.system === 'error' ? 'Google Admin or PDQ did not answer. Try again in a minute.' : w || wc ? 'Windows PCs have no GAdmin record; see PDQ.' : 'No GAdmin record for this serial.') + '</p>') + '</section>';
+    var wifi = (n && !netLoading && n.wifiMac) || (gc && gc.wifiMac) || (wc && wc.mac) || '';
+    var wired = (n && !netLoading && n.ethernetMac) || (gc && gc.ethernetMac) || '';
+    var gip = n && n.gadminIp ? '<p class="small" style="margin-top:6px"><b>Google:</b> IP ' + cp(n.gadminIp) + ', reported at ' + when(n.gadminIpWhen) + '.</p>' : '';
+    var netBody = netLoading ? '<p><span class="shimmer"></span></p><p><span class="shimmer"></span></p>'
+      : n.failed && !n.seen ? '<p class="mute">Meraki did not answer.</p>'
+      : (n.otherSchool ? '<p class="banner">' + esc(n.otherSchool) + '</p>' : '') + (n.disagree ? '<p class="banner">' + esc(n.disagree) + '</p>' : '') +
+        (n.seen ? '<p class="net-big"><b>Last seen:</b> ' + esc(apRoom(n.ap) || n.network || 'the network') + ' at ' + when(n.lastSeen) + '</p><p class="small" style="margin-bottom:8px"><b>Meraki:</b> IP ' + cp(n.ip) + '</p>' + gip +
+            '<dl class="kv"><dt>Last seen</dt><dd>' + esc(ago(n.lastSeen)) + (n.network ? ', ' + esc(n.network) : '') + '</dd><dd></dd><dt>Where</dt><dd>' + (n.ssid ? esc(n.ssid) + ' via ' + esc(n.ap) : n.switchport ? 'Wired, switch port ' + esc(n.switchport) + ' (' + esc(n.ap) + ')' : esc(n.ap || '–')) + '</dd><dd></dd>' +
+            '<dt>IP</dt><dd>' + cp(n.ip) + ' <span class="mute small">as of ' + esc(ago(n.lastSeen)) + '</span></dd><dd></dd></dl>'
+          : '<p><b>Last seen:</b> ' + (n.asked ? 'Unknown to Meraki.' : 'no MAC to ask Meraki with.') + '</p>' + gip) +
+        (n.seenBy && n.seenBy.length && n.seenBy[0].source !== 'Meraki' ? '<p class="small"><b>Newest:</b> ' + esc(n.seenBy[0].source) + ' ' + when(n.seenBy[0].when) + (n.seenBy[0].where ? ' · ' + esc(n.seenBy[0].where) : '') + '</p>' : '') +
+        (n.macHint ? '<p class="mute small">' + esc(n.macHint) + '</p>' : '') + '<p class="mute small">Matched by MAC. The IP is shown, never stored.</p>';
+    var net = '<section class="card"><h3>Network <span class="src">Meraki, read-only</span></h3><dl class="kv"><dt>Wi-Fi MAC</dt><dd class="small">' + (wifi ? cp(wifi) : '–') + '</dd><dd></dd>' +
+      (wired ? '<dt>Wired MAC</dt><dd class="small">' + cp(wired) + '</dd><dd></dd>' : '') +
+      '<dt>Record MAC</dt><dd class="small">' + esc(r.mac || '–') + '</dd><dd>' + edit('mac', 'For a device no other system reports, so Meraki can be asked') + '</dd></dl>' + netBody + '</section>';
+    // column 3: the Log
+    var log = d.log || [];
+    var owned = r.role === 'assigned' && r.person;
+    var use = d.usage.slice().reverse().filter(function (x) { return !(owned && x.user === r.person); });
+    var assigns = assignEvents(log, names), repairs = repairEvents(log, names);
+    var logCard = '<aside class="card prof-log log"><div class="plog-in"><h3>Log <span class="src">this device</span></h3>' + logTabs([
+      { k: 'changes', label: 'Changes', n: byTx(log).length, cap: 'Changes made through ’Gansett to this device (assign, swap, number, edit, delete), newest first, with who made them. Undo puts one back.', html: changeList(log, names) },
+      { k: 'assign', label: 'Assigned', n: assigns.length, html: evList(assigns, 'No assignment through ’Gansett yet.') },
+      { k: 'repair', label: 'Repairs', n: repairs.length, html: evList(repairs, 'No repairs.') },
+      { k: 'use', label: 'Use', n: use.length, html: evList(use.map(function (x) {
+        return { when: shortDay(x.date), cls: owned ? 'ev-other' : '', html: personLink(x.user, names[x.user]) + ', ' + hrs(x.minutes) };
+      }), owned ? 'Only its assigned person used it in 30 days.' : 'No sign-ins in 30 days.') }
+    ]) + '</div></aside>';
+    return lookBar() + banners + head + '<div class="va-acts" id="actions">' + buttons.join('') + '</div>' +
+      '<div class="prof prof-p prof-d"><div class="pp-stack">' + rec + usage + pdq + '</div><div class="pp-stack">' + gcard + net + '</div>' + logCard + '</div>';
   }
   function listRowOf(d) {
     var r = d.record, p = d.person;
@@ -555,32 +992,78 @@
   }
 
   // --- user page ----------------------------------------------------------------------
+  // A row of small dots for one device: a day of the last 30 each, this user's own days in blue, someone else's in pink.
+  function miniUse(serial, email, rows, today, names) {
+    var by = {};
+    rows.forEach(function (x) { if (x.serial === serial) by[x.date] = x; });
+    var n = Object.keys(by).length;
+    var dots = window30(today).map(function (day) {
+      var x = by[day];
+      if (!x) return '<i class="' + (weekend(day) ? 'we' : '') + '" title="' + shortDay(day) + ': not used"></i>';
+      return '<i class="' + (x.user === email ? 'p1' : 'p2') + '" title="' + esc(shortDay(day) + ': ' + (x.user === email ? 'the assigned user' : names[x.user] || x.user) + ', ' + hrs(x.minutes)) + '"></i>';
+    }).join('');
+    return '<div class="co-use"><span class="lab">Usage:</span><span class="mdots" aria-label="Usage, last 30 days">' + dots + '</span><span class="small mute">' + n + '/30 days used</span></div>';
+  }
+  var LOANER_ROLES = ['spare', 'library loaner', 'repair loaner', 'sub loaner', 'staff loaner'];
+  function useGroup(role) { return role === 'assigned' ? 'assigned' : LOANER_ROLES.indexOf(role) >= 0 ? 'loaner' : 'station'; }
   function userPage() {
     var v = S.view, d = v.data;
-    if (!d) return back() + '<h2>' + esc(v.key) + '</h2><p><span class="shimmer"></span></p>';
-    var p = d.person;
-    var g = d.google || {};
-    var devs = d.devices.length ? d.devices.map(function (x) {
-      return '<div class="card" style="margin-bottom:8px"><div class="title"><a class="link serial-big" style="font-size:20px" data-device="' + esc(x.serial) + '">' + esc(x.serial) + '</a>' +
-        '<span class="mute">' + esc(shortModel(x.model)) + '</span> ' + statusChip(x) + '</div><div class="actions" style="margin:6px 0 0">' +
-        '<button class="btn" data-ua="swapout" data-serial="' + esc(x.serial) + '">Swap out…</button>' +
+    if (!d) return lookBar() + '<div class="va-head"><div><h1>' + esc(v.key) + '</h1></div></div><p><span class="shimmer"></span></p>';
+    var p = d.person, g = d.google || {}, names = d.names || {}, email = p.email, today = d.today || new Date().toISOString().slice(0, 10);
+    var name = p.firstName + ' ' + p.lastName, staff = p.role === 'staff';
+    var log = d.log || [];
+    var since = function (serial) {
+      var r = log.filter(function (x) { return x.serial === serial && x.field === 'person' && x['new'] === email && x.system !== 'GAdmin'; })[0];
+      return r ? 'since ' + day(r.when) : '<span title="Assigned before ’Gansett kept a date, so there is none to show">assigned date unknown</span>';
+    };
+    var devs = d.devices.length ? '<div class="co-list">' + d.devices.map(function (x) {
+      return '<div class="co-row"><div class="co-id"><div class="co-ser"><a class="link" data-device="' + esc(x.serial) + '">' + esc(x.serial) + '</a><span class="co-since small mute">' + since(x.serial) + '</span></div>' +
+        '<div class="co-meta">' + statusChip(x) + (x.inRepair ? '<span class="tag bad">in repair</span>' : '') + '<span class="small nw">' + esc(shortModel(x.model)) + '</span></div></div>' +
+        '<div class="co-acts"><button class="btn" data-ua="swapout" data-serial="' + esc(x.serial) + '">Swap out…</button>' +
+        '<button class="btn" data-ua="reassign" data-serial="' + esc(x.serial) + '">Reassign…</button>' +
         '<button class="btn" data-ua="unassign" data-serial="' + esc(x.serial) + '">Unassign</button>' +
         '<button class="btn danger" data-ua="delete" data-serial="' + esc(x.serial) + '">Delete…</button></div>' +
-        '<div class="help" style="margin-top:4px">Last active ' + esc(x.lastActive || '—') + (x.lastActiveFrom ? ' (' + esc(x.lastActiveFrom) + ')' : '') + '</div></div>';
-    }).join('') : '<p class="mute">No device assigned.</p>';
+        miniUse(x.serial, email, d.deviceUse || [], today, names) + '</div>';
+    }).join('') + '</div>' : '<p class="mute">No assigned device.</p>';
+    var checkedOut = '<section class="card co"><h3>Checked-out devices <span class="src">master record</span></h3>' + devs +
+      '<div class="co-foot"><button class="btn" data-ua="assignmore">Assign another device +</button></div></section>';
+    var dayN = function (iso) { return Math.round((Date.parse(today) - Date.parse(String(iso).slice(0, 10))) / 86400000); };
+    var agoDays = function (iso) { var k = dayN(iso); return k <= 0 ? 'today' : k === 1 ? 'yesterday' : k + ' days ago'; };
     var ouDiff = g.orgUnit && d.expectedOu && g.orgUnit !== d.expectedOu;
-    return back() + '<div class="title"><h2 data-copy="' + esc(p.firstName + ' ' + p.lastName) + '">' + esc(p.firstName + ' ' + p.lastName) + '</h2>' +
-      '<span class="chip sch">' + esc(p.school) + '</span><span class="mute">' + esc(p.role === 'staff' ? 'Staff' : 'Grade ' + p.grade) + '</span></div>' +
-      '<div class="grid"><div><div class="card" style="margin-bottom:14px"><h3>Checked-out devices</h3>' + devs +
-      '<button class="btn pri" data-ua="assignmore">Assign another device +</button></div>' +
-      '<div class="card"><h3>Google admin user info</h3><dl>' +
-      '<dt>Email</dt><dd>' + cp(p.email) + '</dd><dt>' + (p.role === 'staff' ? 'Staff ID' : 'Student number') + '</dt><dd>' + cp(p.secondId || '—') + '</dd>' +
-      '<dt>Grade</dt><dd>' + esc(p.grade || (p.role === 'staff' ? 'Staff' : '—')) + (d.gradeSource ? ' <span class="mute">from ' + esc(d.gradeSource) + '</span>' : '') + '</dd>' +
-      '<dt>OU</dt><dd>' + (g.error ? '<span class="mute">Google Admin did not answer</span>' : cp(g.orgUnit || '—')) + (ouDiff ? '<span class="differs">expected ' + esc(d.expectedOu) + '</span>' : '') + '</dd>' +
-      '<dt>Last sign-in</dt><dd>' + when(g.lastLogin) + '</dd><dt>Account made</dt><dd>' + day(g.created) + '</dd>' +
-      '<dt>Status</dt><dd>' + (g.suspended || p.suspended ? '<span class="bad">Suspended</span>' : 'Active') + '</dd>' +
-      '<dt>Latest user on</dt><dd>' + (d.latestUserOn.length ? d.latestUserOn.map(deviceLink).join(', ') : '<span class="mute">—</span>') + '</dd></dl></div></div>' +
-      logColumn(d.log, d.names) + '</div>';
+    var kv = function (rows) { return '<dl class="kv">' + rows.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd><dd></dd>'; }).join('') + '</dl>'; };
+    var g1 = [['Name', esc(name)], ['Email', cp(email)], ['Account type', staff ? 'Staff' : 'Student'], ['School', esc(p.school) + (d.schoolSource ? ' <span class="mute small">from ' + esc(d.schoolSource) + '</span>' : '')],
+      [staff ? 'Staff number' : 'Student number', cp(p.secondId || '—')]]
+      .concat(staff ? [] : [['Grade', esc(p.grade || '—') + (d.gradeSource ? ' <span class="mute small">from ' + esc(d.gradeSource) + '</span>' : '')]])
+      .concat([['Status', g.suspended || p.suspended ? '<span class="tag bad">Suspended</span>' : 'Active']]);
+    var g2 = [['OU', g.error ? '<span class="mute">Google Admin did not answer</span>' : cp(g.orgUnit || '—') + (g.orgUnit ? ' ' + (ouDiff ? '<span class="st bad differs" title="The tool expects ' + esc(d.expectedOu) + '">differs</span>' : '<span class="st ok">✓ matches</span>') : '')],
+      ['Last sign-in', g.lastLogin ? when(g.lastLogin) + ' <span class="mute small">' + agoDays(g.lastLogin) + '</span>' : 'never'],
+      ['Account made', g.created ? day(g.created) + ' <span class="mute small">' + (dayN(g.created) / 365).toFixed(1) + ' years ago</span>' : '—'],
+      ['Signed in on', d.latestUserOn.length ? d.latestUserOn.slice(0, 6).map(deviceLink).join(', ') + (d.latestUserOn.length > 6 ? ' +' + (d.latestUserOn.length - 6) : '') : '<span class="mute">no Chromebook reports them</span>'],
+      ['Assigned devices', d.devices.length ? d.devices.length + ' <span class="mute small">(' + d.devices.map(function (x) { return esc(x.serial); }).join(', ') + ')</span>' : '0']];
+    var google = '<section class="card"><h3>Google admin user info <span class="src">Google Admin now</span></h3><div class="g2">' + kv(g1) + kv(g2) + '</div></section>';
+    // the Log's Use tab: the devices they used, by group
+    var use = d.use || [];
+    var groups = [['assigned', 'Assigned devices', 'No use of assigned devices in 30 days.'], ['loaner', 'Loaners and spares', 'No loaner or spare use in 30 days.'], ['station', 'Stations and kiosks', 'No station or kiosk use in 30 days.']];
+    var useHtml = '<p class="small mute ltab-cap">Last 30 days, by device. Red rows are another user’s assigned device.</p>' + groups.map(function (gr) {
+      var rows = use.filter(function (u) { return useGroup(u.role) === gr[0]; });
+      return '<h4 class="ugh">' + gr[1] + '</h4>' + (rows.length ? '<table><thead><tr><th>Device</th><th>Days</th><th>Time</th><th>Last used</th></tr></thead><tbody>' + rows.map(function (u) {
+        var other = gr[0] === 'assigned' && u.person && u.person !== email;
+        return '<tr class="' + (other ? 'use-other' : '') + '"><td>' + deviceLink(u.serial) + '<br><span class="small ' + (other ? '' : 'mute') + '">' +
+          (u.person === email ? 'theirs' : other ? 'assigned to ' + personLink(u.person, names[u.person]) : esc((ROLE_WORDS[u.role] || u.role || 'not in the record') + (u.number ? ' ' + u.number : ''))) +
+          '</span></td><td>' + u.days + '</td><td class="nowrap">' + hrs(u.minutes) + '</td><td class="nowrap small">' + esc(u.last) + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="mute small">' + gr[2] + '</p>');
+    }).join('');
+    var repairs = repairEvents(log, names);
+    var logCard = '<aside class="card prof-log log"><div class="plog-in"><h3>Log <span class="src">this user and their devices</span></h3>' + logTabs([
+      { k: 'assign', label: 'Assigned', n: byTx(log).length, cap: 'Every change made through ’Gansett to this user or their devices (assign, swap, number, edit, delete), newest first. Undo puts one back.', html: changeList(log, names) },
+      { k: 'use', label: 'Use', n: use.length, html: useHtml },
+      { k: 'repair', label: 'Repairs', n: repairs.length, html: evList(repairs, 'No repairs.') }
+    ]) + '</div></aside>';
+    return lookBar() + '<div class="va-head"><div><div class="row"><h1 data-copy="' + esc(name) + '">' + esc(name) + '</h1>' +
+      '<span class="role ' + (staff ? 'r-staff' : 'r-assigned') + '">' + esc(staff ? 'Staff, ' + p.school : 'Grade ' + p.grade + ', ' + p.school) + '</span>' +
+      (p.suspended || g.suspended ? '<span class="tag bad">account suspended</span>' : '') + (p.transition ? '<span class="tag">transition</span>' : '') + '</div>' +
+      '<div class="mute">' + esc(email) + (staff ? '' : ' · student number ' + esc(p.secondId || '—')) + '</div></div></div>' +
+      '<div class="prof prof-p"><div class="pp-stack">' + checkedOut + google + '</div>' + logCard + '</div>';
   }
 
   // --- pickers and dialogs ----------------------------------------------------------
@@ -780,6 +1263,9 @@
     var p = S.view.data.person, name = p.firstName + ' ' + p.lastName;
     if (kind === 'unassign') return act(btn, 'Unassigned', function () { return run('unassignDevice', serial, { seen: seen([serial]) }); }, 'unassign');
     if (kind === 'delete') return deleteDialog(serial, btn);
+    if (kind === 'reassign') return picker('Reassign ' + serial, 'Pick the user who gets this device instead of ' + name + '.', peopleItems().filter(function (it) { return it.p.email !== p.email; }), personRow, function (it) {
+      act(btn, 'Assigned to ' + it.p.name.split(' ')[0], function () { return run('assignDevice', serial, it.p.email, { seen: seen([serial]) }); }, 'reassign');
+    });
     if (kind === 'assignmore') return picker('Assign a device to ' + name, 'Spares at ' + p.school + ' come first.', deviceItems(p.school, true).filter(function (it) { return it.d.person !== p.email; }), deviceRow, function (it) {
       var go = function () { act(btn, 'Assigned ' + it.d.serial, function () { return run('assignDevice', it.d.serial, p.email, { seen: seen([it.d.serial]) }); }, 'assign'); };
       if (it.spare) return go();
@@ -1495,6 +1981,9 @@
   document.addEventListener('click', function (ev) {
     var t = ev.target;
     var el;
+    if (!t.closest('.va-lookwrap')) { var acw = $('ac'); if (acw) acw.innerHTML = ''; }
+    if ((el = t.closest('[data-ac]'))) { openKey(el.getAttribute('data-ac')); return; }
+    if ((el = t.closest('[data-ltab]'))) { S.ltab = el.getAttribute('data-ltab'); render(); return; }
     if ((el = t.closest('[data-tab]'))) {
       flushPending(); S.tab = el.getAttribute('data-tab'); S.view = null; render();
       if (S.tab === 'log') loadLog();
@@ -1808,6 +2297,7 @@
   });
   document.addEventListener('input', function (ev) {
     if (ev.target.id === 'q') { S.q = ev.target.value; S.showAll = false; renderResults(); }
+    if (ev.target.id === 'look') { loadAll(); drawAc(); }
     if (ev.target.id === 'bser') S.bulk.text = ev.target.value;
     if (ev.target.id === 'bval') S.bulk.draft = ev.target.value;
     if (ev.target.id === 'auditq') { S.auditQ = ev.target.value; var ap = ev.target.selectionStart; render(); var ab = $('auditq'); ab.focus(); ab.setSelectionRange(ap, ap); }
@@ -1824,14 +2314,11 @@
     if (ev.target.id === 'school') { S.school = ev.target.value; S.list = null; S.audit = null; render(); loadList(); if (S.tab === 'audit') loadAudit(); }
   });
   document.addEventListener('keydown', function (ev) {
-    if (ev.target.id !== 'q' || ev.key !== 'Enter') return;
-    var rows = filtered();
-    var people = matchPeople(S.q);
-    if (rows.length === 1) openView('device', rows[0].serial);
-    else if (!rows.length && people.length === 1) openView('user', people[0].email);
-    else if (people.length === 1 && rows.every(function (d) { return d.person === people[0].email; })) openView('user', people[0].email);
-    else if (!rows.length && !people.length && filteredDeleted().length === 1) openView('device', filteredDeleted()[0].serial);
-    else if (!rows.length && !people.length) elsewhere(S.q);
+    if (ev.target.id === 'q' && ev.key === 'Enter') searchEnter();
+    if (ev.target.id === 'look') {
+      if (ev.key === 'Escape') { var acw = $('ac'); if (acw) acw.innerHTML = ''; }
+      if (ev.key === 'Enter') { ev.preventDefault(); var v = ev.target.value; $('ac').innerHTML = ''; lookFor(v); }
+    }
   });
   // A scanned serial at another school, or a deleted one: ask the server before saying no.
   function elsewhere(q) {
@@ -1843,7 +2330,6 @@
   }
   window.addEventListener('beforeunload', function () { if (S.pending) { clearTimeout(S.pending.timer); commit(S.pending); } });
 
-  $('who').textContent = (BOOT.tech.admin ? 'Admin · ' : '') + BOOT.tech.email + (BOOT.services === 'fake' ? ' · test copy (fake services)' : '');
   render();
   loadList().then(function () {
     if (!BOOT.q) return;
