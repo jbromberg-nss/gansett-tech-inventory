@@ -186,7 +186,7 @@
   pre.report { white-space: pre-wrap; background: #1a1a1a; border: 1px solid var(--rule); padding: 10px; border-radius: 6px; font-size: 12.5px; }
   /* Management and About, as the demo's: Red Hat type, a heading, pill sub-tabs, one card, and a Save bar under it.
      Everything here is scoped to .mg and .about so the other tabs keep their own look. */
-  .mg, .about { font: 16.5px/1.5 "Red Hat Text", system-ui, sans-serif; max-width: calc(40vw + 792px); margin: 0 auto; padding-top: 2px; }
+  .mg, .about { font: 16.5px/1.5 "Red Hat Text", system-ui, sans-serif; max-width: calc(40vw + 792px); margin: 0 auto; padding: 2px max(2vw, 12px) 0; }
   .mg h1, .about h1 { font: 700 clamp(26px, 3vw, 34px)/1.15 "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; margin: 0 0 12px; }
   .about h2 { font: 700 22px/1.15 "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; }
   .mg h3, .about h3 { font: 700 17.5px/1.15 "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; color: var(--ink); margin: 20px 0 6px; }
@@ -208,8 +208,10 @@
   .mg .btn.ghost:hover { color: var(--ink); border-color: var(--rule); }
   .mg .btn.x { min-height: 34px; padding: 2px 10px; }
   .mg input[type=text], .mg input[type=number], .mg input[type=month], .mg input[type=search], .mg select, .mg textarea { font-size: 17.5px; padding: 9px 12px; min-height: 42px; border-radius: 6px; background: var(--panel); }
+  .mg input[type=number], .mg input[type=month] { color: var(--ink); border: 1px solid var(--rule); color-scheme: dark; }
   .mg input[type=number] { width: 6em; }
   .mg td input[type=number], .mg td select { font-size: 16px; min-height: 36px; padding: 5px 8px; }
+  .mg td input[type=number] { width: 4.8em; }
   .mg input[type=checkbox], .mg input[type=radio] { width: 18px; height: 18px; vertical-align: -3px; accent-color: var(--link); }
   .mg table, .about table { font-size: 16.5px; }
   .mg th, .about th { font-size: 14.5px; padding: 6px 14px 6px 8px; cursor: default; }
@@ -234,6 +236,7 @@
   .mg .copies td:last-child .btn { margin-left: 6px; }
   /* The Save bar under a Management card (demo round 31): it stays in view while the card scrolls. */
   .mgmt-save { position: sticky; bottom: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; z-index: 5; }
+  .about { max-width: 960px; }
   .about .lead { font-size: 18.5px; line-height: 1.5; margin: 0 0 6px; }
   .about .card { margin: 14px 0; }
   .about .card h2 { margin: 0 0 8px; }
