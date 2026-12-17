@@ -921,7 +921,11 @@
       // wide; a shorter cut (the page's own behaviour, full text on hover) brings it to about 1300 px.
       var st = document.createElement('style'); st.textContent = '.facts { max-width: 280px; }'; document.head.appendChild(st);
       $('[data-tab=audit]').click();
-      return waitFor('findings', function () { return $$('[data-fix]').length; }).then(function () { chooseSchool('NPS'); return waitFor('NPS findings', function () { return $$('[data-fix]').length; }); });
+      return waitFor('findings', function () { return $$('[data-fix]').length; }).then(function () { chooseSchool('NPS'); return waitFor('NPS findings', function () { return $$('[data-fix]').length; }); }).then(function () {
+        // &aq=<text> types it into the Audit search box (for app-vs-demo comparisons of the same findings)
+        var aq = (/[?&]aq=([^&]+)/.exec(location.search) || [])[1]; if (!aq) return;
+        var box = $('#auditq'); box.value = decodeURIComponent(aq); box.dispatchEvent(new Event('input', { bubbles: true })); return wait(300);
+      });
     },
     log: function () {
       $('[data-tab=log]').click();
