@@ -3,6 +3,9 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   /* Look from the T09 demo (Jake, rounds 1, 10, 31): very dark grey, lighter grey boxes,
      light-blue school chips, soft orange main button, one colour per device role. */
@@ -14,12 +17,15 @@
   body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
   a, .link { color: var(--link); text-decoration: none; cursor: pointer; }
   a:hover, .link:hover { text-decoration: underline; }
-  header { display: flex; align-items: center; gap: 14px; padding: 8px 24px; background: #1e1e1e; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
-  header h1 { font-size: 17px; margin: 0; white-space: nowrap; }
-  nav { display: flex; gap: 4px; }
-  nav button { border: 0; background: none; padding: 6px 12px; border-radius: 6px; font: inherit; color: var(--mute); cursor: pointer; }
-  nav button.on { background: var(--soft); color: var(--ink); font-weight: 600; }
-  .who { margin-left: auto; font-size: 13px; color: var(--mute); white-space: nowrap; }
+  /* The top bar, as the demo's: dark band, the name in Red Hat Display, a white pill on the open tab, who is signed in on the right. */
+  header { display: flex; align-items: center; gap: 16px; padding: 10px max(2vw, 12px); background: #1e1e1e; color: #fff; flex-wrap: wrap; font-family: "Red Hat Text", system-ui, sans-serif; }
+  header h1 { font: 700 17px "Red Hat Display", system-ui, sans-serif; margin: 0; white-space: nowrap; }
+  nav { display: flex; gap: 2px; flex-wrap: wrap; }
+  nav button { border: 0; background: transparent; padding: 8px 14px; min-height: 38px; border-radius: 6px; font: inherit; font-size: 16.5px; color: #c4c4c4; cursor: pointer; white-space: nowrap; }
+  nav button.on { background: #fff; color: #151515; font-weight: 600; }
+  nav .tag.fix { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 4px; padding: 1px 6px; background: #3a1029; color: #ff5c93; }
+  .who { margin-left: auto; font-size: 14.5px; color: #c4c4c4; white-space: nowrap; text-align: right; line-height: 1.35; }
+  .who .small { font-size: 13px; }
   main { padding: 16px 24px 80px; }
   h2 { font-size: 20px; margin: 4px 0 8px; }
   h3 { font-size: 15px; margin: 0 0 8px; color: var(--mute); font-weight: 600; text-transform: none; }
@@ -121,6 +127,64 @@
   .sellist td { padding-top: 4px; padding-bottom: 4px; }
   .btn.x { padding: 1px 9px; }
   pre.report { white-space: pre-wrap; background: #1a1a1a; border: 1px solid var(--rule); padding: 10px; border-radius: 6px; font-size: 12.5px; }
+  /* Management and About, as the demo's: Red Hat type, a heading, pill sub-tabs, one card, and a Save bar under it.
+     Everything here is scoped to .mg and .about so the other tabs keep their own look. */
+  .mg, .about { font: 16.5px/1.5 "Red Hat Text", system-ui, sans-serif; max-width: calc(40vw + 792px); margin: 0 auto; padding-top: 2px; }
+  .mg h1, .about h1 { font: 700 clamp(26px, 3vw, 34px)/1.15 "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; margin: 0 0 12px; }
+  .about h2 { font: 700 22px/1.15 "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; }
+  .mg h3, .about h3 { font: 700 17.5px/1.15 "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; color: var(--ink); margin: 20px 0 6px; }
+  .mg .card > h3:first-child, .mg .card > .mg-sec:first-child > h3:first-child { margin-top: 0; }
+  .mg p { margin: 0 0 8px; }
+  .mg .help, .mg .small, .about .small { font-size: 14.5px; }
+  .mg .help { color: var(--mute); margin: 0 0 8px; }
+  .mg .sub { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .mg .card, .about .card { border-radius: 10px; padding: 14px 16px; }
+  .mg button.chip, .mg .sub button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 3px 10px; font-size: 14.5px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); color: var(--ink); max-width: none; white-space: nowrap; }
+  .mg button.chip:hover, .mg .sub button:hover { border-color: var(--mute); }
+  .mg button.chip.on, .mg .sub button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .mg button.chip:disabled { opacity: .45; cursor: default; }
+  .mg .chip .cnt { opacity: .7; font-size: 13px; margin: 0; }
+  .mg .btn { background: var(--panel); border-color: var(--rule); padding: 8px 14px; min-height: 40px; font-size: 16.5px; }
+  .mg .btn:hover { border-color: var(--mute); }
+  .mg .btn.pri { background: var(--pri); border-color: var(--pri); color: var(--pri-ink); }
+  .mg .btn.ghost { background: transparent; border-color: transparent; color: var(--mute); }
+  .mg .btn.ghost:hover { color: var(--ink); border-color: var(--rule); }
+  .mg .btn.x { min-height: 34px; padding: 2px 10px; }
+  .mg input[type=text], .mg input[type=number], .mg input[type=month], .mg input[type=search], .mg select, .mg textarea { font-size: 17.5px; padding: 9px 12px; min-height: 42px; border-radius: 6px; background: var(--panel); }
+  .mg input[type=number] { width: 6em; }
+  .mg td input[type=number], .mg td select { font-size: 16px; min-height: 36px; padding: 5px 8px; }
+  .mg input[type=checkbox], .mg input[type=radio] { width: 18px; height: 18px; vertical-align: -3px; accent-color: var(--link); }
+  .mg table, .about table { font-size: 16.5px; }
+  .mg th, .about th { font-size: 14.5px; padding: 6px 14px 6px 8px; cursor: default; }
+  .mg td, .about td { padding: 7px 14px 7px 8px; }
+  .mg tbody tr:hover { background: transparent; }
+  .mg .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .mg .scroll, .about .scroll { overflow-x: auto; }
+  .mg .st.ok { color: var(--ok); } .mg .st.bad { color: var(--bad); }
+  .mg .warn-t { color: #f0a040; }
+  .mg .tag { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 4px; padding: 1px 6px; background: var(--soft); color: var(--mute); white-space: nowrap; }
+  .mg .tag.bad { background: #3a1029; color: var(--bad); }
+  .mg .banner { border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; background: #33230f; color: var(--ink); border: 1px solid rgba(255, 179, 102, .35); }
+  .mg .warn-note { margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: #33230f; color: var(--ink); border: 1px solid var(--rule); }
+  .mg .nowrap { white-space: nowrap; }
+  .mg .selrow { gap: 6px; margin: 5px 0; }
+  .mg .selrow .lab { min-width: 64px; font-size: 14.5px; }
+  .mg .sellist { max-height: 320px; border: 0; padding: 0; margin-top: 6px; }
+  .mg .flags td { vertical-align: top; }
+  .mg .flag-off td:not(:first-child) { opacity: .5; }
+  .mg .flag-d { display: flex; gap: 10px; align-items: flex-start; }
+  .mg .flag-d .lvl { flex: none; min-width: 26px; height: 26px; line-height: 24px; padding: 0 3px; font-size: 13px; margin-top: 1px; }
+  .mg .copies td:last-child .btn { margin-left: 6px; }
+  /* The Save bar under a Management card (demo round 31): it stays in view while the card scrolls. */
+  .mgmt-save { position: sticky; bottom: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; z-index: 5; }
+  .about .lead { font-size: 18.5px; line-height: 1.5; margin: 0 0 6px; }
+  .about .card { margin: 14px 0; }
+  .about .card h2 { margin: 0 0 8px; }
+  .about .card h3 { margin: 14px 0 4px; }
+  .about ul, .about ol { margin: 6px 0; padding-left: 22px; line-height: 1.5; }
+  .about li { margin: 5px 0; }
+  .about td { vertical-align: top; line-height: 1.45; }
+  .about-ask { border-color: rgba(255, 92, 147, .45); }
   @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -139,7 +203,7 @@
   'use strict';
   var TABS = [
     { id: 'search', name: 'Search' }, { id: 'audit', name: 'Audit' },
-    { id: 'management', name: 'Management', admin: true }, { id: 'log', name: 'Log' }
+    { id: 'management', name: 'Management', admin: true }, { id: 'log', name: 'Log' }, { id: 'about', name: 'About' }
   ];
   var GROUPS = [['all', 'All'], ['laptops', 'Laptops'], ['desktops', 'Desktops'], ['kiosks', 'Kiosks'], ['equipment', 'Equipment']];
   // Default columns per device group (T09 round 22). Serial always shows.
@@ -316,17 +380,32 @@
   }
 
   // --- tabs -------------------------------------------------------------------------
-  function renderTabs() {
-    $('tabs').innerHTML = TABS.filter(function (t) { return !t.admin || BOOT.tech.admin; }).map(function (t) {
-      return '<button type="button" data-tab="' + t.id + '" class="' + (t.id === S.tab ? 'on' : '') + '">' + t.name + '</button>';
-    }).join('');
+  // The Audit tab carries the count of open Fix findings at the chosen school, as in the demo.
+  /** @return {number} open, unhidden Fix findings in the loaded Audit (0 until it loads) */
+  function fixCount() {
+    return S.audit ? S.audit.findings.filter(function (f) { return f.level === 'fix' && !f.hidden; }).length : 0;
   }
+  function renderTabs() {
+    var n = fixCount();
+    $('tabs').innerHTML = TABS.filter(function (t) { return !t.admin || BOOT.tech.admin; }).map(function (t) {
+      return '<button type="button" data-tab="' + t.id + '" class="' + (t.id === S.tab ? 'on' : '') + '">' + t.name +
+        (t.id === 'audit' && n ? ' <span class="tag fix" title="Open Fix findings at ' + esc(S.school) + '">' + n + '</span>' : '') + '</button>';
+    }).join('');
+    // Who is signed in: the name once the user list has it (the email until then), admin, and a test copy says so.
+    $('who').innerHTML = esc(nameOf(BOOT.tech.email)) + (BOOT.tech.admin ? ' · admin' : '') +
+      (BOOT.services === 'fake' ? '<br><span class="small">test copy (fake services)</span>' : '');
+  }
+  // The name and the Fix count arrive with the device list and the Audit, so the bar is drawn again when either loads.
+  var loadListPlain = loadList, loadAuditPlain = loadAudit;
+  loadList = function () { return loadListPlain().then(function (v) { renderTabs(); return v; }); };
+  loadAudit = function (quiet) { return loadAuditPlain(quiet).then(function (v) { renderTabs(); return v; }); };
   function render() {
     renderTabs();
     var m = $('main');
     if (S.tab === 'search') m.innerHTML = S.view ? (S.view.kind === 'device' ? devicePage() : userPage()) : searchPage();
     else if (S.tab === 'audit') m.innerHTML = auditPage();
     else if (S.tab === 'log') m.innerHTML = logPage();
+    else if (S.tab === 'about') m.innerHTML = aboutPage();
     else m.innerHTML = mgmtPage();
     if (S.tab === 'search' && !S.view) { var q = $('q'); if (q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
     if (S.view && S.view.kind === 'device' && S.view.data && !S.view.net) loadNetwork(S.view.key);
@@ -1843,7 +1922,6 @@
   }
   window.addEventListener('beforeunload', function () { if (S.pending) { clearTimeout(S.pending.timer); commit(S.pending); } });
 
-  $('who').textContent = (BOOT.tech.admin ? 'Admin · ' : '') + BOOT.tech.email + (BOOT.services === 'fake' ? ' · test copy (fake services)' : '');
   render();
   loadList().then(function () {
     if (!BOOT.q) return;

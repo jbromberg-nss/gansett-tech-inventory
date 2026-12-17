@@ -903,6 +903,12 @@
         return waitFor('network card loaded', function () { return $$('.card').some(function (c) { var h = c.querySelector('h3'); return h && h.textContent === 'Network' && !c.querySelector('.shimmer'); }); });
       }).then(function () { dropCards(['Network']); return wait(600); }).then(function () { dropCards(['Network']); });
     },
+    // ?selftest=shot-mgmt&sub=<status|techs|...>: any Management page as it first opens.
+    mgmt: function () {
+      var sub = (/[?&]sub=([a-z]+)/.exec(location.search) || [])[1] || 'status';
+      return openManagement(sub).then(function () { return waitFor(sub + ' loaded', function () { return !$('main .shimmer'); }, 20000); });
+    },
+    about: function () { $('[data-tab=about]').click(); return waitFor('about', function () { return $('#about'); }); },
     flags: function () { return openManagement('flags').then(function () { return waitFor('flags', function () { return $$('[data-flag-on]').length; }); }); },
     exports: function () { return openManagement('exports').then(function () { return waitFor('exports', function () { return $('[data-exports-save]'); }); }); },
     archive: function () {
