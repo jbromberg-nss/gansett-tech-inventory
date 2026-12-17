@@ -14,17 +14,24 @@
     --warn: #ffb366; --link: #9db4ff; --chk: #e9c95a; --chk-ink: #231a00;
     --r-assigned: #3f6b4c; --r-staff: #2c5a3a; --r-library: #d9d9d9; --r-repair: #b8433c; --r-kiosk: #a9c8ee; --r-lab: #5b4a86; --r-other: #555; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  /* Type from the demo: Red Hat Text at 16.5px, headings in Red Hat Display. */
+  body { margin: 0; font: 16.5px/1.5 "Red Hat Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  h1, h2, h3 { font-family: "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; }
   a, .link { color: var(--link); text-decoration: none; cursor: pointer; }
   a:hover, .link:hover { text-decoration: underline; }
-  header { display: flex; align-items: center; gap: 14px; padding: 8px 24px; background: #1e1e1e; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
-  header h1 { font-size: 17px; margin: 0; white-space: nowrap; }
-  nav { display: flex; gap: 4px; }
-  nav button { border: 0; background: none; padding: 6px 12px; border-radius: 6px; font: inherit; color: var(--mute); cursor: pointer; }
-  nav button.on { background: var(--soft); color: var(--ink); font-weight: 600; }
-  .who { margin-left: auto; font-size: 13px; color: var(--mute); white-space: nowrap; }
+  /* The top bar, as the demo's: dark band, the name in Red Hat Display, a white pill on the open tab, who is signed in on the right. */
+  header { display: flex; align-items: center; gap: 16px; padding: 10px max(2vw, 12px); background: #1e1e1e; color: #fff; flex-wrap: wrap; font-family: "Red Hat Text", system-ui, sans-serif; }
+  header h1 { font: 700 17px "Red Hat Display", system-ui, sans-serif; margin: 0; white-space: nowrap; }
+  nav { display: flex; gap: 2px; flex-wrap: wrap; }
+  nav button { border: 0; background: transparent; padding: 8px 14px; min-height: 38px; border-radius: 6px; font: inherit; font-size: 16.5px; color: #c4c4c4; cursor: pointer; white-space: nowrap; }
+  nav button.on { background: #fff; color: #151515; font-weight: 600; }
+  nav .tag.fix { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 4px; padding: 1px 6px; background: #3a1029; color: #ff5c93; }
+  .who { margin-left: auto; font-size: 14.5px; color: #c4c4c4; white-space: nowrap; text-align: right; line-height: 1.35; }
+  .who .small { font-size: 13px; }
+  .who select { background: transparent; color: #fff; border: 1px solid #555; min-height: 32px; padding: 2px 8px; font-size: 14.5px; margin-top: 2px; }
+  .who select option { color: #fff; background: #2a2a2a; }
   main { padding: 16px 24px 80px; }
-  h2 { font-size: 20px; margin: 4px 0 8px; }
+  h2 { font-size: 22px; margin: 4px 0 8px; }
   h3 { font-size: 15px; margin: 0 0 8px; color: var(--mute); font-weight: 600; text-transform: none; }
   .help { color: var(--mute); font-size: 13.5px; margin: 0 0 6px; }
   .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
@@ -170,6 +177,67 @@
   .sellist td { padding-top: 4px; padding-bottom: 4px; }
   .btn.x { padding: 1px 9px; }
   pre.report { white-space: pre-wrap; background: #1a1a1a; border: 1px solid var(--rule); padding: 10px; border-radius: 6px; font-size: 12.5px; }
+  /* Management and About, as the demo's: Red Hat type, a heading, pill sub-tabs, one card, and a Save bar under it.
+     Everything here is scoped to .mg and .about so the other tabs keep their own look. */
+  .mg, .about { font: 16.5px/1.5 "Red Hat Text", system-ui, sans-serif; max-width: calc(40vw + 792px); margin: 0 auto; padding: 2px max(2vw, 12px) 0; }
+  .mg h1, .about h1 { font: 700 clamp(26px, 3vw, 34px)/1.15 "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; margin: 0 0 12px; }
+  .about h2 { font: 700 22px/1.15 "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; }
+  .mg h3, .about h3 { font: 700 17.5px/1.15 "Red Hat Display", system-ui, sans-serif; letter-spacing: -.01em; color: var(--ink); margin: 20px 0 6px; }
+  .mg .card > h3:first-child, .mg .card > .mg-sec:first-child > h3:first-child { margin-top: 0; }
+  .mg p { margin: 0 0 8px; }
+  .mg .help, .mg .small, .about .small { font-size: 14.5px; }
+  .mg .help { color: var(--mute); margin: 0 0 8px; }
+  .mg .sub { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .mg .card, .about .card { border-radius: 10px; padding: 14px 16px; }
+  .mg button.chip, .mg .sub button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 3px 10px; font-size: 14.5px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); color: var(--ink); max-width: none; white-space: nowrap; }
+  .mg button.chip:hover, .mg .sub button:hover { border-color: var(--mute); }
+  .mg button.chip.on, .mg .sub button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .mg button.chip:disabled { opacity: .45; cursor: default; }
+  .mg .chip .cnt { opacity: .7; font-size: 13px; margin: 0; }
+  .mg .btn { background: var(--panel); border-color: var(--rule); padding: 8px 14px; min-height: 40px; font-size: 16.5px; }
+  .mg .btn:hover { border-color: var(--mute); }
+  .mg .btn.pri { background: var(--pri); border-color: var(--pri); color: var(--pri-ink); }
+  .mg .btn.ghost { background: transparent; border-color: transparent; color: var(--mute); }
+  .mg .btn.ghost:hover { color: var(--ink); border-color: var(--rule); }
+  .mg .btn.x { min-height: 34px; padding: 2px 10px; }
+  .mg input[type=text], .mg input[type=number], .mg input[type=month], .mg input[type=search], .mg select, .mg textarea { font-size: 17.5px; padding: 9px 12px; min-height: 42px; border-radius: 6px; background: var(--panel); }
+  .mg input[type=number], .mg input[type=month] { color: var(--ink); border: 1px solid var(--rule); color-scheme: dark; }
+  .mg input[type=number] { width: 6em; }
+  .mg td input[type=number], .mg td select { font-size: 16px; min-height: 36px; padding: 5px 8px; }
+  .mg td input[type=number] { width: 4.8em; }
+  .mg input[type=checkbox], .mg input[type=radio] { width: 18px; height: 18px; vertical-align: -3px; accent-color: var(--link); }
+  .mg table, .about table { font-size: 16.5px; }
+  .mg th, .about th { font-size: 14.5px; padding: 6px 14px 6px 8px; cursor: default; }
+  .mg td, .about td { padding: 7px 14px 7px 8px; }
+  .mg tbody tr:hover { background: transparent; }
+  .mg .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .mg .scroll, .about .scroll { overflow-x: auto; }
+  .mg .st.ok { color: var(--ok); } .mg .st.bad { color: var(--bad); }
+  .mg .warn-t { color: #f0a040; }
+  .mg .tag { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 4px; padding: 1px 6px; background: var(--soft); color: var(--mute); white-space: nowrap; }
+  .mg .tag.bad { background: #3a1029; color: var(--bad); }
+  .mg .banner { border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; background: #33230f; color: var(--ink); border: 1px solid rgba(255, 179, 102, .35); }
+  .mg .warn-note { margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: #33230f; color: var(--ink); border: 1px solid var(--rule); }
+  .mg .nowrap { white-space: nowrap; }
+  .mg .selrow { gap: 6px; margin: 5px 0; }
+  .mg .selrow .lab { min-width: 64px; font-size: 14.5px; }
+  .mg .sellist { max-height: 320px; border: 0; padding: 0; margin-top: 6px; }
+  .mg .flags td { vertical-align: top; }
+  .mg .flag-off td:not(:first-child) { opacity: .5; }
+  .mg .flag-d { display: flex; gap: 10px; align-items: flex-start; }
+  .mg .flag-d .lvl { flex: none; min-width: 26px; height: 26px; line-height: 24px; padding: 0 3px; font-size: 13px; margin-top: 1px; }
+  .mg .copies td:last-child .btn { margin-left: 6px; }
+  /* The Save bar under a Management card (demo round 31): it stays in view while the card scrolls. */
+  .mgmt-save { position: sticky; bottom: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; z-index: 5; }
+  .about { max-width: 960px; }
+  .about .lead { font-size: 18.5px; line-height: 1.5; margin: 0 0 6px; }
+  .about .card { margin: 14px 0; }
+  .about .card h2 { margin: 0 0 8px; }
+  .about .card h3 { margin: 14px 0 4px; }
+  .about ul, .about ol { margin: 6px 0; padding-left: 22px; line-height: 1.5; }
+  .about li { margin: 5px 0; }
+  .about td { vertical-align: top; line-height: 1.45; }
+  .about-ask { border-color: rgba(255, 92, 147, .45); }
   @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
   /* ---- From the demo (variant A), for the top bar, Search, the device page and the user page ----
      Type: Red Hat Display for titles and serials, Red Hat Text for the rest. */
@@ -344,7 +412,7 @@
   'use strict';
   var TABS = [
     { id: 'search', name: 'Search' }, { id: 'audit', name: 'Audit' },
-    { id: 'management', name: 'Management', admin: true }, { id: 'log', name: 'Log' }
+    { id: 'management', name: 'Management', admin: true }, { id: 'log', name: 'Log' }, { id: 'about', name: 'About' }
   ];
   var GROUPS = [['all', 'All'], ['laptops', 'Laptops'], ['desktops', 'Desktops'], ['kiosks', 'Kiosks'], ['equipment', 'Equipment']];
   // Default columns per device group (T09 round 22). Serial always shows.
@@ -525,15 +593,30 @@
   }
 
   // --- tabs -------------------------------------------------------------------------
-  function renderTabs() {
-    // who is signed in; on a device or user page also the school, as in the demo (Search's list has it by its box)
-    $('who').innerHTML = esc(nameOf(BOOT.tech.email)) + (BOOT.tech.admin ? ' · admin' : '') +
-      (BOOT.services === 'fake' ? '<span class="tag" title="This copy talks to fake services with sample data">test copy (fake services)</span>' : '') +
-      (S.tab === 'search' && S.view && canPickSchool() ? '<br>' + schoolSelect() : '');
-    $('tabs').innerHTML = TABS.filter(function (t) { return !t.admin || BOOT.tech.admin; }).map(function (t) {
-      return '<button type="button" data-tab="' + t.id + '" class="' + (t.id === S.tab ? 'on' : '') + '">' + t.name + '</button>';
-    }).join('');
+  // The Audit tab carries the count of open Fix findings at the chosen school, as in the demo.
+  /** @return {number} open, unhidden Fix findings in the loaded Audit (0 until it loads) */
+  function fixCount() {
+    return S.audit ? S.audit.findings.filter(function (f) { return f.level === 'fix' && !f.hidden; }).length : 0;
   }
+  function renderTabs() {
+    var n = fixCount();
+    $('tabs').innerHTML = TABS.filter(function (t) { return !t.admin || BOOT.tech.admin; }).map(function (t) {
+      return '<button type="button" data-tab="' + t.id + '" class="' + (t.id === S.tab ? 'on' : '') + '">' + t.name +
+        (t.id === 'audit' && n ? ' <span class="tag fix" title="Open Fix findings at ' + esc(S.school) + '">' + n + '</span>' : '') + '</button>';
+    }).join('');
+    // Who is signed in: the name once the user list has it (the email until then), admin, and a test copy says so.
+    // Under it the school every tab works on (S.school), except on the Search start page, which keeps it in its search row.
+    var pick = S.tab === 'search' && !S.view ? ''
+      : BOOT.tech.admin || BOOT.tech.homeSchools.length > 1
+        ? '<select id="school" aria-label="School">' + ['All'].concat(SCHOOLS).map(function (x) { return '<option' + (x === S.school ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'
+        : esc(S.school);
+    $('who').innerHTML = esc(nameOf(BOOT.tech.email)) + (BOOT.tech.admin ? ' · admin' : '') +
+      (BOOT.services === 'fake' ? ' <span class="small">(test copy, fake services)</span>' : '') + (pick ? '<br>' + pick : '');
+  }
+  // The name and the Fix count arrive with the device list and the Audit, so the bar is drawn again when either loads.
+  var loadListPlain = loadList, loadAuditPlain = loadAudit;
+  loadList = function () { return loadListPlain().then(function (v) { renderTabs(); return v; }); };
+  loadAudit = function (quiet) { return loadAuditPlain(quiet).then(function (v) { renderTabs(); return v; }); };
   function render() {
     renderTabs();
     var m = $('main');
@@ -542,6 +625,7 @@
     if (S.tab === 'search') m.innerHTML = S.view ? (S.view.kind === 'device' ? devicePage() : userPage()) : searchPage();
     else if (S.tab === 'audit') m.innerHTML = auditPage();
     else if (S.tab === 'log') m.innerHTML = logPage();
+    else if (S.tab === 'about') m.innerHTML = aboutPage();
     else m.innerHTML = mgmtPage();
     if (S.tab === 'search' && !S.view) { var q = $('q'); if (q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
     if (S.view && S.view.kind === 'device' && S.view.data && !S.view.net) loadNetwork(S.view.key);
@@ -1670,12 +1754,13 @@
       });
     }, fail('undo preview'));
   }
-  function exportDialog(table) {
-    var title = table ? 'Export ' + table : 'Export log to CSV';
+  /** @param {string} table a tab name, or '' for the Log @param {?string=} kind 'full' or 'ai': the button that is the main one */
+  function exportDialog(table, kind) {
+    var title = table ? 'Export ' + table : 'Export log to CSV', full = kind === 'full' && BOOT.tech.admin;
     modal('<h2>' + esc(title) + '</h2><p class="help">The AI-safe file swaps every name, email and student or staff number the tool knows for an 8-character hash, also inside free text. Names it does not know (a nickname, a first name alone) are not caught.</p>' +
       '<div class="bar"><label><input type="radio" name="exto" value="download" checked> Download to this computer</label>' +
       '<label><input type="radio" name="exto" value="drive"> Save in Drive (the tech-inventory-exports folder)</label></div>' +
-      '<div class="actions"><button class="btn" id="full"' + (BOOT.tech.admin ? '' : ' disabled title="Admins only"') + '>Export full</button><button class="btn pri" id="ai">Export AI-safe</button></div>', function (m, close) {
+      '<div class="actions"><button class="btn' + (full ? ' pri' : '') + '" id="full"' + (BOOT.tech.admin ? '' : ' disabled title="Admins only"') + '>Export full</button><button class="btn' + (full ? '' : ' pri') + '" id="ai">Export AI-safe</button></div>', function (m, close) {
       function go(kind) {
         var to = m.querySelector('input[name=exto]:checked').value;
         close();
@@ -1829,10 +1914,8 @@
       '</div></td></tr>';
   }
   function auditPage() {
-    var schoolPick = BOOT.tech.admin || BOOT.tech.homeSchools.length > 1
-      ? '<select id="school">' + ['All'].concat(SCHOOLS).map(function (x) { return '<option' + (x === S.school ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'
-      : '<span class="chip sch">' + esc(S.school) + '</span>';
-    var head = '<div class="title"><h2>Audit</h2><input type="search" id="auditq" placeholder="Search: name, serial, number, student number" value="' + esc(S.auditQ) + '" autocomplete="off">' + schoolPick + '</div>';
+    // The school picker is in the top bar (renderTabs), as in the demo.
+    var head = '<div class="title"><h2>Audit</h2><input type="search" id="auditq" placeholder="Search: name, serial, number, student number" value="' + esc(S.auditQ) + '" autocomplete="off"></div>';
     if (!S.audit) return head + '<p><span class="shimmer"></span></p>';
     var a = S.audit, names = a.names;
     var words = S.auditQ.toLowerCase().split(/\s+/).filter(String);
@@ -2204,158 +2287,363 @@
     }
     return next();
   }
+  // --- Management page, laid out as the demo's (Variant A): heading, pill sub-tabs, one card, then the Save bar ------
+  var MG_TABS = [['status', 'Status'], ['district', 'District'], ['flags', 'Audit flags'], ['models', 'Models'], ['bulk', 'Bulk actions'],
+    ['rollover', 'Rollover'], ['techs', 'Technicians'], ['archive', 'Archive'], ['import', 'Import'], ['exports', 'Exports']];
+  // What each nightly copy counts, for the Status table's "583 devices".
+  var COPY_UNIT = { gadminDevices: 'devices', pdqDevices: 'PCs', people: 'users', merakiLoaners: 'devices', merakiClients: 'clients' };
+  /** @return {boolean} whether the open Management card has a change not saved yet */
+  function mgDirty() { return !!S.mgDirty || (S.mgmt === 'techs' && Object.keys(S.techEdit || {}).length > 0); }
+  function mgState() { var n = $('mgstate'); if (n) n.textContent = mgDirty() ? 'Not saved yet' : 'All changes saved'; }
+  /**
+   * The Save bar under a Management card. Each Save… previews what changes before it saves, so it stays on;
+   * the note says whether anything on the card was changed since it was drawn.
+   * @param {string} save the Save button's data- attribute, such as 'data-flags-save'
+   * @param {string} discard the Discard button's, or '' for none
+   * @param {string} history the History button's, or '' for none
+   * @param {string=} extra more buttons, already HTML
+   * @return {string}
+   */
+  function saveBar(save, discard, history, extra) {
+    return '<div class="mgmt-save"><button class="btn pri" ' + save + '="1">Save…</button>' +
+      (discard ? '<button class="btn" ' + discard + '="1">Discard</button>' : '') + (extra || '') +
+      (history ? '<button class="btn ghost" ' + history + '="1">History</button>' : '') +
+      '<span class="mute small" id="mgstate">' + (mgDirty() ? 'Not saved yet' : 'All changes saved') + '</span></div>';
+  }
+  function shimmer() { return '<p><span class="shimmer"></span></p>'; }
+  /** @param {number} n @param {string} word @return {string} "1 device", "2 devices" */
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
   function mgmtPage() {
-    var sub = '<div class="subtabs">' + [['status', 'Status'], ['techs', 'Technicians'], ['import', 'Import'], ['bulk', 'Bulk actions'], ['rollover', 'Rollover'], ['flags', 'Audit flags'], ['models', 'Models'], ['district', 'District'], ['archive', 'Archive'], ['exports', 'Exports']].map(function (t) {
-      return '<button class="btn' + (S.mgmt === t[0] ? ' on' : '') + '" data-mgmt="' + t[0] + '">' + t[1] + '</button>';
+    S.mgDirty = false; // the card is drawn again from what is saved, so edits in the page are gone
+    var sub = '<div class="sub">' + MG_TABS.map(function (t) {
+      return '<button type="button" class="' + (S.mgmt === t[0] ? 'on' : '') + '" data-mgmt="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>';
-    var html = '<h2>Management</h2>' + sub;
-    if (S.mgmt === 'status') {
-      var s = S.status;
-      if (!s) return html + '<p><span class="shimmer"></span></p>';
-      var w = s.writes;
-      html += '<div class="cards"><div class="card"><h3>Google Admin writes</h3>' + (w.on
-        ? '<p class="ok">On: changes reach Google Admin as they are made.</p><button class="btn danger" data-writes="off">Turn writes off…</button>'
-        : '<p class="warn">Off since ' + when(w.when) + ' by ' + esc(nameOf(w.by)) + ': ' + esc(w.why) + '</p><p>' + s.waiting + ' device' + (s.waiting === 1 ? '' : 's') + ' wait.</p><button class="btn pri" data-writes="on">Turn writes on</button>') +
-        (w.on && s.waiting ? '<p class="warn">' + s.waiting + ' device' + (s.waiting === 1 ? '' : 's') + ' still wait.</p><button class="btn pri" data-catchup="1">Write them now</button>' : '') +
-        '</div><div class="card"><h3>Services</h3><p>' + (s.services === 'fake' ? 'Fake Google Admin, PDQ, Meraki and IIQ (test copy).' : 'Real systems.') + '</p>' +
-          '<p>Runs as <b>' + esc(s.runsAs || '?') + '</b>. <span class="mute">This must be the tool account for every tech (T22).</span></p>' +
-          (s.district ? (s.district.source === 'tab' ? '<p>District values from the master record\'s <b>' + esc(s.district.tab) + '</b> tab.</p>'
-            : '<p class="' + (s.services === 'real' ? 'warn' : 'mute') + '">District values are the samples: the ' + esc(s.district.tab) + ' tab of the master record is empty. Management → District fills it.</p>') +
-            s.district.problems.map(function (p) { return '<p class="warn">' + esc(p) + '</p>'; }).join('') : '') + '</div>' +
-        (s.log ? '<div class="card" id="logsize"><h3>Master record size</h3><p>The Log holds <b>' + num(s.log.rows) + '</b> entries. The whole record uses <b class="' + (s.log.level === 'red' ? 'bad' : s.log.level === 'amber' ? 'warn' : 'ok') + '">' + s.log.pct + '%</b> of Google\'s ' + num(s.log.limit / 1000000) + ' million cells (' + num(s.log.cells) + ').</p>' +
-          (s.log.level === 'ok' ? '<p class="mute">The Log keeps every school year in this record.</p>' : '<p class="' + (s.log.level === 'red' ? 'bad' : 'warn') + '">' + (s.log.level === 'red' ? 'Nearly full.' : 'Half full.') + ' Management → Archive can remove old Log rows.</p>') + '</div>' : '') + '</div>' +
-        '<h3 style="margin-top:16px">Nightly copies</h3><table><thead><tr><th>Copy</th><th>Last good copy</th><th>State</th><th>Rows</th><th></th></tr></thead><tbody>' +
-        s.copies.map(function (c) {
-          return '<tr><td>' + esc(c.label) + '</td><td>' + (c.lastGood ? when(c.lastGood) : '<span class="mute">never</span>') + '</td><td class="' + (c.state === 'failed' ? 'bad' : c.stale ? 'warn' : 'ok') + '">' +
-            esc(c.state === 'failed' ? 'failed: ' + (c.error || '') : c.stale && c.state !== 'running' ? 'old' : c.state) +
-            (c.formerSkipped ? '<div class="warn" style="font-weight:normal">' + esc(c.formerSkipped) + '</div>' : '') + '</td><td class="num">' + esc(c.rows || 0) + '</td><td><button class="btn" data-copy-run="' + esc(c.name) + '">' + (c.state === 'failed' ? 'Try again now' : 'Run now') + '</button></td></tr>';
-        }).join('') + '</tbody></table><p class="help">' + (s.alerts ? 'A failed copy emails ' + s.alerts + ' admin address' + (s.alerts === 1 ? '' : 'es') + ', once a day at most (the ALERT_EMAILS setting).' : 'A failed copy emails no one: the ALERT_EMAILS setting is empty.') + ' Meraki is also asked live when a device page opens.</p>' +
-        '<h3>Dell warranties</h3><p class="help">Every Sunday at 3 a.m. the tool asks Dell for each Dell device\'s warranty and saves any changed end date as one logged, undoable change.</p><div class="actions"><button class="btn" data-dell-all="1">Check all warranties now</button></div>' +
-        '<h3>Connections</h3><p class="help">One small read from each system checks its key and access. Nothing is changed.</p><div class="actions"><button class="btn" data-test-conn="1">Test connections</button></div>' +
-        (S.conn ? '<table><tbody>' + S.conn.results.map(function (r) { return '<tr><td>' + esc(r.system) + '</td><td>' + (r.ok ? 'OK' : 'Failed') + '</td><td>' + esc(r.text) + '</td></tr>'; }).join('') + '</tbody></table><p class="mute">' + (S.conn.mode === 'real' ? 'Real systems.' : 'Test systems (fakes).') + '</p>' : '');
-    } else if (S.mgmt === 'import') {
-      html += '<p class="help">Pick a file from the imports folder, or paste a CSV (or pick a file on this computer), with a header row. Needed: Serial, School and Role (a blank role is a problem; an assigned user\'s Email makes the role Assigned). Room is needed for a kiosk, equipment and a desktop. Also read: Model, Number, Warranty end (blank: taken from the same batch, the last 3 characters of the serial, when the record has one), and an assigned user\'s Email. Serials already in the record are skipped. One Log entry; its Undo removes the whole import.</p>' +
-        importFolderHtml() + '<h3>Or paste a CSV</h3>' + (S.impName ? '<p class="mute">Loaded from <b>' + esc(S.impName) + '</b>.</p>' : '') +
-        '<textarea id="impcsv" rows="8" style="width:100%;font-family:monospace" placeholder="Serial,Model,School,Role,Room">' + esc(S.impText || '') + '</textarea>' +
-        '<div class="actions"><input type="file" id="impfile" accept=".csv,.tsv,.txt"><button class="btn" data-imp-preview="1">Preview</button></div>';
-      var P = S.imp;
-      if (P && !P.ok) html += '<p class="bad">' + esc(P.message) + '</p>';
-      if (P && P.ok) {
-        html += '<p>' + P.counts['new'] + ' new, ' + P.counts.already + ' already in the record, ' + P.counts.problem + ' with a problem.' +
-          (P.unknown.length ? ' <span class="mute">Columns not read: ' + esc(P.unknown.join(', ')) + '.</span>' : '') + '</p>' +
-          '<table><thead><tr><th>Line</th><th>Serial</th><th>School</th><th>Role</th><th>Number</th><th>Model</th><th>Warranty end</th><th>User</th><th></th></tr></thead><tbody>' +
-          P.rows.map(function (r) {
-            return '<tr><td class="num">' + r.line + '</td><td>' + esc(r.serial) + '</td><td>' + esc(r.school) + '</td><td>' + esc(r.role) + '</td><td>' + esc(r.number || '') + '</td><td>' + esc(r.model) + '</td><td>' + esc(r.warrantyEnd || '') + (r.warrantyFrom ? ' <span class="mute" title="Blank in the file: same last characters as ' + esc(r.warrantyFrom) + ', so the same batch">(batch of ' + esc(r.warrantyFrom) + ')</span>' : '') + '</td><td>' + esc(r.email ? nameOf(r.email) : '') + '</td><td>' +
-              (r.status === 'new' ? 'New' : r.status === 'already' ? '<span class="mute">Already in the record</span>' : '<span class="bad">' + esc(r.problem) + '</span>') + '</td></tr>';
-          }).join('') + '</tbody></table>' +
-          (P.counts['new'] ? '<div class="actions"><button class="btn pri" data-imp-run="1">Import ' + P.counts['new'] + ' device' + (P.counts['new'] === 1 ? '' : 's') + '</button></div>' : '');
-      }
-    } else if (S.mgmt === 'bulk') {
-      html += '<p class="help">Build a selection with the buttons or by adding serials, pick one change, Preview, then Run. Each run is one Log entry, and its Undo puts every device back. ' +
-        'A selection over ' + BULK_PER_RUN + ' devices runs in several runs, each with its own Undo.</p>' +
-        '<h3 class="step">1. Select the devices</h3><div id="bbuttons">' + bulkButtonsHtml() + '</div>' +
-        '<h3>Add serials</h3><p class="help">Any separator, or a CSV with a serial column.</p>' +
-        '<textarea id="bser" rows="3" style="width:100%;font-family:monospace" placeholder="5CD123ABC, 5CD456DEF ...">' + esc(S.bulk.text) + '</textarea>' +
-        '<div class="actions"><button class="btn" data-sel-add="1">Add serials</button></div>' +
-        '<div id="bsel">' + bulkSelectionHtml() + '</div>' +
-        '<h3 class="step">2. Choose the change</h3><div id="bchange">' + bulkChangeHtml() + '</div>';
-    } else if (S.mgmt === 'rollover') {
-      var R = S.roll;
-      html += '<p class="help">The summer run, for every school at once, after the nightly copy has picked up next year\'s schools from IIQ. A student now at another school takes their device along (its school, OU and location follow), except from schools set to keep their devices (the ROLLOVER_STAY setting), where it stays as a spare. Deactivated accounts lose their devices to spares. Each Run writes up to 300 devices as one Log entry with one Undo.</p>' +
-        '<div class="actions"><button class="btn" data-roll-preview="1">Dry run</button></div>';
-      if (R) {
-        html += '<p>' + R.total + ' device' + (R.total === 1 ? '' : 's') + ' to roll over.' + (R.stay.length ? ' Schools keeping their devices: ' + esc(R.stay.join(', ')) + '.' : ' Every school\'s devices follow their students.') + '</p>';
-        if (R.total) {
-          html += '<table><thead><tr><th>What happens</th><th class="num">Devices</th></tr></thead><tbody>' + Object.keys(R.counts).sort().map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="num">' + R.counts[k] + '</td></tr>'; }).join('') + '</tbody></table>' +
-            '<table><thead><tr><th>Device</th><th>User</th><th>From</th><th>To</th><th></th></tr></thead><tbody>' + R.rows.map(function (r) {
-              return '<tr><td>' + deviceLink(r.serial) + '</td><td>' + personLink(r.person, nameOf(r.person)) + '</td><td>' + esc(r.from) + '</td><td>' + esc(r.to) + '</td><td>' + esc(r.kind === 'leaver' ? 'unassigned' : r.kind === 'stays' ? 'stays, spare' : 'follows') + '</td></tr>';
-            }).join('') + '</tbody></table>' +
-            '<div class="actions"><button class="btn pri" data-roll-run="1">Run on ' + Math.min(R.total, R.perRun) + ' device' + (R.total === 1 ? '' : 's') + '</button></div>';
-        }
-      }
-    } else if (S.mgmt === 'flags') {
-      if (!S.flags) return html + '<p><span class="shimmer"></span></p>';
-      html += '<p class="help">A check turned off leaves Audit for everyone. "Shows as" sets how Audit ranks and colours its findings.</p><table><thead><tr><th></th><th>Check</th><th>Enabled</th><th>Shows as</th><th>N</th><th></th></tr></thead><tbody>' +
-        S.flags.map(function (f, i) {
-          return '<tr><td><span class="lvl lvl-' + f.level + '">' + esc(f.icon) + '</span></td><td>' + esc(f.label) + '</td><td><input type="checkbox" data-flag-on="' + i + '"' + (f.on ? ' checked' : '') + '></td><td><select data-flag-level="' + i + '">' +
-            ['fix', 'check', 'info'].map(function (l) { return '<option value="' + l + '"' + (f.level === l ? ' selected' : '') + '>' + l.charAt(0).toUpperCase() + l.slice(1) + '</option>'; }).join('') + '</select></td><td>' +
-            (f.n ? '<input type="number" min="1" max="365" step="1" style="width:64px" data-flag-n="' + i + '" value="' + esc(f.n) + '" title="1 to 365"> <span class="mute">' + esc(f.nLabel) + '</span>' : '') + '</td><td>' +
-            (f.on !== f.dflt.on || f.level !== f.dflt.level || f.n !== f.dflt.n ? '<a class="link" data-flag-default="' + i + '" title="' + esc('Default: ' + (f.dflt.on ? 'on' : 'off') + ', ' + f.dflt.level + (f.dflt.n ? ', ' + f.dflt.n : '')) + '">Default</a>' : '<span class="mute">default</span>') + '</td></tr>';
-        }).join('') + '</tbody></table><div class="actions"><button class="btn pri" data-flags-save="1">Save audit flags…</button><button class="btn" data-flags-discard="1">Discard</button>' +
-        '<a class="link" data-flags-history="1">History</a></div>';
-    } else if (S.mgmt === 'district') {
-      var di = S.district;
-      if (!di) return html + '<p><span class="shimmer"></span></p>';
-      var idLine = function (k, label) { var c = di.ids[k]; return c.total ? c.wrong + ' of ' + c.total + ' ' + label + ' have another length.' : 'No ' + label + ' in the record yet.'; };
-      html += '<p class="help">What differs from one district to the next. The values live in the <b>' + esc(di.tab) + '</b> tab of the master record, ' +
-        'so no district\'s own data is in the code. ' + (di.source === 'tab' ? 'This copy reads that tab.' : '<span class="warn">The tab is empty, so the sample values below are in use. Saving fills it.</span>') + '</p>' +
-        di.problems.map(function (p) { return '<p class="warn">' + esc(p) + '</p>'; }).join('') +
-        '<table><thead><tr><th>Setting</th><th>Value</th><th>Sample</th><th></th></tr></thead><tbody>' +
-        di.fields.map(function (f, i) {
-          return '<tr><td><b>' + esc(f.label) + '</b><div class="mute">' + esc(f.meaning) + '</div>' +
-            (f.key === 'studentDigits' ? '<div class="mute">' + esc(idLine('student', 'student numbers in IIQ')) + '</div>' : f.key === 'staffDigits' ? '<div class="mute">' + esc(idLine('staff', 'staff IDs in IIQ')) + '</div>' : '') +
-            '</td><td><input type="text" style="width:' + (f.kind === 'domain' ? '180' : '70') + 'px" data-district="' + i + '" value="' + esc(f.value) + '"' +
-            (f.kind === 'digits' ? ' title="A number of digits, or a range such as 6-7"' : ' title="A domain such as example.org"') + '></td><td class="mute">' + esc(f.sample) + '</td><td>' +
-            (f.value !== f.sample ? '<a class="link" data-district-default="' + i + '">Sample</a>' : '') + '</td></tr>';
-        }).join('') + '</tbody></table><div class="actions"><button class="btn pri" data-district-save="1">Save…</button><button class="btn" data-district-discard="1">Discard</button>' +
-        '<a class="link" data-district-history="1">History</a></div>';
-    } else if (S.mgmt === 'models') {
-      if (!S.models) return html + '<p><span class="shimmer"></span></p>';
-      html += '<p class="help">Each model in the record. A Chromebook\'s auto update end comes from Google Admin each night. For a ChromeOS model Google gives no date for (ChromeOS Flex), type the month support ends; Google\'s Flex list gives a year, which means December of it. Audit lists devices past their date.</p>' +
-        '<table><thead><tr><th>Model</th><th class="num">Devices</th><th>Kind</th><th>Auto update end</th><th>Source</th></tr></thead><tbody>' +
-        S.models.map(function (m, i) {
-          var typed = m.kind === 'ChromeOS' && (m.source === 'Missing' || m.source === 'Typed in');
-          return '<tr><td>' + esc(m.model) + '</td><td class="num">' + m.devices + '</td><td>' + esc(m.kind) + '</td><td>' +
-            (typed ? '<input type="month" data-model="' + i + '" value="' + esc(m.month) + '">' : esc(m.aue || '')) + '</td><td' + (m.source === 'Missing' ? ' class="warn"' : ' class="mute"') + '>' + esc(m.source) + '</td></tr>';
-        }).join('') + '</tbody></table>' +
-        (S.models.some(function (m) { return m.kind === 'ChromeOS' && (m.source === 'Missing' || m.source === 'Typed in'); }) ? '<div class="actions"><button class="btn pri" data-models-save="1">Save auto update dates…</button><button class="btn" data-models-discard="1">Discard</button><a class="link" data-models-history="1">History</a></div>' +
-          '<p class="help">Clear a month to go back to no date (Google Admin\'s date, if it ever gives one, always wins).</p>' : '');
-    } else if (S.mgmt === 'archive') {
-      var ar = S.archive;
-      if (!ar) return html + '<p><span class="shimmer"></span></p>';
-      var chk = function (id, on) { return '<input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '>'; };
-      var daySel = '<select id="ar-day">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (d) { return '<option' + (d === ar.day ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>';
-      html += '<p class="help">An archive is an unedited copy of the whole master record: every tab, the Log with all its years, as it is at that moment. Copies are saved in a folder next to the Sheet. They are the way back if the record is ever damaged. Deleted devices are not archives; they are the Deleted_Devices tab.</p>' +
-        '<table><tbody>' +
-        '<tr><td>Copy automatically</td><td>' +
-          '<div><label>' + chk('ar-daily', ar.daily) + ' Every day</label></div>' +
-          '<div><label>' + chk('ar-weekly', ar.weekly) + ' Every week on</label> ' + daySel + '</div>' +
-          '<div><label>' + chk('ar-monthly', ar.monthly) + ' Every month on day</label> <input type="number" id="ar-monthday" min="1" max="28" style="width:60px" value="' + esc(ar.monthDay) + '"></div>' +
-          '<div><label>' + chk('ar-yearly', ar.yearly) + ' Every Aug 1</label> <span class="mute">a copy of the school year that just ended, named <b>Inventory 2025-26</b>; never deleted</span></div>' +
-          '<div class="mute">Scheduled copies run with the nightly copies, as <b>Inventory YYYY-MM-DD HHMM</b>.</div></td></tr>' +
-        '<tr><td>Keep</td><td>the newest <input type="number" id="ar-keep" min="0" style="width:60px" value="' + esc(ar.keep) + '"> scheduled copies <span class="mute">(0 keeps them all; older ones go to the Drive trash)</span></td></tr>' +
-        '<tr><td>Around a bulk action</td><td>' +
-          '<div><label>' + chk('ar-before', ar.before) + ' Copy before it</label> <span class="mute">(bulk actions, rollover, import)</span></div>' +
-          '<div><label>' + chk('ar-after', ar.after) + ' Copy after it</label></div>' +
-          '<div>keep the newest <input type="number" id="ar-batchkeep" min="0" style="width:60px" value="' + esc(ar.batchKeep) + '"> of these <span class="mute">(0 keeps them all)</span></div></td></tr>' +
-        '<tr><td>Folder</td><td><input type="text" id="ar-folder" style="width:260px" value="' + esc(ar.folder) + '"> <span class="mute">inside the folder that holds the master record Sheet; made if it is not there</span></td></tr>' +
-        '</tbody></table><div class="actions"><button class="btn pri" data-ar-save="1">Save…</button><button class="btn" data-ar-discard="1">Discard</button><button class="btn" data-ar-default="1">Defaults</button><button class="btn" data-ar-now="1">Archive now</button><a class="link" data-ar-history="1">History</a></div>' +
-        (ar.error ? '<p class="bad">Last archive problem: ' + esc(ar.error) + '</p>' : '') +
-        '<p class="mute">' + (ar.last ? 'Last scheduled copy: ' + esc(ar.last.slice(0, 16).replace('T', ' ')) + '.' : 'No scheduled copy yet.') + '</p>' +
-        (ar.copies.length ? '<h3>Copies in ' + esc(ar.folder) + '</h3><ul>' + ar.copies.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '') +
-        (ar.yearCopies.length ? '<h3>Year-end copies</h3><ul>' + ar.yearCopies.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '') +
-        '<h3 id="logtrim">Remove old Log rows</h3>' +
-        '<p class="help">The Log keeps every school year, so a laptop\'s or a person\'s history is always one search away. If the district limits how long it may be kept, remove the oldest rows here. It is never automatic. It copies the whole master record first and stops if that copy fails. It cannot be undone, and every copy already made, the year-end copies too, still holds the rows it had, so a limit on keeping them also means deleting those old copies.</p>' +
-        '<div class="actions">Remove Log rows older than <input type="number" id="lt-years" min="1" max="100" style="width:60px" value="' + esc(S.ltYears || 10) + '"> years <button class="btn" data-lt-preview="1">Preview…</button></div>';
-    } else if (S.mgmt === 'techs') {
-      if (!S.techs) return html + '<p><span class="shimmer"></span></p>';
-      html += '<table><thead><tr><th>Technician</th><th>Role</th><th>Home schools</th><th></th></tr></thead><tbody>' + S.techs.map(function (t) {
-        return '<tr><td>' + esc(nameOf(t.email)) + ' <span class="mute">' + esc(t.email) + '</span></td><td>' + (t.role === 'admin' ? 'Admin' : 'Technician') + '</td><td>' +
-          t.homeSchools.split(' ').map(function (x) { return '<span class="chip sch">' + esc(x) + '</span>'; }).join(' ') + '</td><td><button class="btn" data-tech-edit="' + esc(t.email) + '">Change…</button> ' +
-          (t.email === BOOT.tech.email ? '' : '<button class="btn danger" data-tech-rm="' + esc(t.email) + '">Remove</button>') + '</td></tr>';
-      }).join('') + '</tbody></table><div class="actions"><button class="btn pri" data-tech-edit="">Add a technician…</button></div>';
-    } else {
-      var ex = (S.status && S.status.exports) || { full: 'admins', hashKeyChanged: '' };
-      html += '<p class="help">Full files have names and emails; AI-safe files have hashes instead. Each export can download to this computer or be saved in the tech-inventory-exports folder in Drive.</p><div class="actions">' +
-        ['Devices', 'Deleted_Devices', 'People', 'Former_People', 'Techs', 'Models'].map(function (t) { return '<button class="btn" data-export-table="' + t + '">' + { Devices: 'Devices (master record)', Deleted_Devices: 'Deleted devices', People: 'Users', Former_People: 'Former users', Techs: 'Technicians', Models: 'Models' }[t] + '</button>'; }).join('') +
-        '<button class="btn" data-export="1">Log</button></div>' +
-        '<h3>Who may export full files (with names)</h3><div class="bar"><label><input type="radio" name="fx" value="admins"' + (ex.full !== 'technicians' ? ' checked' : '') + '> Admins only <span class="mute">(default)</span></label>' +
-        '<label><input type="radio" name="fx" value="technicians"' + (ex.full === 'technicians' ? ' checked' : '') + '> All technicians</label></div>' +
-        '<p class="help">AI-safe files stay open to every technician.</p><div class="actions"><button class="btn pri" data-exports-save="1">Save…</button><a class="link" data-exports-history="1">History</a></div>' +
-        '<h3>Hash key</h3><p class="help">AI-safe files hash names, emails and numbers with a secret key. A new key makes every hash in files exported before it impossible to look up. It cannot be undone.' +
-        (ex.hashKeyChanged ? ' Last changed ' + esc(ex.hashKeyChanged) + '.' : '') + '</p><div class="actions"><button class="btn danger" data-hashkey="1">Change the hash key…</button></div>';
+    var body = mgmtCard();
+    return '<div class="mg"><h1>Management</h1>' + sub + '<div class="card">' + body.html + '</div>' + (body.bar || '') + '</div>';
+  }
+  /** @return {{html: string, bar: (string|undefined)}} the open sub-tab's card and its Save bar */
+  function mgmtCard() {
+    var m = S.mgmt;
+    if (m === 'status') return { html: S.status ? statusHtml(S.status) : shimmer() };
+    if (m === 'import') return { html: importHtml() };
+    if (m === 'bulk') return { html: bulkHtml() };
+    if (m === 'rollover') return { html: rolloverHtml() };
+    if (m === 'flags') return S.flags ? { html: flagsHtml(), bar: saveBar('data-flags-save', 'data-flags-discard', 'data-flags-history') } : { html: shimmer() };
+    if (m === 'district') return S.district ? { html: districtHtml(), bar: saveBar('data-district-save', 'data-district-discard', 'data-district-history') } : { html: shimmer() };
+    if (m === 'models') {
+      if (!S.models) return { html: shimmer() };
+      return { html: modelsHtml(), bar: S.models.some(typedModel) ? saveBar('data-models-save', 'data-models-discard', 'data-models-history') : '' };
     }
+    if (m === 'archive') return S.archive ? { html: archiveHtml(), bar: saveBar('data-ar-save', 'data-ar-discard', 'data-ar-history', '<button class="btn" data-ar-default="1">Defaults</button>') } : { html: shimmer() };
+    if (m === 'techs') return S.techs ? { html: techsHtml(), bar: saveBar('data-techs-save', 'data-techs-discard', '') } : { html: shimmer() };
+    return { html: exportsHtml(), bar: saveBar('data-exports-save', '', 'data-exports-history') };
+  }
+
+  // Status: the writes switch, how full the record is, and how fresh each nightly copy is.
+  function statusHtml(s) {
+    var w = s.writes, n = s.waiting || 0;
+    var ok = function (t) { return '<span class="st ok">✓ ' + t + '</span>'; };
+    var html = '<h3>Google Admin writes</h3>' + (w.on
+      ? '<p><span class="st ok">● On.</span> Every change writes the GAdmin fields right away.</p>' +
+        (n ? '<div class="banner">' + plural(n, 'device') + ' changed while writes were off still show the old values in GAdmin. <button class="btn" data-catchup="1">Write them now…</button></div>' : '') +
+        '<div class="row"><button class="btn" data-writes="off">Turn Google Admin writes off…</button><span class="mute small">An emergency stop. Technicians keep working; only GAdmin waits.</span></div>'
+      : '<div class="banner"><b>Off</b> since ' + esc(when(w.when)) + ', turned off by ' + esc(nameOf(w.by)) + (w.why ? ': ' + esc(w.why) : '') + '. Changes go to the master record and the Log only.</div>' +
+        '<div class="row"><button class="btn pri" data-writes="on">Turn writes back on</button><span class="mute small">' +
+        (n ? plural(n, 'device') + ' changed since. Turning writes on offers to write ' + (n === 1 ? 'it' : 'them') + '.' : 'Nothing has changed since.') + '</span></div>');
+    if (s.log) {
+      var lv = s.log.level;
+      html += '<h3>Master record size</h3><div id="logsize"><p>The Log holds <b>' + num(s.log.rows) + '</b> entries. The whole record uses <b class="' + (lv === 'red' ? 'bad' : lv === 'amber' ? 'warn-t' : '') + '">' + s.log.pct + '%</b> of Google\'s ' + num(s.log.limit / 1000000) + ' million cells (' + num(s.log.cells) + ').</p>' +
+        (lv === 'ok' ? '<p class="mute small">The Log keeps every school year in this record.</p>' : '<p class="' + (lv === 'red' ? 'bad' : 'warn-t') + '">' + (lv === 'red' ? 'Nearly full.' : 'Half full.') + ' Management → Archive can remove old Log rows.</p>') + '</div>';
+    }
+    var arc = S.archive && S.archive.copies && S.archive.copies[0];
+    html += '<h3>Nightly copies</h3><p class="help">The tool works from copies made each night, so pages stay fast and the other systems are asked once a night instead of on every click. A copy that failed shows here in red, with Try again now.</p>' +
+      '<div class="scroll"><table class="copies"><thead><tr><th>Copy of</th><th>How often</th><th>Last good copy</th><th>State</th></tr></thead><tbody>' +
+      s.copies.map(function (c) {
+        var rows = num(c.rows || 0) + ' ' + (COPY_UNIT[c.name] || 'rows');
+        var st = c.state === 'failed' ? '<span class="st bad">Failed: ' + esc(c.error || 'no reason given') + '</span>'
+          : c.state === 'running' ? '<span class="mute">Running…</span>'
+          : !c.lastGood ? '<span class="mute">Not run yet</span>'
+          : c.stale ? '<span class="warn-t">Old: ' + rows + '</span>' : ok(rows);
+        return '<tr><td>' + esc(c.label) + '</td><td class="small">Every night</td><td class="nowrap">' + (c.lastGood ? esc(when(c.lastGood)) : '<span class="mute">–</span>') + '</td><td>' + st +
+          '<button class="btn' + (c.state === 'failed' ? '' : ' ghost') + ' x" data-copy-run="' + esc(c.name) + '">' + (c.state === 'failed' ? 'Try again now' : 'Run now') + '</button>' +
+          (c.formerSkipped ? '<div class="warn-t small">' + esc(c.formerSkipped) + '</div>' : '') + '</td></tr>';
+      }).join('') +
+      '<tr><td>Dell warranty dates</td><td class="small">Every Sunday, 3:00 AM (Dell devices only)</td><td class="mute">–</td><td><span class="mute small">Saves any changed end date as one logged, undoable change.</span><button class="btn x" data-dell-all="1">Check all now</button></td></tr>' +
+      '<tr><td>Meraki (where a device was last seen)</td><td class="small">Live, when a device page opens</td><td class="mute">–</td><td><span class="mute">No copy kept</span></td></tr>' +
+      '<tr><td>Master record archive</td><td class="small">Set on the Archive tab</td><td class="mute">–</td><td>' + (arc ? ok(esc(arc)) : '<span class="mute">None yet</span>') + '</td></tr>' +
+      '</tbody></table></div>' +
+      '<p class="help" style="margin-top:8px">' + (s.alerts ? 'A failed copy emails ' + s.alerts + ' admin address' + (s.alerts === 1 ? '' : 'es') + ', once a day at most (the ALERT_EMAILS setting).' : 'A failed copy emails no one: the ALERT_EMAILS setting is empty.') + '</p>';
+    html += '<section class="mg-sec"><h3>Services</h3><p>' + (s.services === 'fake' ? 'Fake Google Admin, PDQ, Meraki and IIQ (test copy).' : 'Real systems.') + '</p>' +
+      '<p>Runs as <b>' + esc(s.runsAs || '?') + '</b>. <span class="mute">This must be the tool account for every tech (T22).</span></p>' +
+      (s.district ? (s.district.source === 'tab' ? '<p>District values from the master record\'s <b>' + esc(s.district.tab) + '</b> tab.</p>'
+        : '<p class="' + (s.services === 'real' ? 'warn' : 'mute') + '">District values are the samples: the ' + esc(s.district.tab) + ' tab of the master record is empty. Management → District fills it.</p>') +
+        s.district.problems.map(function (p) { return '<p class="warn">' + esc(p) + '</p>'; }).join('') : '') + '</section>' +
+      '<section class="mg-sec"><h3>Connections</h3><div class="row"><button class="btn" data-test-conn="1">Test connections</button><span class="mute small">One small read from each system checks its key and access. Nothing is changed.</span></div>' +
+      (S.conn ? '<div class="scroll"><table><tbody>' + S.conn.results.map(function (r) { return '<tr><td>' + esc(r.system) + '</td><td>' + (r.ok ? '<span class="st ok">OK</span>' : '<span class="st bad">Failed</span>') + '</td><td>' + esc(r.text) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="mute small">' + (S.conn.mode === 'real' ? 'Real systems.' : 'Test systems (fakes).') + '</p>' : '') + '</section>';
     return html;
+  }
+
+  function importHtml() {
+    var html = '<p class="help">Add new devices to the master record: paste rows from a spreadsheet or a vendor\'s packing list (comma- or tab-separated, with a header row), pick a CSV file, or pick a file from the imports folder below. ' +
+      'Needed: <b>Serial, School and Role</b> (a blank role is a problem; an assigned user\'s Email makes the role Assigned). Room is needed for a kiosk, equipment and a desktop. Also read: Model, Number, Warranty end (blank: taken from the same batch, the last 3 characters of the serial, when the record has one), and an assigned user\'s Email. ' +
+      'Nothing is added until you press Import. Serials already in the record are skipped. One Log entry; its Undo removes the whole import.</p>' +
+      '<div class="row" style="margin-bottom:8px"><input type="file" id="impfile" accept=".csv,.tsv,.txt" aria-label="CSV file">' + (S.impName ? '<span class="mute small">Loaded from <b>' + esc(S.impName) + '</b>.</span>' : '') + '</div>' +
+      '<textarea id="impcsv" rows="7" style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:14.5px" placeholder="Serial,Model,School,Role,Room">' + esc(S.impText || '') + '</textarea>' +
+      '<div class="row" style="margin-top:8px"><button class="btn" data-imp-preview="1">Preview</button></div>';
+    var P = S.imp;
+    if (P && !P.ok) html += '<p class="bad" style="margin-top:8px">' + esc(P.message) + '</p>';
+    if (P && P.ok) {
+      html += '<p style="margin:10px 0 6px">' + P.counts['new'] + ' new, ' + P.counts.already + ' already in the record, ' + P.counts.problem + ' with a problem.' +
+        (P.unknown.length ? ' <span class="mute small">Columns not read: ' + esc(P.unknown.join(', ')) + '.</span>' : '') + '</p>' +
+        (P.counts['new'] ? '<div class="row" style="margin-bottom:8px"><button class="btn pri" data-imp-run="1">Import ' + plural(P.counts['new'], 'device') + '</button></div>' : '') +
+        '<div class="scroll"><table><thead><tr><th>Line</th><th>Serial</th><th>School</th><th>Role</th><th>Number</th><th>Model</th><th>Warranty end</th><th>User</th><th></th></tr></thead><tbody>' +
+        P.rows.map(function (r) {
+          return '<tr><td class="num">' + r.line + '</td><td>' + esc(r.serial) + '</td><td>' + esc(r.school) + '</td><td>' + esc(r.role) + '</td><td>' + esc(r.number || '') + '</td><td class="small">' + esc(r.model) + '</td><td class="nowrap">' + esc(r.warrantyEnd || '') + (r.warrantyFrom ? ' <span class="mute small" title="Blank in the file: same last characters as ' + esc(r.warrantyFrom) + ', so the same batch">(batch of ' + esc(r.warrantyFrom) + ')</span>' : '') + '</td><td>' + esc(r.email ? nameOf(r.email) : '') + '</td><td>' +
+            (r.status === 'new' ? 'New' : r.status === 'already' ? '<span class="mute">Already in the record</span>' : '<span class="tag bad">' + esc(r.problem) + '</span>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    return html + '<h3>Imports folder</h3>' + importFolderHtml();
+  }
+
+  function bulkHtml() {
+    return '<p class="help">Build a selection with the buttons or by adding serials, pick one change, Preview, then Run. Each run is one Log entry, and its Undo puts every device back. ' +
+      'A selection over ' + BULK_PER_RUN + ' devices runs in several runs, each with its own Undo.</p>' +
+      '<h3 class="step">1. Select the devices</h3><div id="bbuttons">' + bulkButtonsHtml() + '</div>' +
+      '<h3>Add serials</h3><p class="help">Any separator, or a CSV with a serial column.</p>' +
+      '<textarea id="bser" rows="3" style="width:100%;font-family:ui-monospace,Consolas,monospace" placeholder="5CD123ABC, 5CD456DEF ...">' + esc(S.bulk.text) + '</textarea>' +
+      '<div class="row" style="margin-top:6px"><button class="btn" data-sel-add="1">Add serials</button></div>' +
+      '<div id="bsel">' + bulkSelectionHtml() + '</div>' +
+      '<h3 class="step">2. Choose the change</h3><div id="bchange">' + bulkChangeHtml() + '</div>';
+  }
+
+  function rolloverHtml() {
+    var R = S.roll;
+    var html = '<p class="help">The summer run, for every school at once, after the nightly copy has picked up next year\'s schools from IIQ. A student now at another school takes their device along (its school, OU and location follow), except from schools set to keep their devices (the ROLLOVER_STAY setting), where it stays as a spare. Deactivated accounts lose their devices to spares. Each Run writes up to 300 devices as one Log entry with one Undo.</p>' +
+      '<div class="row"><button class="btn" data-roll-preview="1">Dry run</button><span class="mute small">Shows what would happen. Nothing is written.</span></div>';
+    if (!R) return html;
+    html += '<p style="margin:12px 0 6px">' + plural(R.total, 'device') + ' to roll over.' + (R.stay.length ? ' Schools keeping their devices: ' + esc(R.stay.join(', ')) + '.' : ' Every school\'s devices follow their students.') + '</p>';
+    if (!R.total) return html;
+    return html + '<div class="scroll"><table><thead><tr><th>What happens</th><th class="num">Devices</th></tr></thead><tbody>' + Object.keys(R.counts).sort().map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="num">' + R.counts[k] + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="row" style="margin:12px 0"><button class="btn pri" data-roll-run="1">Run on ' + plural(Math.min(R.total, R.perRun), 'device') + '</button></div>' +
+      '<div class="scroll"><table><thead><tr><th>Device</th><th>User</th><th>From</th><th>To</th><th></th></tr></thead><tbody>' + R.rows.map(function (r) {
+        return '<tr><td>' + deviceLink(r.serial) + '</td><td>' + personLink(r.person, nameOf(r.person)) + '</td><td>' + esc(r.from) + '</td><td>' + esc(r.to) + '</td><td class="mute">' + esc(r.kind === 'leaver' ? 'unassigned' : r.kind === 'stays' ? 'stays, spare' : 'follows') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  function flagsHtml() {
+    var lv = [['fix', 'Fix'], ['check', 'Check'], ['info', 'Info']];
+    return '<p class="help">Every check the Audit runs. Turn one off and its findings leave the Audit tab for everyone. <b>Shows as</b> sets how its findings are ranked there: Fix (a change is suggested), Check (needs a look) or Info (good to know). Changes wait for <b>Save</b>.</p>' +
+      '<div class="scroll"><table class="flags"><thead><tr><th>Enabled</th><th>Check</th><th>Threshold</th><th title="How its findings are sorted in the Audit: Fix has a suggested change, Check needs a human look, Info is only good to know">Shows as</th><th></th></tr></thead><tbody>' +
+      S.flags.map(function (f, i) {
+        var changed = f.on !== f.dflt.on || f.level !== f.dflt.level || f.n !== f.dflt.n;
+        return '<tr class="' + (f.on ? '' : 'flag-off') + '"><td><input type="checkbox" data-flag-on="' + i + '"' + (f.on ? ' checked' : '') + ' aria-label="' + esc(f.label) + ' on"></td>' +
+          '<td><div class="flag-d"><span class="lvl lvl-' + f.level + '">' + esc(f.icon) + '</span><b>' + esc(f.label) + '</b></div></td><td>' +
+          (f.n ? '<label class="small nowrap">N = <input type="number" min="1" max="365" step="1" data-flag-n="' + i + '" value="' + esc(f.n) + '" title="1 to 365"> ' + esc(f.nLabel) + '</label>' : '') + '</td>' +
+          '<td><select data-flag-level="' + i + '" aria-label="Shows in Audit as">' + lv.map(function (l) { return '<option value="' + l[0] + '"' + (f.level === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></td><td>' +
+          (changed ? '<button class="btn ghost x" data-flag-default="' + i + '" title="' + esc('Default: ' + (f.dflt.on ? 'on' : 'off') + ', ' + f.dflt.level + (f.dflt.n ? ', ' + f.dflt.n : '')) + '">Default</button>' : '<span class="mute small">default</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  function districtHtml() {
+    var di = S.district;
+    var idLine = function (k, label) { var c = di.ids[k]; return c.total ? c.wrong + ' of ' + c.total + ' ' + label + ' have another length.' : 'No ' + label + ' in the record yet.'; };
+    return '<p class="help">What differs from one district to the next. Every change waits for <b>Save</b> and goes in the Log. The values live in the <b>' + esc(di.tab) + '</b> tab of the master record, ' +
+      'so no district\'s own data is in the code. ' + (di.source === 'tab' ? 'This copy reads that tab.' : '<span class="warn">The tab is empty, so the sample values below are in use. Saving fills it.</span>') + '</p>' +
+      di.problems.map(function (p) { return '<p class="warn-note">' + esc(p) + '</p>'; }).join('') +
+      '<div class="scroll"><table><thead><tr><th>Setting</th><th>Value</th><th>Sample</th><th></th></tr></thead><tbody>' +
+      di.fields.map(function (f, i) {
+        return '<tr><td><b>' + esc(f.label) + '</b><div class="mute small">' + esc(f.meaning) + '</div>' +
+          (f.key === 'studentDigits' ? '<div class="mute small">' + esc(idLine('student', 'student numbers in IIQ')) + '</div>' : f.key === 'staffDigits' ? '<div class="mute small">' + esc(idLine('staff', 'staff IDs in IIQ')) + '</div>' : '') +
+          '</td><td><input type="text" style="width:' + (f.kind === 'domain' ? '200' : '90') + 'px" data-district="' + i + '" value="' + esc(f.value) + '"' +
+          (f.kind === 'digits' ? ' title="A number of digits, or a range such as 6-7"' : ' title="A domain such as example.org"') + ' aria-label="' + esc(f.label) + '"></td><td class="mute">' + esc(f.sample) + '</td><td>' +
+          (f.value !== f.sample ? '<button class="btn ghost x" data-district-default="' + i + '">Sample</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  /** @return {boolean} a ChromeOS model whose date is typed in here (GAdmin gives none) */
+  function typedModel(m) { return m.kind === 'ChromeOS' && (m.source === 'Missing' || m.source === 'Typed in'); }
+  function modelsHtml() {
+    var html = '<p class="help">Auto update end is when Google stops updating a ChromeOS model. For Chromebooks and Chromeboxes it comes from GAdmin every night. A model GAdmin gives no date for, such as a ChromeOS Flex laptop, gets it typed in here once; until then the model shows in Audit, and Audit lists devices past their date. Google\'s Flex list gives a year, which means December of it.</p>' +
+      '<div class="scroll"><table class="models"><thead><tr><th>Model</th><th class="num">Devices</th><th>Kind</th><th>Auto update end</th><th>Where it comes from</th></tr></thead><tbody>' +
+      S.models.map(function (m, i) {
+        var chrome = m.kind === 'ChromeOS', typed = typedModel(m);
+        var src = !chrome ? '<span class="mute">Not ChromeOS: no auto update date</span>'
+          : m.source === 'Missing' ? '<b class="warn-t">Needs a date</b>'
+          : /^Google Admin/.test(m.source) ? 'GAdmin, nightly' + esc(m.source.replace(/^Google Admin/, '')) : esc(m.source);
+        return '<tr><td class="nowrap">' + esc(m.model) + '</td><td class="num">' + m.devices + '</td><td>' + esc(m.kind) + '</td><td class="nowrap">' +
+          (typed ? '<input type="month" data-model="' + i + '" value="' + esc(m.month) + '" aria-label="Auto update end for ' + esc(m.model) + '">' : chrome ? esc(m.aue || '') : '<span class="mute">–</span>') + '</td><td class="small">' + src + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    if (S.models.some(typedModel)) html += '<p class="help" style="margin-top:8px">Clear a month to go back to no date (Google Admin\'s date, if it ever gives one, always wins).</p>';
+    return html;
+  }
+
+  function archiveHtml() {
+    var ar = S.archive;
+    var chk = function (id, on, label) { return '<label class="nowrap"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> ' + label + '</label>'; };
+    var daySel = '<select id="ar-day" aria-label="Day of the week">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (d) { return '<option' + (d === ar.day ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>';
+    return '<p class="help">An archive is an unedited copy of the whole master record (the Google Sheet, every tab, the Log with all its years, as it is at that moment) saved as <b>Inventory YYYY-MM-DD HHMM</b> in a subfolder next to the Sheet. It is the way back if the record is ever damaged. Deleted devices are not archives; they are the Deleted_Devices tab.</p>' +
+      '<div class="scroll"><table><tbody>' +
+      '<tr><td>Archive automatically</td><td><div class="row">' + chk('ar-daily', ar.daily, 'Every day') + '</div>' +
+        '<div class="row" style="margin-top:4px">' + chk('ar-weekly', ar.weekly, 'Every week on') + daySel + '</div>' +
+        '<div class="row" style="margin-top:4px">' + chk('ar-monthly', ar.monthly, 'Every month on day') + '<input type="number" id="ar-monthday" min="1" max="28" value="' + esc(ar.monthDay) + '" aria-label="Day of the month"></div>' +
+        '<div class="mute small" style="margin-top:4px">Scheduled copies run with the nightly copies.</div></td></tr>' +
+      '<tr><td>Keep</td><td>the newest <input type="number" id="ar-keep" min="0" value="' + esc(ar.keep) + '" aria-label="Copies kept"> scheduled copies <span class="mute small">(0 keeps them all; older ones go to the Drive trash)</span></td></tr>' +
+      '<tr><td>Log</td><td>The Log stays in the master record for good, so every copy holds all of it and a device\'s or a person\'s history from past years is always one search away. Only <b>Remove old Log rows</b> (below) deletes rows.</td></tr>' +
+      '<tr><td>School year end</td><td>' + chk('ar-yearly', ar.yearly, 'Every Aug 1') + ' <span class="mute small">a copy of the school year that just ended, named <b>Inventory 2025-26</b>; never deleted</span></td></tr>' +
+      '<tr><td>Around a bulk action</td><td><div class="row">' + chk('ar-before', ar.before, 'Copy before it') + chk('ar-after', ar.after, 'Copy after it') + '</div>' +
+        '<div style="margin-top:4px">keep the newest <input type="number" id="ar-batchkeep" min="0" value="' + esc(ar.batchKeep) + '" aria-label="Bulk copies kept"> of these <span class="mute small">(0 keeps them all)</span></div>' +
+        '<div class="mute small" style="margin-top:4px">A bulk action, Rollover or Import makes them, named like <b>Inventory 2026-12-16 0912 before Bulk: Unassign</b>. A copy that fails only warns; the run goes ahead.</div></td></tr>' +
+      '<tr><td>Subfolder</td><td><input type="text" id="ar-folder" style="width:100%;max-width:360px" value="' + esc(ar.folder) + '" aria-label="Subfolder"><div class="mute small">Inside the Drive folder that holds the master record Sheet. Made if it is not there.</div></td></tr>' +
+      '</tbody></table></div>' +
+      (ar.error ? '<p class="bad" style="margin:10px 0 0">Last archive problem: ' + esc(ar.error) + '</p>' : '') +
+      '<p class="mute" style="margin:10px 0">' + (ar.last ? 'Last scheduled copy: ' + esc(ar.last.slice(0, 16).replace('T', ' ')) + '.' : 'No scheduled copy yet.') + '</p>' +
+      '<div class="row"><button class="btn" data-ar-now="1">Archive now</button><span class="mute small">Makes one copy right away. It does not wait for Save.</span></div>' +
+      '<h3>Archives so far</h3>' + (ar.copies.length || ar.yearCopies.length
+        ? '<div class="scroll"><table><thead><tr><th>Copy in ' + esc(ar.folder) + '</th><th>Kind</th></tr></thead><tbody>' +
+          ar.copies.map(function (x) { return '<tr><td>' + esc(x) + '</td><td class="mute small">' + (/ (before|after) /.test(x) ? 'Around a bulk action' : 'Scheduled or by hand') + '</td></tr>'; }).join('') +
+          ar.yearCopies.map(function (x) { return '<tr><td>' + esc(x) + '</td><td class="mute small">School year end</td></tr>'; }).join('') + '</tbody></table></div>'
+        : '<p class="mute">None yet.</p>') +
+      '<h3 id="logtrim">Remove old Log rows</h3>' +
+      '<p class="help">The Log keeps every school year, so a laptop\'s or a person\'s history is always one search away. If the district limits how long it may be kept, remove the oldest rows here. It is never automatic. It copies the whole master record first and stops if that copy fails. It cannot be undone, and every copy already made, the year-end copies too, still holds the rows it had, so a limit on keeping them also means deleting those old copies.</p>' +
+      '<div class="row">Remove Log rows older than <input type="number" id="lt-years" min="1" max="100" value="' + esc(S.ltYears || 10) + '" aria-label="Years"> years <button class="btn" data-lt-preview="1">Preview…</button></div>';
+  }
+
+  // Technicians: home schools and admin change in the table and wait for Save (S.techEdit), as in the demo.
+  /** @return {{role: string, schools: Array<string>}} the technician as shown: the saved values with any change not saved yet */
+  function techShown(t) {
+    return (S.techEdit || {})[t.email] || { role: t.role, schools: t.homeSchools.split(' ').filter(String) };
+  }
+  /** Keeps a change to one technician until Save; a change back to the saved values is no change. */
+  function techChange(email, fn) {
+    var t = (S.techs || []).filter(function (x) { return x.email === email; })[0];
+    if (!t) return;
+    var cur = techShown(t), next = { role: cur.role, schools: cur.schools.slice() };
+    fn(next);
+    next.schools = SCHOOLS.filter(function (s) { return next.schools.indexOf(s) >= 0; });
+    S.techEdit = S.techEdit || {};
+    if (next.role === t.role && next.schools.join(' ') === t.homeSchools) delete S.techEdit[email]; else S.techEdit[email] = next;
+    render();
+  }
+  function techsHtml() {
+    return '<div class="scroll"><table><thead><tr><th>Technician</th><th>Home schools (Audit opens on these)</th><th>Admin</th><th></th></tr></thead><tbody>' +
+      S.techs.map(function (t) {
+        var e = techShown(t);
+        return '<tr><td>' + esc(nameOf(t.email)) + '<br><span class="mute small">' + esc(t.email) + '</span></td><td><div class="row" style="gap:6px">' +
+          SCHOOLS.map(function (s) { return '<button type="button" class="chip' + (e.schools.indexOf(s) >= 0 ? ' on' : '') + '" data-tech-school="' + s + '" data-tech="' + esc(t.email) + '" aria-pressed="' + (e.schools.indexOf(s) >= 0) + '">' + s + '</button>'; }).join('') +
+          '</div></td><td><input type="checkbox" data-tech-admin="' + esc(t.email) + '"' + (e.role === 'admin' ? ' checked' : '') + ' aria-label="' + esc(nameOf(t.email)) + ' is an admin"></td><td>' +
+          (t.email === BOOT.tech.email ? '' : '<button class="btn ghost x" data-tech-rm="' + esc(t.email) + '">Remove</button>') + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="help" style="margin-top:8px">An admin also opens Management. A removed technician can no longer open the page; their Log entries stay as they are.</p>' +
+      '<div class="row"><button class="btn" data-tech-edit="">Add a technician…</button></div>';
+  }
+  function saveTechs() {
+    var E = S.techEdit || {}, list = Object.keys(E);
+    if (!list.length) { toast('Nothing changed.'); return; }
+    confirmBox('Save ' + plural(list.length, 'technician change') + '?', list.map(function (email) {
+      var t = S.techs.filter(function (x) { return x.email === email; })[0], e = E[email], sch = e.schools.join(' ');
+      return '<b>' + esc(nameOf(email)) + '</b>: ' + [e.role !== t.role ? (e.role === 'admin' ? 'now an admin' : 'no longer an admin') : '',
+        sch !== t.homeSchools ? 'home schools ' + esc(t.homeSchools || 'none') + ' → ' + esc(sch || 'none') : ''].filter(String).join('; ');
+    }).join('<br>') + '<br><span class="mute">Each technician is one Log entry.</span>', 'Save').then(function (yes) {
+      if (!yes) return;
+      list.reduce(function (p, email) {
+        return p.then(function () { return run('saveTech', email, E[email].role, E[email].schools.join(' ')).then(function () { delete S.techEdit[email]; }); });
+      }, Promise.resolve()).then(function () { toast('Saved.'); loadMgmt(); }, function (e) { fail('saving a technician')(e); loadMgmt(); });
+    });
+  }
+
+  function exportsHtml() {
+    var ex = (S.status && S.status.exports) || { full: 'admins', hashKeyChanged: '' };
+    var names = { Devices: 'Devices (master record)', Deleted_Devices: 'Deleted devices', People: 'Users', Former_People: 'Former users', Techs: 'Technicians', Models: 'Models' };
+    var row = function (attr, name) { return '<tr><td>' + name + '</td><td><button class="btn" ' + attr + ' data-kind="full">Export full</button></td><td><button class="btn" ' + attr + ' data-kind="ai">Export AI-safe</button></td></tr>'; };
+    return '<div class="scroll"><table><tbody><tr><td>Who may export full files (with names)</td><td><div class="row">' +
+      '<label class="nowrap"><input type="radio" name="fx" value="admins"' + (ex.full !== 'technicians' ? ' checked' : '') + '> Admins only <span class="mute">(default)</span></label>' +
+      '<label class="nowrap"><input type="radio" name="fx" value="technicians"' + (ex.full === 'technicians' ? ' checked' : '') + '> All technicians</label></div>' +
+      '<div class="mute small">AI-safe files stay open to every technician.</div></td></tr></tbody></table></div>' +
+      '<p class="help" style="margin-top:12px">Each table as a CSV file. <b>Full</b> has everything, with names, emails and numbers. <b>AI-safe</b> swaps every name, email and student or staff number the tool knows for an 8-character hash, also inside free text. Each export downloads to this computer or is saved in the tech-inventory-exports folder in Drive.</p>' +
+      '<div class="scroll"><table><thead><tr><th>Table</th><th></th><th></th></tr></thead><tbody>' +
+      Object.keys(names).map(function (t) { return row('data-export-table="' + t + '"', names[t]); }).join('') + row('data-export="1"', 'Log') + '</tbody></table></div>' +
+      '<h3>Hash key</h3><p class="help">AI-safe files hash names, emails and numbers with a secret key, so nobody can rebuild them by hashing a list of names. Change it only if the key may have leaked: every hash in files exported before the change can no longer be looked up. It cannot be undone.</p>' +
+      '<div class="row"><button class="btn danger" data-hashkey="1">Change the hash key…</button><span class="mute small">Last changed: ' + (ex.hashKeyChanged ? esc(ex.hashKeyChanged) : 'never (made at setup)') + '</span></div>';
+  }
+  // --- About: what the tool is, how it works, and the decisions it needs (from the demo's About tab) ---------------
+  function aboutPage() {
+    var sys = [
+      ['Google Admin', 'Reads Chromebooks, users and OUs. Writes five fields on each Chromebook (OU, Asset ID, User, Location, Notes) and deprovisions deleted ones.', 'A custom admin role on the tool account: Manage ChromeOS Devices, Users Read, OU Read.'],
+      ['Google Sheets and Apps Script', 'Holds the master record and runs the web page.', 'The tool account owns both, with Apps Script and 2-Step Verification on.'],
+      ['PDQ Connect', 'Reads Windows devices: serial, hostname, model, last user, last check-in.', 'Read only: an API key with Devices: read and nothing else.'],
+      ['Incident IQ', 'Reads each user’s student or staff number, grade and school every night.', 'Read only: an IIQ account that can only view users, and its API token.'],
+      ['Meraki (optional)', 'Shows where a device was last seen and its IP. The IP is never stored.', 'Read only: an API key from a dashboard admin with organization read-only access.'],
+      ['Dell TechDirect (optional)', 'Looks up warranty end dates by service tag: every Sunday, and when a technician clicks Check at Dell.', 'Read only: a TechDirect key for Dell’s warranty API, which only returns warranty dates.'],
+      ['Technicians', 'Sign in with their own district Google account.', 'Listed in Management. No Google Admin rights needed.'],
+    ];
+    var ask = [
+      'Create the tool account and its custom admin role?',
+      'Read-only API keys for PDQ, Incident IQ, Meraki and (optional) Dell TechDirect? Meraki’s read-only access covers the whole dashboard; the tool only asks where one device was last seen, when a technician opens it.',
+      'May Google Admin device fields hold names, grades and student numbers, or the email only?',
+      'The master record as described: the tool account owns it, and technicians reach it only through the web page?',
+      'The Log: it keeps every school year in one tab, so who may read it?',
+      'Optional: may the IIQ account also view devices, so each device’s assigned date is copied once at the start? The tool reads only those dates, once, and never writes to IIQ.',
+    ];
+    var also = [
+      'May AI-safe exports (hashes only, see above) go to an AI assistant to diagnose problems?',
+      'Who are the admins? Full exports with names are admins-only by default (a setting): should every technician have them?',
+    ];
+    return '<div class="about" id="about">' +
+      '<h1>About ’Gansett Tech Inventory</h1>' +
+      '<p class="lead">One record of every district device and who has it, at every school. The record is a Google Sheet. Technicians change it only through a web page built with Google Apps Script, and each change is copied straight to the device in Google Admin. A full copy of the Sheet is saved to an archive folder beside it on a schedule (weekly by default, set in Management). Incident IQ keeps help-desk tickets but no longer records who has which device.</p>' +
+      (BOOT.services === 'fake' ? '<p class="mute small">This test copy holds only made-up data: students are Formula 1 drivers, staff are F1 team principals and engineers, and serials start with FX. Its Google Admin, PDQ, Meraki and IIQ are stand-ins, so clicks change nothing real.</p>' : '') +
+      '<section class="card"><h2>Where it stands</h2><ul>' +
+      '<li><b>Designed:</b> in a clickable demo, reworked over 37 rounds of review. This page follows it.</li>' +
+      '<li><b>Built:</b> this web page, its tests, and stand-ins for Google Admin, PDQ, Meraki and IIQ that behave like the real services.</li>' +
+      '<li><b>Next:</b> try it on a test copy that holds only made-up data. The real copy is set up after the decisions at the bottom of this page.</li></ul></section>' +
+      '<section class="card"><h2>How it works</h2><ul>' +
+      '<li><b>Master record:</b> a Google Sheet with tabs for devices, deleted devices, users, technicians and the Log. The tool account owns it, its tabs are locked, and nobody edits it by hand. At full size it uses about 2 million of a Sheet’s 20 million cells.</li>' +
+      '<li><b>Web page:</b> a Google Apps Script web app. It runs as the tool account, opens only for district Google accounts, and checks the signed-in person against the Technicians list on every click. Only admins see Management.</li>' +
+      '<li><b>One save per action:</b> the record change and its Log rows are written together, so the Log never misses a change.</li>' +
+      '<li><b>Nightly jobs:</b> copy users from Google and IIQ and device details from Google Admin and PDQ, then run the Audit. Dell warranty dates are checked weekly. The Log stays in the master record for good, so every archive copy holds all of it; only an admin’s Remove old Log rows deletes rows. A copy named for the school year that ended is saved each Aug 1.</li>' +
+      '<li><b>Freshness:</b> Management → Status shows when each copy last worked, and which failed, with Try again now.</li>' +
+      '<li><b>Test mode:</b> each outside system sits behind one connector that is either real or a stand-in. The real connectors refuse test data.</li></ul></section>' +
+      '<section class="card"><h2>Systems and the access each needs</h2><div class="scroll"><table><thead><tr><th>System</th><th>What the tool does</th><th>Access needed</th></tr></thead><tbody>' +
+      sys.map(function (r) { return '<tr><td class="nowrap"><b>' + r[0] + '</b></td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' +
+      '<p class="mute small">Where a privilege allows more than the middle column, it is because Google, IIQ, Meraki or Dell offer nothing narrower, as far as we can tell from their documentation. The code does only what the middle column says. Never granted: super admin, any right to create, change or delete user accounts, Chrome policy settings, or domain-wide delegation.</p></section>' +
+      '<section class="card"><h2>Main features</h2><ul>' +
+      '<li><b>Search:</b> one box (typed or scanned) finds a device or user by serial, loaner or station number, hostname, name, email or student number. A deleted device is found too, in a Deleted group under the devices in inventory; its page says who deleted it and what Google Admin and PDQ last said, and Undelete puts it back.</li>' +
+      '<li><b>Device and user pages:</b> the record beside Google Admin, PDQ and network sightings, plus usage and assignment history. School and role are required on every device, and a kiosk, equipment and a desktop need a room. A person who leaves the user list moves to Former users, so history still shows the name, as “Jane Doe (former)”.</li>' +
+      '<li><b>Actions:</b> assign, swap, reassign, number, send for repair and delete. Each waits a few seconds with an undo button, then writes.</li>' +
+      '<li><b>Repair tracking:</b> send for repair with the problem, IIQ ticket number, due-back date and an optional repair loaner; “Back from repair” returns the loaner. This is the Repairs history on device and user pages.</li>' +
+      '<li><b>Warranty dates:</b> from Dell by service tag, weekly or on request. Other makes are typed in.</li>' +
+      '<li><b>Audit:</b> a daily list of problems (wrong OU, swapped devices, spares in use, suspended accounts, idle or lost devices) with suggested fixes. A technician accepts each fix with one click; nothing is fixed on its own.</li>' +
+      '<li><b>Log:</b> every change, who made it and who it was about. Any change can be undone later. CSV exports, full or AI-safe, and <b>Report a problem</b>, which copies an AI-safe report.</li>' +
+      '<li><b>Management</b> (admins): status of the nightly copies and the Google Admin writes switch, district settings, audit checks and thresholds, device models and update dates, technicians, bulk actions (pick devices by grade, school or role, then one change), summer rollover, archive (and Remove old Log rows), the size of the master record, import, exports and the hash key.</li></ul></section>' +
+      '<section class="card"><h2>Privacy and safety</h2><ul>' +
+      '<li>Data stays in the district’s Google Workspace. PDQ, IIQ and Meraki are only read, and no one’s account is ever created, changed or deleted.</li>' +
+      '<li>Least privilege: one role on one account, as narrow as Google allows. Technicians need no Google Admin rights.</li>' +
+      '<li>Emergency stop: any admin can turn Google Admin writes off at once. Changes then go to the record only, and are written to Google Admin in one go when writes are back on.</li>' +
+      '<li>Full exports with names are for admins only unless an admin opens them to every technician.</li>' +
+      '<li>API keys live in the script’s private settings, never in the Sheet, the code or the page.</li>' +
+      '<li>Error messages and debug logs never name a person. An automated test fails if one does.</li>' +
+      '<li>Meraki IPs are shown, never stored. For a device off site, the tool keeps only “off site”, never an address.</li>' +
+      '<li>Built and tested only on made-up data. No real student or staff data has been or will be given to any AI tool. The AI assistant has no access to the real copy’s Sheet or code. To help fix problems it may read the tool’s error log, which is written without names, emails or ID numbers.</li></ul></section>' +
+      '<section class="card"><h2>Hash-based anonymizing: fixing problems once real data is in</h2>' +
+      '<p>After go-live, no AI may see real records. Hashes let problems be found and fixed anyway:</p><ol>' +
+      '<li>Every column with a name, email or student or staff number has a <b>hash column</b> after it: 8 characters made with a secret key (HMAC-SHA256) kept in the script’s private settings. Without the key, nobody can rebuild the hashes from a roster.</li>' +
+      '<li>When something goes wrong, a technician copies an <b>AI-safe problem report</b> (one click from any error, or Report a problem on the Log tab) or downloads the <b>AI-safe</b> export from the Log or Management. It keeps the hashes and drops the names, emails and numbers, including any inside notes.</li>' +
+      '<li>That file can be studied by Jake or an AI assistant to find the cause. One person has the same hash in every file, so rows still line up.</li>' +
+      '<li>The answer comes back in hashes (“[f65a4b48] has two Chromebooks”). A signed-in technician pastes the hash into <b>Look up a hash</b> on the Log tab to see who it is. The lookup runs on the server, for technicians only.</li></ol>' +
+      '<p class="mute small">Limits: grade, school, serials and dates stay in the file, so someone who knows the district could still recognize a person in a very small group. An admin can change the key (Management → Exports) if it may have leaked; that rewrites every hash, and older exports can no longer be looked up.</p></section>' +
+      '<section class="card"><h2>Usability</h2><ul>' +
+      '<li>Every write can be undone: in the first few seconds, or later from the Log. Fields changed since are left alone.</li>' +
+      '<li>Suggested fixes say exactly what will happen, naming the device and the user.</li>' +
+      '<li>Changes made directly in Google Admin are flagged for a technician, never overwritten.</li>' +
+      '<li>When something fails, the message has a button that copies a report with names already swapped for hashes.</li>' +
+      '<li>Fits half a desktop monitor. Keyboard shortcuts in Audit, and a double-click copies any value.</li></ul></section>' +
+      '<section class="card about-ask"><h2>Decisions needed</h2>' +
+      '<p class="mute small" style="margin-top:0">From Jake’s setup request, which has the step-by-step details.</p>' +
+      '<ol>' + ask.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
+      '<h3>Also worth deciding</h3>' +
+      '<ol start="' + (ask.length + 1) + '">' + also.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
+      '</section>' +
+      '</div>';
   }
   function techDialog(email) {
     var t = (S.techs || []).filter(function (x) { return x.email === email; })[0] || { email: '', role: 'tech', homeSchools: '' };
@@ -2406,7 +2694,7 @@
       return;
     }
     if ((el = t.closest('[data-undo]'))) { undoDialog(el.getAttribute('data-undo'), el.getAttribute('data-undoserial')); return; }
-    if (t.closest('[data-export]')) { exportDialog(''); return; }
+    if ((el = t.closest('[data-export]'))) { exportDialog('', el.getAttribute('data-kind')); return; }
     if ((el = t.closest('[data-expmenu]'))) { var ep = el.parentNode.querySelector('.exp-pop'); ep.hidden = !ep.hidden; return; }
     if ((el = t.closest('[data-explog]'))) { // Export log to CSV's menu: full or AI-safe, downloaded or saved in Drive
       var kind = el.getAttribute('data-explog'), to = $('exdrive') && $('exdrive').checked ? 'drive' : 'download';
@@ -2417,7 +2705,10 @@
       }, fail('export'));
       return;
     }
-    if ((el = t.closest('[data-export-table]'))) { exportDialog(el.getAttribute('data-export-table')); return; }
+    if ((el = t.closest('[data-export-table]'))) { exportDialog(el.getAttribute('data-export-table'), el.getAttribute('data-kind')); return; }
+    if ((el = t.closest('[data-tech-school]'))) { var sch = el.getAttribute('data-tech-school'); techChange(el.getAttribute('data-tech'), function (x) { var i = x.schools.indexOf(sch); if (i >= 0) x.schools.splice(i, 1); else x.schools.push(sch); }); return; }
+    if (t.closest('[data-techs-save]')) { saveTechs(); return; }
+    if (t.closest('[data-techs-discard]')) { S.techEdit = {}; render(); toast('Discarded: the saved technicians are back.'); return; }
     if (t.closest('[data-hash]')) { hashDialog(); return; }
     if (t.closest('[data-report]')) { report('', 'Report a problem from the Log tab'); return; }
     if ((el = t.closest('[data-mgmt]'))) { S.mgmt = el.getAttribute('data-mgmt'); render(); if (S.mgmt === 'bulk') loadBulk(); return; }
@@ -2697,6 +2988,7 @@
     if (ev.target.id === 'q') { S.q = ev.target.value; S.showAll = false; renderResults(); }
     if (ev.target.id === 'look') { loadAll(); drawAc(); }
     if (ev.target.id === 'bser') S.bulk.text = ev.target.value;
+    if (ev.target.closest('.mg .card') && $('mgstate')) { S.mgDirty = true; mgState(); }
     if (ev.target.id === 'bval') S.bulk.draft = ev.target.value;
     if (ev.target.id === 'auditq') { S.auditQ = ev.target.value; var ap = ev.target.selectionStart; render(); var ab = $('auditq'); ab.focus(); ab.setSelectionRange(ap, ap); }
     if (ev.target.id === 'logq') { S.logQ = ev.target.value; clearTimeout(S.logTimer); S.logTimer = setTimeout(loadLog, 300); }
@@ -2709,6 +3001,9 @@
       fr.onload = function () { S.impText = String(fr.result); S.imp = null; render(); };
       fr.readAsText(ev.target.files[0]);
     }
+    if (ev.target.hasAttribute('data-tech-admin')) { var on = ev.target.checked; techChange(ev.target.getAttribute('data-tech-admin'), function (x) { x.role = on ? 'admin' : 'tech'; }); }
+    if (ev.target.hasAttribute('data-flag-on')) ev.target.closest('tr').classList.toggle('flag-off', !ev.target.checked);
+    if (S.mgmt !== 'techs' && ev.target.closest('.mg .card') && $('mgstate')) { S.mgDirty = true; mgState(); }
     if (ev.target.id === 'school') { S.school = ev.target.value; S.list = null; S.audit = null; render(); loadList(); if (S.tab === 'audit') loadAudit(); }
   });
   document.addEventListener('keydown', function (ev) {

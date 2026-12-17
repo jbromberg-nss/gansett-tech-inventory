@@ -532,7 +532,7 @@
       check(tab, 'no Management tab');
       tab.click();
       return waitFor('copies', function () { return $$('[data-copy-run]').length === 5; }).then(function () {
-        check(/On: changes reach Google Admin/.test($('main').textContent), 'writes not on');
+        check(/On\. Every change writes the GAdmin fields right away/.test($('main').textContent), 'writes not on');
       });
     }),
     step('Management: Technicians list', function () {
@@ -809,7 +809,7 @@
     step('Management: Exports saves a file in the exports folder instead of downloading', function () {
       $('[data-mgmt=exports]').click();
       return waitFor('table button', function () { return $('[data-export-table=Devices]'); }).then(function (b) {
-        check($('[data-export-table=Former_People]') && /Former users/.test($('[data-export-table=Former_People]').textContent), 'no Former users export button (T48)');
+        check($('[data-export-table=Former_People]') && /Former users/.test($('[data-export-table=Former_People]').closest('tr').textContent), 'no Former users export button (T48)');
         b.click();
         return waitFor('dialog', function () { return $('.modal input[name=exto][value=drive]') && $('.modal #ai'); });
       }).then(function () {
@@ -943,7 +943,7 @@
   // A card's title: its h3 without the small grey source note (<span class="src">).
   function cardTitle(h) { return (h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent : h.textContent).trim(); }
   function dropCards(titles) {
-    $$('.card').forEach(function (c) { var h = c.querySelector('h3'); if (h && titles.indexOf(cardTitle(h)) >= 0) c.remove(); });
+    $$('.card, .mg-sec').forEach(function (c) { var h = c.querySelector('h3'); if (h && titles.indexOf(cardTitle(h)) >= 0) c.remove(); });
   }
   var SHOTS = {
     bulk: function () {
@@ -987,7 +987,11 @@
       // wide; a shorter cut (the page's own behaviour, full text on hover) brings it to about 1300 px.
       var st = document.createElement('style'); st.textContent = '.facts { max-width: 280px; }'; document.head.appendChild(st);
       $('[data-tab=audit]').click();
-      return waitFor('findings', function () { return $$('[data-fix]').length; }).then(function () { chooseSchool('NPS'); return waitFor('NPS findings', function () { return $$('[data-fix]').length; }); });
+      return waitFor('findings', function () { return $$('[data-fix]').length; }).then(function () { chooseSchool('NPS'); return waitFor('NPS findings', function () { return $$('[data-fix]').length; }); }).then(function () {
+        // &aq=<text> types it into the Audit search box (for app-vs-demo comparisons of the same findings)
+        var aq = (/[?&]aq=([^&]+)/.exec(location.search) || [])[1]; if (!aq) return;
+        var box = $('#auditq'); box.value = decodeURIComponent(aq); box.dispatchEvent(new Event('input', { bubbles: true })); return wait(300);
+      });
     },
     log: function () {
       $('[data-tab=log]').click();
@@ -1026,6 +1030,12 @@
         return waitFor('suggestions', function () { return $('#ac [data-ac]'); }, 15000);
       });
     },
+    // ?selftest=shot-mgmt&sub=<status|techs|...>: any Management page as it first opens.
+    mgmt: function () {
+      var sub = (/[?&]sub=([a-z]+)/.exec(location.search) || [])[1] || 'status';
+      return openManagement(sub).then(function () { return waitFor(sub + ' loaded', function () { return !$('main .shimmer'); }, 20000); });
+    },
+    about: function () { $('[data-tab=about]').click(); return waitFor('about', function () { return $('#about'); }); },
     flags: function () { return openManagement('flags').then(function () { return waitFor('flags', function () { return $$('[data-flag-on]').length; }); }); },
     exports: function () { return openManagement('exports').then(function () { return waitFor('exports', function () { return $('[data-exports-save]'); }); }); },
     archive: function () {
