@@ -122,7 +122,7 @@
         check(/Click to undo/.test($('.btn.pending').textContent), 'no undo text');
         return wait(10500);
       }).then(function () {
-        return waitFor('role Spare', function () { return dd('Role') === 'Spare'; }, 10000);
+        return waitFor('role Spare', function () { return dd('Device role') === 'Spare'; }, 10000);
       }).then(function () { return toasts(); });
     }),
     step('Undo from the device Log puts the user back', function () {
@@ -132,7 +132,7 @@
       }).then(function (ok) {
         check(/Undo Unassign/.test($('.modal h2').textContent), 'preview title: ' + $('.modal h2').textContent);
         ok.click();
-        return waitFor('role Assigned', function () { return dd('Role') === 'Assigned'; }, 10000);
+        return waitFor('role Assigned', function () { return dd('Device role') === 'Assigned'; }, 10000);
       });
     }),
     step('A second click during the 10 s cancels: nothing written', function () {
@@ -143,7 +143,7 @@
         check(/Cancelled/.test(toasts()), 'no Cancelled toast');
         return wait(11000);
       }).then(function () {
-        check(dd('Role') === 'Assigned', 'role changed to ' + dd('Role'));
+        check(dd('Device role') === 'Assigned', 'role changed to ' + dd('Device role'));
         check($$('.logrow').length === before, 'Log grew');
       });
     }),
@@ -167,8 +167,8 @@
       return waitFor('role picker', function () { return $('#pq'); }).then(function (box) {
         type(box, 'library');
         key(box, 'Enter');
-        return wait(10500).then(function () { return waitFor('number', function () { return /^L\d+/.test(dd('Number') || ''); }, 10000); });
-      }).then(function () { return dd('Number'); });
+        return wait(10500).then(function () { return waitFor('number', function () { return /^L\d+/.test(dd('Loaner/station no.') || ''); }, 10000); });
+      }).then(function () { return dd('Loaner/station no.'); });
     }),
     step('Edit room saves at once', function () {
       $('[data-edit=room]').click();
@@ -195,14 +195,14 @@
     }),
     step('Deleted devices: Delete… on a device with an owner, then Search finds it in a Deleted group (serial part, owner name, reason, model, number); Enter opens it; Undelete brings it back (T47)', function () {
       var home = $('.serial-big').textContent, serial = 'FXEL9AE', owner, model, number;
-      var noteText = function () { return $$('.warn').map(function (x) { return x.textContent; }).join(' '); };
+      var noteText = function () { return $$('.banner').map(function (x) { return x.textContent; }).join(' '); };
       $('[data-back]').click();
       return waitFor('search box', function () { return $('#q'); }).then(function (q) {
         type(q, serial);
         key(q, 'Enter');
         return waitFor('that device page', function () { return $('[data-a=delete]') && $('.serial-big').textContent === serial; });
       }).then(function () {
-        owner = dd('Assigned user') || ''; model = (($('.title .mute') || {}).textContent || '').trim(); number = dd('Number') || '';
+        owner = dd('Assigned user') || ''; model = (($('#devModel') || {}).textContent || '').trim(); number = dd('Loaner/station no.') || '';
         check(owner && !/Nobody/.test(owner), 'the device has no owner to look for: ' + owner);
         $('[data-a=delete]').click();
         return waitFor('delete box', function () { return $('.modal #why'); });
@@ -221,12 +221,13 @@
         return tries.reduce(function (p, t) {
           return p.then(function () {
             type($('#q'), t);
-            check($('#deletedGroup'), 'no Deleted group for "' + t + '"');
-            var tables = $$('#results table');
-            check(tables.length < 2 || (tables[0].compareDocumentPosition($('#deletedGroup')) & 4), 'the Deleted group is not below the devices in inventory');
-            var row = $$('#results tr[data-device="' + serial + '"]').pop();
-            check(row && /\d{4}/.test(row.textContent) && /left on the bus/.test(row.textContent), 'the deleted device is not listed for "' + t + '" with its date and reason');
-            found.push(t);
+            // the greyed groups come once every school's list is in (Filtered out…, then Filtered out and Deleted)
+            return waitFor('a Deleted group for "' + t + '"', function () { return $('#deletedGroup'); }, 15000).then(function () {
+              check($('#results').compareDocumentPosition($('#deletedGroup')) & 4, 'the Deleted group is not below the devices in inventory');
+              var row = $$('#fo tr[data-device="' + serial + '"]').pop();
+              check(row && /\d{4}/.test(row.textContent) && /left on the bus/.test(row.textContent), 'the deleted device is not listed for "' + t + '" with its date and reason');
+              found.push(t);
+            });
           });
         }, Promise.resolve()).then(function () { return found.length; });
       }).then(function (n) {
@@ -288,7 +289,7 @@
         check($('#rm'), 'a blank room was accepted');
         rm.value = 'Cafe';
         $('.modal #ok').click();
-        return wait(10800).then(function () { return waitFor('kiosk with its room', function () { return dd('Role') === 'Kiosk' && /^Cafe/.test(dd('Room') || ''); }, 10000); });
+        return wait(10800).then(function () { return waitFor('kiosk with its room', function () { return dd('Device role') === 'Kiosk' && /^Cafe/.test(dd('Room') || ''); }, 10000); });
       }).then(function () { return dd('Room'); });
     }),
     step('Room required: a kiosk\'s room cannot be blanked', function () {
@@ -855,6 +856,69 @@
         return waitFor('saved 6', function () { return box() && box().value === '6' && !$('[data-district-default="1"]'); });
       }).then(function () { return /The tab is empty/.test($('main').textContent) ? 'sample values' : 'District tab'; });
     }),
+    step('Search: Filtered out lists what the school and group buttons leave out (another school, another group), greyed, under the list; Enter opens a lone one', function () {
+      var laptop = '';
+      $('[data-tab=search]').click();
+      chooseSchool('NPS');
+      return waitFor('NPS rows', function () { return $$('#results tbody tr').length > 50; }).then(function () {
+        $('[data-group=laptops]').click();
+        type($('#q'), 'FXAQMQL'); // a laptop at NHS
+        check(!$$('#results tbody tr').length, 'an NHS laptop is in the NPS list');
+        check($('#foLoad') || $('#foGroup'), 'neither the "Filtered out…" line nor the group shows');
+        return waitFor('Filtered out group', function () { return $('#foGroup'); }, 15000);
+      }).then(function () {
+        var row = $('#fo tr[data-device="FXAQMQL"]');
+        check(row && /NHS/.test(row.textContent) && /Laptops/.test(row.textContent), 'FXAQMQL is not listed with its school and group: ' + (row ? row.textContent : 'no row'));
+        check(Number(getComputedStyle(row.querySelector('td')).opacity) < 1, 'the row is not greyed');
+        check(/\(1\)/.test($('#foGroup').textContent) && !$('#foLoad'), 'group heading: ' + $('#foGroup').textContent);
+        key($('#q'), 'Enter');
+        return waitFor('FXAQMQL page', function () { return $('.serial-big') && $('.serial-big').textContent === 'FXAQMQL' && $('[data-a=delete]'); });
+      }).then(function () {
+        $('[data-back]').click();
+        return waitFor('search box', function () { return $('#q'); });
+      }).then(function () {
+        type($('#q'), '');
+        return waitFor('NPS laptops', function () { return $$('#results tbody tr').length > 50; });
+      }).then(function () {
+        laptop = $$('#results tbody tr[data-device]').pop().getAttribute('data-device');
+        $('[data-group=kiosks]').click();
+        type($('#q'), laptop); // an NPS laptop, with Kiosks picked
+        return waitFor('Filtered out group', function () { return $('#fo tr[data-device="' + laptop + '"]'); }, 15000);
+      }).then(function () {
+        check(!$$('#results tbody tr').length, 'a laptop is in the Kiosks list');
+        type($('#q'), 'zzqq-nothing');
+        return waitFor('nothing', function () { return $('#nodev') && !$('#foGroup') && !$('#deletedGroup') && !$('#foLoad'); });
+      }).then(function () {
+        $('[data-group=laptops]').click();
+        type($('#q'), '');
+        return 'NHS laptop FXAQMQL and NPS laptop ' + laptop + ' under Kiosks: both under Filtered out';
+      });
+    }),
+    step('Look-up box on a user page and a device page: suggestions drop straight below the box; Enter opens the one match', function () {
+      type($('#q'), 'albon');
+      key($('#q'), 'Enter');
+      return waitFor('user page', function () { return $('#look') && $('[data-ua=assignmore]'); }).then(function () {
+        var box = $('#look');
+        box.focus();
+        type(box, 'FXAQMQL');
+        return waitFor('suggestions', function () { return $('#ac [data-ac]'); }, 15000);
+      }).then(function () {
+        var b = $('#look').getBoundingClientRect(), l = $('#ac .sugg').getBoundingClientRect();
+        check(Math.abs(l.left - b.left) < 2 && l.top >= b.bottom - 1 && l.top - b.bottom < 12, 'the list is not under the box: box ' + [b.left, b.bottom] + ', list ' + [l.left, l.top]);
+        check($('#ac .on') && /FXAQMQL[\s\S]*Enter/.test($('#ac .on').textContent), 'the one match is not marked Enter: ' + $('#ac').textContent);
+        key($('#look'), 'Enter');
+        return waitFor('FXAQMQL page', function () { return $('.serial-big') && $('.serial-big').textContent === 'FXAQMQL'; });
+      }).then(function () {
+        type($('#look'), 'albon');
+        return waitFor('suggestions on the device page', function () { return $('#ac [data-ac]'); });
+      }).then(function () {
+        var b = $('#look').getBoundingClientRect(), l = $('#ac .sugg').getBoundingClientRect();
+        check(Math.abs(l.left - b.left) < 2 && l.top >= b.bottom - 1 && l.top - b.bottom < 12, 'device page: the list is not under the box');
+        key($('#look'), 'Escape');
+        check(!$('#ac').textContent, 'Escape left the list open');
+        return 'list at the box\'s bottom-left';
+      });
+    }),
     step('User page from a link', function () {
       $('[data-tab=search]').click();
       type($('#q'), '');
@@ -867,8 +931,8 @@
   ];
 
   // ?selftest=shot-<name>: no checks, just puts the page in one state and stops there, for a
-  // screenshot (see app/README.md). Names: bulk, search, audit, log, import, status, exports, archive, device
-  // (device also needs ?q=<serial>).
+  // screenshot (see app/README.md). Names: bulk, search, filtered, audit, log, import, status, exports, archive, device,
+  // omnibox (device and omnibox also need ?q=<serial>).
   var shot = (/[?&]selftest=shot-([a-z]+)/.exec(location.search) || [])[1];
   function chooseSchool(v) { var sel = $('#school'); if (sel && sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); } }
   function openManagement(sub) {
@@ -876,8 +940,10 @@
     return waitFor(sub + ' button', function () { return $('[data-mgmt=' + sub + ']'); }).then(function (b) { b.click(); });
   }
   // README screenshots leave out the cards that show network addresses, access-point names or the tool account.
+  // A card's title: its h3 without the small grey source note (<span class="src">).
+  function cardTitle(h) { return (h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent : h.textContent).trim(); }
   function dropCards(titles) {
-    $$('.card').forEach(function (c) { var h = c.querySelector('h3'); if (h && titles.indexOf(h.textContent) >= 0) c.remove(); });
+    $$('.card').forEach(function (c) { var h = c.querySelector('h3'); if (h && titles.indexOf(cardTitle(h)) >= 0) c.remove(); });
   }
   var SHOTS = {
     bulk: function () {
@@ -940,8 +1006,25 @@
     },
     device: function () {
       return waitFor('device page', function () { return $('.serial-big, h2'); }).then(function () {
-        return waitFor('network card loaded', function () { return $$('.card').some(function (c) { var h = c.querySelector('h3'); return h && h.textContent === 'Network' && !c.querySelector('.shimmer'); }); });
+        return waitFor('network card loaded', function () { return $$('.card').some(function (c) { var h = c.querySelector('h3'); return h && cardTitle(h) === 'Network' && !c.querySelector('.shimmer'); }); });
       }).then(function () { dropCards(['Network']); return wait(600); }).then(function () { dropCards(['Network']); });
+    },
+    // Search with the greyed groups under the list: Filtered out (other schools, other groups) and Deleted (--showcase has deleted Pro 14s).
+    filtered: function () {
+      return waitFor('rows', function () { return $$('#results tbody tr').length; }).then(function () {
+        chooseSchool('NPS');
+        return waitFor('NPS rows', function () { return $$('#results tbody tr').length > 50; });
+      }).then(function () {
+        type($('#q'), 'pro 14');
+        return waitFor('groups', function () { return $('#foGroup') && $('#deletedGroup'); }, 15000);
+      });
+    },
+    // A device page with the look-up box's suggestions open (needs ?q=<serial>).
+    omnibox: function () {
+      return waitFor('device page', function () { return $('#look') && $('[data-a]'); }).then(function () {
+        var box = $('#look'); box.focus(); type(box, 'albon');
+        return waitFor('suggestions', function () { return $('#ac [data-ac]'); }, 15000);
+      });
     },
     flags: function () { return openManagement('flags').then(function () { return waitFor('flags', function () { return $$('[data-flag-on]').length; }); }); },
     exports: function () { return openManagement('exports').then(function () { return waitFor('exports', function () { return $('[data-exports-save]'); }); }); },

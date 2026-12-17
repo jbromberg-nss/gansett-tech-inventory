@@ -348,8 +348,8 @@
   var GROUPS = [['all', 'All'], ['laptops', 'Laptops'], ['desktops', 'Desktops'], ['kiosks', 'Kiosks'], ['equipment', 'Equipment']];
   // Default columns per device group (T09 round 22). Serial always shows.
   var COLS = {
-    all: ['status', 'model'], laptops: ['status', 'model', 'lastActive'],
-    desktops: ['status', 'room', 'model', 'hostname', 'lastActive'], kiosks: ['status', 'room', 'ou', 'model', 'lastActive'],
+    all: ['status', 'model'], laptops: ['status', 'model', 'lastActive', 'school'],
+    desktops: ['status', 'room', 'model', 'hostname', 'lastActive', 'school'], kiosks: ['status', 'room', 'ou', 'model', 'lastActive'],
     equipment: ['status', 'room', 'model', 'warrantyEnd']
   };
   var COL_NAMES = { serial: 'Serial', status: 'Status', model: 'Model', lastActive: 'Last active', room: 'Room', hostname: 'PDQ hostname',
@@ -624,23 +624,26 @@
     var ws = words(S.q);
     return S.list.devices.filter(function (d) { return (S.group === 'all' || groupOf(d) === S.group) && matchDevice(d, ws); });
   }
-  function sortVal(d, col) {
-    if (col === 'status') return statusText(d).toLowerCase();
-    if (col === 'model') return shortModel(d.model).toLowerCase();
-    return String(d[col] || '').toLowerCase();
+  // The list's columns, for the shared column table (order, filter, drag), as the demo's Search.
+  function statusGroup(d) {
+    if (d.person) return /\(former\)$/.test(d.name || '') ? 'Former user' : d.personRole === 'staff' ? 'Staff' : 'Student, grade ' + (d.grade || '?');
+    return ROLE_WORDS[d.role] || d.role || '(none)';
   }
-  // Stable multi-column order (T09 round 5): the newest click leads, earlier ones break ties.
-  function sorted(rows) {
-    var keys = S.sort.slice().reverse();
-    var out = rows.slice();
-    keys.forEach(function (k) {
-      out = out.map(function (r, i) { return [r, i]; }).sort(function (a, b) {
-        var x = sortVal(a[0], k.col), y = sortVal(b[0], k.col);
-        return x < y ? -k.dir : x > y ? k.dir : a[1] - b[1];
-      }).map(function (p) { return p[0]; });
-    });
-    return out;
+  /** @return {GtCol[]} */
+  function searchCols() {
+    var all = {
+      serial: { k: 'serial', label: 'Serial', sv: function (d) { return d.serial; }, html: function (d) { return '<span class="serial">' + esc(d.serial) + '</span>'; } },
+      status: { k: 'status', label: 'Status', sv: function (d) { return statusText(d); }, fv: statusGroup, html: function (d) { return '<span class="st-wrap">' + statusChip(d) + rowMarks(d.serial) + '</span>'; } },
+      model: { k: 'model', label: 'Model', sv: function (d) { return shortModel(d.model); }, html: function (d) { return '<span class="mute small nowrap">' + esc(shortModel(d.model)) + '</span>'; } },
+      lastActive: { k: 'lastActive', label: 'Last active', sv: function (d) { return d.lastActive || ''; },
+        html: function (d) { return '<span class="nowrap">' + esc(d.lastActive) + (d.lastActive && d.lastActiveFrom === 'PDQ' ? ' <span class="mute small" title="Last check-in to PDQ">PDQ</span>' : '') + '</span>'; } },
+      ou: { k: 'ou', label: 'GAdmin OU', sv: function (d) { return d.ou || ''; }, html: function (d) { return '<span class="small">' + esc(d.ou) + '</span>'; } }
+    };
+    return ['serial'].concat(COLS[S.group]).map(function (k) { return all[k] || { k: k, label: COL_NAMES[k], sv: function (d) { return d[k] || ''; } }; });
   }
+  function searchTableId() { return 'search-' + S.group; }
+  /** The list's rows after the column filters, in the chosen order. */
+  function shownRows() { return gtRows(searchTableId(), searchCols(), filtered()); }
   var LOOK_PH = 'Serial, user name, email, student number, lnr/stn #, hostname';
   function schoolSelect() {
     return '<select id="school" aria-label="School">' + ['All'].concat(SCHOOLS).map(function (s) { return '<option' + (s === S.school ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>';
@@ -664,9 +667,8 @@
   function resultsHtml() {
     if (!S.list) return '<p class="mute"><span class="shimmer"></span></p>';
     var people = matchPeople(S.q).slice(0, 8);
-    var rows = sorted(filtered());
+    var base = filtered(), rows = shownRows();
     var cap = capped(rows);
-    var cols = ['serial'].concat(COLS[S.group]);
     var html = '';
     if (people.length) html += '<div class="va-ppl"><span class="mute">Users:</span>' + people.map(function (p) {
       return '<a class="role ' + (p.role === 'staff' ? 'r-staff' : 'r-assigned') + ' person-chip" data-user="' + esc(p.email) + '">' + esc(p.name) + ' (' + esc(p.role === 'staff' ? p.school : p.grade) + ')</a>';
@@ -674,35 +676,20 @@
     var stale = (S.list.copies || []).filter(function (c) { return c.stale; }).length;
     html += '<div class="res-cnt"><span class="mute">' + rows.length + ' device' + (rows.length === 1 ? ': press Enter to open it' : 's') + (cap ? ', showing the first 300' : '') + '</span>' +
       (cap ? '<button type="button" class="btn ghost" data-showall="1">Show all</button>' : '') +
-      (S.sort.length ? '<button type="button" class="btn ghost" data-clearsort="1">Clear order</button>' : '') +
       (stale ? '<span class="mute small" title="Management → Status">nightly copy not current</span>' : '') + '</div>';
-    if (!rows.length) return html + (S.q.trim() ? '' : '<p class="mute" id="nodev">No device matches.</p>');
-    html += '<table class="va-res"><thead><tr>' + cols.map(function (c) {
-      var i = -1; S.sort.forEach(function (k, j) { if (k.col === c) i = j; });
-      var arrow = i < 0 ? '' : ' <span class="arrow' + (i === S.sort.length - 1 ? '' : ' sub') + '">' + (S.sort[i].dir > 0 ? '▲' : '▼') + '</span>';
-      return '<th data-sort="' + c + '">' + COL_NAMES[c] + arrow + '</th>';
-    }).join('') + '</tr></thead><tbody>';
-    rows.slice(0, cap ? 300 : rows.length).forEach(function (d) {
-      html += '<tr class="click" data-device="' + esc(d.serial) + '">' + cols.map(function (c) {
-        if (c === 'serial') return '<td class="serial">' + esc(d.serial) + '</td>';
-        if (c === 'status') return '<td><span class="st-wrap">' + statusChip(d) + rowMarks(d.serial) + '</span></td>';
-        if (c === 'model') return '<td class="mute small">' + esc(shortModel(d.model)) + '</td>';
-        if (c === 'lastActive') return '<td class="nowrap">' + esc(d.lastActive) + (d.lastActiveFrom === 'PDQ' ? ' <span class="mute small" title="Last check-in to PDQ">PDQ</span>' : '') + '</td>';
-        if (c === 'ou') return '<td class="small">' + esc(d.ou) + '</td>';
-        return '<td>' + esc(d[c]) + '</td>';
-      }).join('') + '</tr>';
-    });
-    return html + '</tbody></table>';
+    if (!base.length) return html + (S.q.trim() ? '' : '<p class="mute" id="nodev">No device matches.</p>');
+    return html + gtTable(searchTableId(), searchCols(), base, { max: cap ? 300 : 0, empty: 'The column filters hide every device.',
+      attr: function (d) { return 'class="click" data-device="' + esc(d.serial) + '"'; } });
   }
   // Under the list, once every normal result shows: a "Filtered out…" line while every school's list loads, then two
   // greyed groups that still open on a click: Filtered out (what the school and group buttons leave out) and Deleted.
   function foHtml() {
     if (!S.list || !S.q.trim()) return '';
-    var rows = filtered();
+    var rows = shownRows();
     if (capped(rows)) return ''; // the groups wait until Show all puts every normal result on the page
     var all = allList();
     if (!all) { loadAll(); return '<p class="mute fo-load" id="foLoad">Filtered out<span class="dots" aria-hidden="true">…</span></p>'; }
-    var fo = filteredOut(rows), gone = deletedMatches();
+    var fo = filteredOut(filtered()), gone = deletedMatches();
     var only = !rows.length && fo.length + gone.length === 1;
     if (!fo.length && !gone.length) return rows.length ? '' : '<p class="mute" id="nodev">No device matches.</p>';
     var groupWord = {}; GROUPS.forEach(function (g) { groupWord[g[0]] = g[1]; });
@@ -725,13 +712,13 @@
   }
   /** Enter in Search's box: a single result opens; with no normal result, a single filtered-out or deleted match opens. */
   function searchEnter() {
-    var rows = filtered();
+    var rows = shownRows();
     var people = matchPeople(S.q);
     if (rows.length === 1) return openView('device', rows[0].serial);
     if (!rows.length && people.length === 1) return openView('user', people[0].email);
     if (people.length === 1 && rows.every(function (d) { return d.person === people[0].email; })) return openView('user', people[0].email);
     if (rows.length || people.length) return;
-    var rest = filteredOut(rows).concat(deletedMatches());
+    var rest = filteredOut(filtered()).concat(deletedMatches());
     if (rest.length === 1) return openView('device', rest[0].serial);
     if (!rest.length) elsewhere(S.q);
   }
@@ -906,6 +893,13 @@
         (gres ? '<div class="chg">Google Admin: ' + esc(gres === 'unknown' ? 'unknown, check it' : gres) + '</div>' : '') +
         '<button type="button" class="btn" data-undo="' + esc(f.txId) + '" data-undoserial="' + esc(onDevice ? S.view.key : '') + '">Undo</button></li>';
     }).join('') + '</ol>';
+  }
+  /** One field value in a Log row: a person links to their page; long values are cut. */
+  function fieldVal(field, v, names) {
+    if (!v) return '<span class="mute">—</span>';
+    if (field === 'person') return personLink(v, names[v]);
+    var cap = field === 'inventory' ? 600 : 80; // a deletion's date, reason, deleter and last-known text (T47)
+    return esc(String(v).length > cap ? String(v).slice(0, cap) + '…' : v);
   }
   // Assignments and repairs, from the same Log rows.
   function fieldEvents(rows, field, names, say) {
@@ -1128,7 +1122,10 @@
     back.innerHTML = '<div class="modal">' + html + '</div>';
     back.addEventListener('mousedown', function (e) { if (e.target === back) close(); });
     function close() { back.remove(); document.removeEventListener('keydown', onKey, true); }
-    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    function onKey(e) {
+      if (!back.isConnected) { document.removeEventListener('keydown', onKey, true); return; } // taken away without close(): let Escape through
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    }
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(back);
     if (onReady) onReady(back.querySelector('.modal'), close);
@@ -1400,7 +1397,7 @@
   function gtBusy(g) { return g.keys.length || Object.keys(g.ex).some(function (k) { return Object.keys(g.ex[k]).length; }) || Object.keys(g.txt).some(function (k) { return g.txt[k].trim(); }); }
   /**
    * @param {string} id @param {GtCol[]} cols @param {Array} rows
-   * @param {{ empty?: string, attr?: function(*): string, detail?: function(*): string }} o
+   * @param {{ empty?: string, attr?: function(*): string, detail?: function(*): string, max?: number }} o  max: show only the first max rows (0: all)
    * @return {string}
    */
   function gtTable(id, cols, rows, o) {
@@ -1419,7 +1416,7 @@
         : '<th data-gk="' + c.k + '"><span class="gth"><button type="button" class="gs" data-gs="' + c.k + '" title="Order by ' + esc(c.label) + '">' + esc(c.label) + arrow(c.k) + '</button>' + grip(c) +
           '<button type="button" class="gf' + (on(c.k) ? ' on' : '') + '" data-gf="' + c.k + '" title="Filter ' + esc(c.label) + '" aria-label="Filter ' + esc(c.label) + '">' + FUNNEL + '</button></span>' + pop + '</th>';
     }).join('');
-    var body = list.map(function (r) {
+    var body = (o.max ? list.slice(0, o.max) : list).map(function (r) {
       return '<tr ' + (o.attr ? o.attr(r) : '') + '>' + cols.map(function (c) { return '<td>' + (c.html ? c.html(r) : esc(String(gtSv(c, r)))) + '</td>'; }).join('') + '</tr>' + (o.detail ? o.detail(r) || '' : '');
     }).join('');
     return '<div class="gt-top">' + (gtBusy(g) ? '<button type="button" class="btn" data-greset="' + id + '">Clear order and filters</button>' : '') + '</div>' +
@@ -2397,16 +2394,8 @@
     if ((el = t.closest('[data-device]'))) { openView('device', el.getAttribute('data-device')); return; }
     if ((el = t.closest('[data-user]'))) { openView('user', el.getAttribute('data-user')); return; }
     if (t.closest('[data-back]')) { flushPending(); S.view = null; render(); return; }
-    if ((el = t.closest('[data-group]'))) { S.group = el.getAttribute('data-group'); S.sort = []; S.showAll = false; render(); return; }
-    if ((el = t.closest('[data-sort]'))) {
-      var col = el.getAttribute('data-sort');
-      var last = S.sort[S.sort.length - 1];
-      if (last && last.col === col) last.dir = -last.dir;
-      else { S.sort = S.sort.filter(function (k) { return k.col !== col; }); S.sort.push({ col: col, dir: 1 }); }
-      renderResults(); return;
-    }
+    if ((el = t.closest('[data-group]'))) { S.group = el.getAttribute('data-group'); S.showAll = false; render(); return; }
     if (t.closest('[data-showall]')) { S.showAll = true; renderResults(); return; }
-    if (t.closest('[data-clearsort]')) { S.sort = []; renderResults(); return; }
     if ((el = t.closest('[data-a]'))) { if (!el.classList.contains('pending')) deviceAction(el.getAttribute('data-a'), el); return; }
     if ((el = t.closest('[data-ua]'))) { if (!el.classList.contains('pending')) userAction(el.getAttribute('data-ua'), el.getAttribute('data-serial'), el); return; }
     if ((el = t.closest('[data-edit]'))) { editField(el.getAttribute('data-edit')); return; }
