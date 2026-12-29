@@ -1,0 +1,27 @@
+# No real data may ever be committed. Fixtures are the only CSVs allowed.
+*.csv
+!fixtures/*.csv
+*.xlsx
+*.xls
+*.ods
+exports/
+real-data/
+
+# Apps Script deployment and credentials
+.clasprc.json
+.deployment-id*
+
+# Local tooling
+node_modules/
+.scratch/
+*.log
+share/
+
+# The wayfinder map and tickets stay on Jake's computer only (decided 2026-12-16)
+wayfinder/
+
+# Local agent permissions: never public
+.claude/
+
+# Earlier attempts at this tool and its neighbours, kept for reference (local only)
+old-attempts/

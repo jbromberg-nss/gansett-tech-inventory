@@ -1,0 +1,7 @@
+# Allow-list: push only the app's own files.
+**/**
+!appsscript.json
+!*.js
+!*.html
+# The Fake*.js files are for the test copy (app/test-copy/build.js sends them); the real copy has none (review 2, architecture minor 5).
+Fake*.js

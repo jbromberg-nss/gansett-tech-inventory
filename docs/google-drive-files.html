@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>’Gansett Drive file layout</title>
+<meta name="claude:search" content="A folder-tree diagram of every Google Drive file and folder a school device inventory tool keeps, with the real names: one data folder holding the master record Sheet, archive, imports and exports folders, and a test-data folder. Dots mark real data that agents stay out of and made-up test data. Navy page with an indented tree. Also known as a Drive file map or folder structure.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one indented tree on a navy ground, the way the folders sit in Drive; a tinted zone marks the one folder agents may open.
+   Same palette as the sibling page (changing-the-live-app-without-real-data). */
+:root{color-scheme:dark;--bg:#0b1433;--ink:#e9edf7;--mute:#a9b3d1;--line:#2a3a78;--real:#e8452c;--made:#4fc1c6;--display:"Red Hat Display",system-ui,sans-serif;--body:"Red Hat Text",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 60px}
+h1{font:800 clamp(28px,4vw,46px)/1.08 var(--display);margin:0 0 14px;max-width:22ch;text-wrap:balance}
+h2{font:800 clamp(21px,2.4vw,28px)/1.15 var(--display);margin:40px 0 10px;text-wrap:balance}
+p,li{max-width:70ch}
+.lead{font-size:18px}
+figure{margin:22px 0 0}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:800px;height:auto}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+code{font-size:.92em;background:#16224f;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.warn{border-left:4px solid var(--real);padding:10px 16px;background:#121d47;max-width:78ch}
+ul{padding-inline-start:1.2em}
+</style>
+</head>
+<body>
+<main>
+<h1>Everything the tool keeps in Google Drive</h1>
+<p class="lead">One folder, <code>tech-inventory-data</code>, owned by the tool account, holds the master record, its copies and the imports. Two exports folders sit beside it. Each folder and file below has the name it has in Drive.</p>
+
+<figure>
+<div class="scroll"><svg viewBox="0 0 960 1294" role="img" aria-label="Everything the tool keeps is in the tool account’s Drive. The data folder, tech-inventory-data, holds the master record Sheet, the archives and imports folders, and a test-data folder holding the test copy’s two Sheets. Two exports folders, one for full files and one for AI-safe files, sit beside it, outside it."><rect x="54" y="760" width="886" height="288" rx="10" fill="#4fc1c6" fill-opacity="0.07" stroke="#4fc1c6" stroke-width="1.3" stroke-dasharray="6 4"/><text x="16" y="34" font-size="13" fill="#a9b3d1" font-weight="600">The tool account’s Google Drive</text>
+<circle cx="630" cy="30" r="5.5" fill="#e8452c"/><text x="642" y="34" font-size="12.5" fill="currentColor">real data: agents stay out</text>
+<circle cx="810" cy="30" r="5.5" fill="#4fc1c6"/><text x="822" y="34" font-size="12.5" fill="currentColor">made-up data</text>
+<path d="M40 73H47L49 76H60V89H40Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="70" y="85" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">tech-inventory-data</text>
+<text x="70" y="102" font-size="12.5" fill="#a9b3d1">Drive folder · owned by the tool account · shared with no one</text>
+<path d="M50 92V136H64" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<rect x="70" y="126" width="15" height="19" rx="2" fill="none" stroke="#4fc1c6" stroke-width="1.7"/>
+<path d="M73 132H82M73 136H82M73 140H82M77.5 132V142" fill="none" stroke="#4fc1c6" stroke-width="1.1"/>
+<text x="98" y="141" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">’Gansett Tech Inventory</text>
+<text x="98" y="158" font-size="12.5" fill="#a9b3d1">Google Sheet · the master record · the Apps Script project is bound inside it</text>
+<circle cx="26" cy="137" r="5.5" fill="#e8452c"/>
+<rect x="98" y="178" width="842" height="46" rx="6" fill="#121d47" stroke="#34469a" stroke-width="1"/>
+<text x="110" y="197" font-size="12.5" fill="currentColor" font-weight="600">Record and Log</text>
+<text x="288" y="197" font-size="12" fill="#a9b3d1">Devices · Deleted_Devices · Former_People · Techs · Tech_Prefs · Person_Flags · Waiting · Audit_Hidden</text>
+<text x="288" y="213" font-size="12" fill="#a9b3d1">Log (every school year) · Log_Checkpoint · Log_Index (two summaries of the Log) · Debug_Log</text>
+<rect x="98" y="230" width="842" height="30" rx="6" fill="#121d47" stroke="#34469a" stroke-width="1"/>
+<text x="110" y="249" font-size="12.5" fill="currentColor" font-weight="600">Nightly copies</text>
+<text x="288" y="249" font-size="12" fill="#a9b3d1">People · GAdmin_Copy · PDQ_Copy · Meraki_Copy · IIQ_Only · OU_Copy · Usage</text>
+<rect x="98" y="266" width="842" height="30" rx="6" fill="#121d47" stroke="#34469a" stroke-width="1"/>
+<text x="110" y="285" font-size="12.5" fill="currentColor" font-weight="600">Settings</text>
+<text x="288" y="285" font-size="12" fill="#a9b3d1">District · Schools · Calendar · Summer_Steps. Every tab is locked: only the tool writes.</text>
+<path d="M50 92V325H64" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<path d="M68 318H75L77 321H88V334H68Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="98" y="330" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">tech-inventory-archives</text>
+<text x="98" y="347" font-size="12.5" fill="#a9b3d1">Management → Archive · only whole copies of the master record, Log included</text>
+<circle cx="26" cy="326" r="5.5" fill="#e8452c"/>
+<path d="M78 337V381H92" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<rect x="98" y="371" width="15" height="19" rx="2" fill="none" stroke="#4fc1c6" stroke-width="1.7"/>
+<path d="M101 377H110M101 381H110M101 385H110M105.5 377V387" fill="none" stroke="#4fc1c6" stroke-width="1.1"/>
+<text x="126" y="386" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Inventory 2026-12-13 0200</text>
+<text x="126" y="403" font-size="12.5" fill="#a9b3d1">a scheduled copy (weekly on Sunday by default; daily and monthly can be ticked)</text>
+<circle cx="26" cy="382" r="5.5" fill="#e8452c"/>
+<path d="M78 337V437H92" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<rect x="98" y="427" width="15" height="19" rx="2" fill="none" stroke="#4fc1c6" stroke-width="1.7"/>
+<path d="M101 433H110M101 437H110M101 441H110M105.5 433V443" fill="none" stroke="#4fc1c6" stroke-width="1.1"/>
+<text x="126" y="442" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Inventory 2026-12-06 0200 …</text>
+<text x="126" y="459" font-size="12.5" fill="#a9b3d1">the newest 8 scheduled copies are kept; older ones go to the Drive trash</text>
+<circle cx="26" cy="438" r="5.5" fill="#e8452c"/>
+<path d="M78 337V493H92" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<rect x="98" y="483" width="15" height="19" rx="2" fill="none" stroke="#4fc1c6" stroke-width="1.7"/>
+<path d="M101 489H110M101 493H110M101 497H110M105.5 489V499" fill="none" stroke="#4fc1c6" stroke-width="1.1"/>
+<text x="126" y="498" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Inventory 2025-26</text>
+<text x="126" y="515" font-size="12.5" fill="#a9b3d1">the year-end copy, made on Aug 1 (on by default); the tool never deletes it</text>
+<circle cx="26" cy="494" r="5.5" fill="#e8452c"/>
+<path d="M78 337V549H92" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<rect x="98" y="539" width="15" height="19" rx="2" fill="none" stroke="#4fc1c6" stroke-width="1.7"/>
+<path d="M101 545H110M101 549H110M101 553H110M105.5 545V555" fill="none" stroke="#4fc1c6" stroke-width="1.1"/>
+<text x="126" y="554" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Inventory 2026-12-15 1000 before Bulk: Unassign …</text>
+<text x="126" y="571" font-size="12.5" fill="#a9b3d1">a copy before and after each bulk action, both ticked by default; the newest 10 are kept</text>
+<circle cx="26" cy="550" r="5.5" fill="#e8452c"/>
+<path d="M50 92V611H64" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<path d="M68 604H75L77 607H88V620H68Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="98" y="616" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">tech-inventory-imports</text>
+<text x="98" y="633" font-size="12.5" fill="#a9b3d1">Management → Import · an admin picks a file here · .csv, .tsv, .txt, a Google Sheet or an Excel file</text>
+<circle cx="26" cy="612" r="5.5" fill="#e8452c"/>
+<path d="M78 623V667H92" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<path d="M99 657H108L113 662V676H99Z" fill="none" stroke="#a9b3d1" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M108 657V662H113" fill="none" stroke="#a9b3d1" stroke-width="1.3"/>
+<path d="M102 667H110M102 671H110" stroke="#a9b3d1" stroke-width="1.1"/>
+<text x="126" y="672" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">any-name.csv</text>
+<text x="126" y="689" font-size="12.5" fill="#a9b3d1">example: a list of new devices; the tool reads it and changes nothing until the admin runs the import</text>
+<circle cx="26" cy="668" r="5.5" fill="#e8452c"/>
+<path d="M78 623V723H92" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<path d="M96 716H103L105 719H116V732H96Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="126" y="728" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">imported/</text>
+<text x="126" y="745" font-size="12.5" fill="#a9b3d1">a finished import’s file moves here, renamed with the date, type and technician</text>
+<circle cx="26" cy="724" r="5.5" fill="#e8452c"/>
+<path d="M50 92V785H64" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<path d="M68 778H75L77 781H88V794H68Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="98" y="790" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">test-data</text>
+<text x="98" y="807" font-size="12.5" fill="#a9b3d1">shared with Claude’s test account (Editor): the only folder it can open · the same layout again</text>
+<circle cx="26" cy="786" r="5.5" fill="#4fc1c6"/>
+<path d="M78 797V841H92" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<rect x="98" y="831" width="15" height="19" rx="2" fill="none" stroke="#4fc1c6" stroke-width="1.7"/>
+<path d="M101 837H110M101 841H110M101 845H110M105.5 837V847" fill="none" stroke="#4fc1c6" stroke-width="1.1"/>
+<text x="126" y="846" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Gansett Tech Inventory (test copy)</text>
+<text x="126" y="863" font-size="12.5" fill="#a9b3d1">its own master record · the same tabs · made-up people (F1 drivers) · script bound inside</text>
+<circle cx="26" cy="842" r="5.5" fill="#4fc1c6"/>
+<path d="M78 797V897H92" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<rect x="98" y="887" width="15" height="19" rx="2" fill="none" stroke="#4fc1c6" stroke-width="1.7"/>
+<path d="M101 893H110M101 897H110M101 901H110M105.5 893V903" fill="none" stroke="#4fc1c6" stroke-width="1.1"/>
+<text x="126" y="902" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Gansett test copy: fake GAdmin, PDQ, Meraki and IIQ data</text>
+<text x="126" y="919" font-size="12.5" fill="#a9b3d1">the one extra file: the fake outside systems’ records</text>
+<circle cx="26" cy="898" r="5.5" fill="#4fc1c6"/>
+<path d="M78 797V953H92" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<path d="M96 946H103L105 949H116V962H96Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="126" y="958" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">tech-inventory-archives</text>
+<text x="126" y="975" font-size="12.5" fill="#a9b3d1">made by setup, like the real one · copies of the test copy</text>
+<circle cx="26" cy="954" r="5.5" fill="#4fc1c6"/>
+<path d="M78 797V1009H92" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<path d="M96 1002H103L105 1005H116V1018H96Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="126" y="1014" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">tech-inventory-imports</text>
+<text x="126" y="1031" font-size="12.5" fill="#a9b3d1">made by setup · made-up CSVs to try Management → Import</text>
+<circle cx="26" cy="1010" r="5.5" fill="#4fc1c6"/>
+<path d="M40 1080H47L49 1083H60V1096H40Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="70" y="1092" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">tech-inventory-exports</text>
+<text x="70" y="1109" font-size="12.5" fill="#a9b3d1">Export → Save in Drive · outside the data folder · made on the first save · named in Management → District</text>
+<circle cx="26" cy="1088" r="5.5" fill="#e8452c"/>
+<path d="M50 1099V1143H64" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<path d="M71 1133H80L85 1138V1152H71Z" fill="none" stroke="#a9b3d1" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M80 1133V1138H85" fill="none" stroke="#a9b3d1" stroke-width="1.3"/>
+<path d="M74 1143H82M74 1147H82" stroke="#a9b3d1" stroke-width="1.1"/>
+<text x="98" y="1148" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">gansett-people-full-2026-12-15.csv</text>
+<text x="98" y="1165" font-size="12.5" fill="#a9b3d1">full: names and emails; a second one that day ends -2.csv</text>
+<circle cx="26" cy="1144" r="5.5" fill="#e8452c"/>
+<path d="M40 1192H47L49 1195H60V1208H40Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="70" y="1204" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">tech-inventory-exports-ai-safe</text>
+<text x="70" y="1221" font-size="12.5" fill="#a9b3d1">AI-safe files · a separate folder, shared read-only with the technicians</text>
+<circle cx="26" cy="1200" r="5.5" fill="#e8452c"/>
+<path d="M50 1211V1255H64" stroke="#34469a" stroke-width="1.5" fill="none"/>
+<path d="M71 1245H80L85 1250V1264H71Z" fill="none" stroke="#a9b3d1" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M80 1245V1250H85" fill="none" stroke="#a9b3d1" stroke-width="1.3"/>
+<path d="M74 1255H82M74 1259H82" stroke="#a9b3d1" stroke-width="1.1"/>
+<text x="98" y="1260" font-size="14" fill="currentColor" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">gansett-devices-ai-safe-2026-12-15.csv</text>
+<text x="98" y="1277" font-size="12.5" fill="#a9b3d1">AI-safe: hashes instead of names, free text only as its shape</text>
+<circle cx="26" cy="1256" r="5.5" fill="#e8452c"/></svg></div>
+<figcaption>The master record, the archive copies (each holds the whole Log), the imports and the full exports can name real people, so Claude never opens them. AI-safe exports are hashes and shapes, never names, but they come from real data too. The District and Schools tabs hold district values, which are not people but are still data agents stay out of. Setup makes the archive and imports folders next to each master record; the exports folders are made on the first save, in the tool account’s own Drive, and named in the District settings. <code>test-data</code> repeats the data folder’s layout with made-up data, plus one fake-systems Sheet. Deleted devices are a tab of the master record (<code>Deleted_Devices</code>), and so is the whole Log, with every school year. An archive is only a copy of the whole record.</figcaption>
+</figure>
+
+<h2>Who can open what</h2>
+<p class="warn">Share <code>test-data</code> with Claude’s test account, never <code>tech-inventory-data</code>. Sharing a folder shares everything inside it, including the real master record.</p>
+
+<h2>What is not a Drive file</h2>
+<ul>
+<li><b>The Apps Script project.</b> It is bound to its Sheet in both copies, so it is part of the Sheet, not a file of its own.</li>
+<li><b>Downloads.</b> An export can still download straight to the technician’s browser instead of being saved in Drive. A saved export goes in <code>tech-inventory-exports</code> (AI-safe files in <code>tech-inventory-exports-ai-safe</code>); their IDs are District settings, and a saved file stays until someone trashes it. Every file and folder the tool makes starts private.</li>
+<li><b>Keys and admin settings.</b> The sheet ID, the PDQ, Meraki, IIQ and Dell keys and the Management settings live in the script project’s Script Properties, not in any Sheet.</li>
+<li><b>The outside systems.</b> Google Admin, PDQ, Meraki, IIQ and Dell are called over the network; none of their data is stored as a Drive file except the nightly copies, which are tabs inside the master record.</li>
+</ul>
+</main>
+</body>
+</html>

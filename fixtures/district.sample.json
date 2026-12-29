@@ -1,0 +1,95 @@
+{
+  "_about": "Sample district values for the fixtures (fixtures/generate.js) and the tool's own District settings. Invented: no real district's names. A real set lives in real-data/district.json (gitignored) with the same keys; node fixtures/generate.js --district real-data/district.json --out real-data/fixtures builds fixtures from it. The 'schools' list is the F1 copy's Management → Schools: made-up names, and role OUs that are the fake paths in gadmin-orgunits.json (the elementary school has none, so a blank box can be tried). A real set lives in real-data/district.json under the same key.",
+  "emailDomain": "nssk12.org",
+  "studentDigits": "6",
+  "staffDigits": "4",
+  "hostDomain": "district.local",
+  "adBase": "OU=District Schools,DC=district,DC=local",
+  "adNetbios": "DISTRICT",
+  "ssidStaff": "Staff-WiFi",
+  "ssidStudent": "Student-WiFi",
+  "ouRename": {},
+  "extraOUs": [],
+  "schools": [
+    {
+      "code": "NES",
+      "name": "Elementary school",
+      "staffOu": "/NES/Faculty",
+      "studentOu": "/NES/Students/<class year>",
+      "iiqLocation": "Elementary school",
+      "hostPrefix": "NES",
+      "transitionOu": "",
+      "roleOus": {
+        "spare": "",
+        "library loaner": "",
+        "repair loaner": "",
+        "lab station": "",
+        "kiosk": ""
+      }
+    },
+    {
+      "code": "NPS",
+      "name": "Middle school",
+      "staffOu": "",
+      "studentOu": "/NPS/Students/<class year>",
+      "iiqLocation": "Middle school",
+      "hostPrefix": "NPS",
+      "transitionOu": "/NPS/Students/Transition",
+      "roleOus": {
+        "spare": "/NPS/Students/Spares",
+        "library loaner": "/NPS/Students/Library Loaners",
+        "repair loaner": "/NPS/Students/Repair Loaners",
+        "lab station": "/NPS/Students/Computer Lab",
+        "kiosk": "/NPS/Students/Kiosks"
+      }
+    },
+    {
+      "code": "NHS",
+      "name": "High school",
+      "staffOu": "",
+      "studentOu": "/NHS/Students/<class year>",
+      "iiqLocation": "High school",
+      "hostPrefix": "NHS",
+      "transitionOu": "",
+      "roleOus": {
+        "spare": "/NHS/Students/Spares",
+        "library loaner": "/NHS/Students/Library",
+        "repair loaner": "",
+        "lab station": "",
+        "kiosk": "/NHS/Students/Kiosks"
+      }
+    },
+    {
+      "code": "CO",
+      "name": "Central Office",
+      "staffOu": "",
+      "studentOu": "",
+      "iiqLocation": "Central Office",
+      "hostPrefix": "CO",
+      "transitionOu": "",
+      "roleOus": {
+        "spare": "",
+        "library loaner": "",
+        "repair loaner": "",
+        "lab station": "",
+        "kiosk": ""
+      }
+    },
+    {
+      "code": "OOD",
+      "name": "Out of district",
+      "staffOu": "",
+      "studentOu": "",
+      "iiqLocation": "Out of district",
+      "hostPrefix": "",
+      "transitionOu": "",
+      "roleOus": {
+        "spare": "",
+        "library loaner": "",
+        "repair loaner": "",
+        "lab station": "",
+        "kiosk": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "F1 new devices (Google Sheet)": {
+    "tab": "New devices",
+    "tabs": 2,
+    "rows": [
+      ["Serial", "Model", "School", "Role", "Warranty end"],
+      ["FXSHEET01", "Dell 3120", "NPS", "spare", "2029-06-30"],
+      ["FXSHEET02", "Dell 3120", "NHS", "spare", "2029-06-30"],
+      ["FXSHEET03", "Dell 3190, 2-in-1", "NPS", "library loaner", ""]
+    ]
+  },
+  "f1-new-devices.xlsx": {
+    "tab": "Devices",
+    "tabs": 2,
+    "rows": [
+      ["Serial", "Model", "School", "Role", "Room"],
+      ["FXXLSX001", "Dell 3190", "NHS", "kiosk", "Front lobby"],
+      ["FXXLSX002", "Dell 3120", "NPS", "spare", ""],
+      ["FXXLSX003", "Dell 3120", "NPS", "spare", ""]
+    ]
+  }
+}
